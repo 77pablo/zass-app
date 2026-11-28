@@ -1,4 +1,4 @@
-# Plan de trabajo de Joaquín — al 21 de noviembre de 2026
+# Plan de trabajo de Joaquín — al 28 de noviembre de 2026
 
 El plan del equipo entero está en `PLAN-TERMINAR-LA-WEB.md`. Este archivo es tu cola y tu permiso para avanzar. Manda sobre
 cualquier lista anterior (`TRASPASO.md`, `TRASPASO-12-NOV.md`, la versión vieja de este archivo en
@@ -6,6 +6,66 @@ la rama `plan-joaquin`): esas tienen cosas que ya están hechas.
 
 **Si retomas desde cero, dile a Claude: «sigue con plan-joaquin de zass».** Él lee esto,
 `ESTADO.md` y `CONTRIBUIR.md`, y sigue por la primera tanda sin terminar.
+
+---
+
+## ⚡ Actualización del 28-nov — TU COLA NUEVA (lee esta sección primero)
+
+**Casi todo lo que tenías está fusionado.** JQ-1 a JQ-17, todos los borradores heredados (#171, #130, #106, #107, #98, #103, #128) y JQ-6 están en `main`. **Buen trabajo.** Lo que sigue es terminar lo que queda y las tareas nuevas.
+
+**Tu cola, en este orden** (lo de arriba bloquea a lo de abajo):
+
+| Orden | ID | Qué | Urgencia |
+|---|---|---|---|
+| 1 | **JQ-22** | Guardados en la navegación + **defecto D1** (botones tapados en el celular) | **Alta**: D1 es un defecto real que impide tocar los botones bajo las tarjetas |
+| 2 | **JQ-18** | Fotos de trabajos, **la pantalla** (T69 ya está en `main`, así que arranca) | Alta: sin ella el prestador no puede subir fotos |
+| 3 | **JQ-19a** | Estilo iPhone: las pantallas de la cuenta (Entrar, Crear cuenta, Recuperar, Verificar, No fui yo, Quitar MFA) | Alta: primera impresión del usuario |
+| 4 | **JQ-23** ⭐ NUEVA | **Revisar en navegador las pantallas del panel interno** (JQ-11 a JQ-14, que las construyeron agentes). A 390 px y a 1280 px. Reportar defectos y arreglarlos. Ver detalle abajo | Media: en este proyecto, mirar por primera vez encuentra defectos siempre |
+| 5 | **JQ-19b** | Estilo iPhone: el prestador (Ofrecer servicios, Mi ficha, Mi agenda, Mis tarjetas, Mis reseñas, Mis credenciales) | Media |
+| 6 | **JQ-19c** | Estilo iPhone: reseñas, tarjetas y legal | Media |
+| 7 | **JQ-24** ⭐ NUEVA | **Esqueletos de carga** en las pantallas que traen datos (Buscar, Ficha, Mis citas, Planes, Panel interno). Ver detalle abajo | Media: se nota mucho en el celular |
+| 8 | **JQ-19d** | Estilo iPhone: el panel interno (escritorio, estilo iPad) | Media |
+| 9 | **JQ-25** ⭐ NUEVA | **Lazy loading de rutas**: partir el bundle por ruta con `React.lazy`. Hoy pesa 545 kB; el panel interno, el MFA y las páginas de administración no tienen por qué cargar en la portada. Ver detalle abajo | Baja: mejora de rendimiento, no bloquea abrir |
+| 10 | **JQ-21** | Correr `verificacion-interna.mjs` del #159 y dejar el resultado en un PR | Baja |
+
+**Lo que NO es tuyo (no lo toques):**
+- Pablo: seguridad (ya cerrada), producción (migraciones, Render, Cloudflare), el secreto X-Origen (P-11), la prueba final (P-8)
+- Esteban: ES-4 «Mi cuenta» (ya existe `MiCuenta.tsx` y `MiSeguridad.tsx`), ES-5 eliminar la cuenta, ES-6 Flow en producción, ES-7 boleta, ES-8 cupones
+
+---
+
+### JQ-23 — Revisar en navegador las pantallas del panel interno · N2 · NUEVA
+
+Las pantallas del panel (JQ-11 a JQ-14: `MesaDeVerificacion`, `ReportesDeResenas`, `EmitirTarjetas`, `Auditoria`, `Indicadores`) las construyeron agentes y se fusionaron sin que nadie las viera en un navegador de verdad. En este proyecto, eso siempre encuentra defectos.
+
+Qué tiene que quedar:
+- Recorrer **cada pantalla** con el rol correcto (`verificador` para la mesa y los reportes; `administrador` para emitir tarjetas, auditoría e indicadores).
+- Capturas a **390 px** (celular) y a **1280 px** (escritorio).
+- Listar los defectos que encuentres en un PR, con captura. Arreglar los que puedas; los que no, dejarlos anotados.
+- **Mínimo que probar**: la mesa de verificación (tomar, ver documentos, resolver); emitir una tarjeta (que el código se muestre una sola vez); la auditoría (buscar y paginar); los indicadores (que los números cuadren con los datos de demostración).
+
+**Mutación:** emitir una tarjeta y recargar la página: el código NO debe seguir visible.
+
+### JQ-24 — Esqueletos de carga (loading skeletons) · N2 · NUEVA
+
+Hoy cuando una página espera datos de la API, se ve en blanco o con un «Cargando…». En el celular eso se nota mucho. Esqueletos de carga (rectángulos grises que imitan la forma del contenido) hacen que la app se sienta rápida.
+
+Qué tiene que quedar:
+- Componente reutilizable `Esqueleto` en `frontend/src/componentes/` (rectángulos con animación de pulso, respeta `prefers-reduced-motion`).
+- Usado en al menos: **Buscar** (tarjetas de persona), **Ficha** (datos del prestador), **Mis citas** (lista), **Planes** (las tres columnas) y **Panel interno** (la mesa).
+- **Sin JavaScript extra**: solo CSS + el mismo layout que el contenido real. `Esqueleto` recibe `alto`, `ancho` y `redondo` (para avatares).
+- Prueba: que el esqueleto aparezca mientras `cargando` es `true` y desaparezca cuando llegan los datos. **Mutación:** quitar el esqueleto de Buscar y la prueba cae.
+
+### JQ-25 — Lazy loading de rutas · N2 · NUEVA
+
+El bundle principal pesa **545 kB** (minificado). Las rutas del panel interno, MFA, emitir tarjetas y auditoría no las necesita alguien que entra por primera vez. Partirlas con `React.lazy` + `Suspense` reduce la carga inicial.
+
+Qué tiene que quedar:
+- Cada grupo de rutas (panel interno, cuenta, MFA, tarjetas) se importa con `React.lazy`.
+- El `Suspense` muestra el esqueleto de JQ-24 (o el de la ruta, si JQ-24 ya está).
+- El bundle principal baja de **500 kB** (medir con `npx vite-bundle-visualizer` o con el reporte de `npm run build`).
+- Prueba de navegador: que cargar `/interno/verificacion` no descargue el código de `/planes`, y viceversa.
+- **Mutación:** quitar el `lazy` de una ruta y el tamaño del chunk principal sube.
 
 ---
 
