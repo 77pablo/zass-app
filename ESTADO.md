@@ -1,6 +1,12 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 25 de noviembre de 2026 (noche): **copia de seguridad restaurada y comprobada (P-7)**, revisión de seguridad de lo entrado desde el 22-nov, y el registro ya no delata qué correos tienen cuenta. Ver **«Sesión del 25-nov-2026 (noche)»** justo debajo.
+**Última sesión:** 28 de noviembre de 2026: **tres PR fusionados (#241, #226, #242), producción al día, P-11 secreto de origen ACTIVADO y worktrees limpiados (35→1)**. Ver **«Sesión del 28-nov-2026»** justo debajo.
+
+**Sesión anterior:** 27-nov (madrugada, Claude solo): tres PR en verde esperando a Pablo.
+
+**Sesión anterior:** 26-nov (noche): bloqueo a 30 con correo y logo nuevo.
+
+**Sesión anterior:** 25-nov (noche): copia probada, revisión de seguridad, registro sin delatar cuentas.
 
 **Sesión anterior:** 25-nov (tarde): el cobro con Flow funciona en producción y Turnstile encendido.
 
@@ -37,6 +43,89 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 ---
 
+## Sesión del 28-nov-2026 — tres PR fusionados, producción al día, P-11 activado
+
+**Dónde retomar («sigamos con zass»):** todo desplegado y comprobado. Main en `039d329`. No hay ramas a medias.
+
+### Fusiones y despliegue
+
+| PR | Qué | Observaciones |
+|---|---|---|
+| **#241** bloqueo a 30 + correo | Fusionado (squash). Pablo aprobó los 2 textos. Sin migraciones | Docs: `zass-documentacion` #11 |
+| **#226** sello de seguridad | Fusionado (squash). Pablo decidió: **NO cortar suspendidas** (mantienen su 403). Migración `SelloDeSeguridad` | Todos los usuarios deben volver a entrar |
+| **#242** menores | Fusionado (squash). Licencia ImageSharp fuera del log de Render + pase sin delatar largo | Verificar el log del próximo deploy |
+
+| Paso | Estado |
+|---|---|
+| **Migración SelloDeSeguridad en Neon** | Aplicada (Actions run 46166797343, success). Catálogo verificado |
+| **API en Render** | Deploy `dep-dc5gb4k9v7es73afo140` → live (commit `039d329`). Después se hizo otro deploy `dep-dc5hhp6c6qcc7393mj60` para P-11 |
+| **Sitio en Cloudflare Pages** | Desplegado con `wrangler pages deploy` (commit `039d329`). Luego redesplegado para que las Functions manden `X-Origen-Zass` |
+| **Vigilante del planificador** | Lanzado (run 46166637933) |
+
+### P-11: secreto de origen (COMPLETADO)
+
+La API ahora **rechaza peticiones que no pasen por Cloudflare**. El código ya existía en `main`; esta sesión se generó el secreto y se puso en las dos puntas:
+
+1. Secreto generado: 64 caracteres hex (`openssl rand -hex 32`).
+2. `SECRETO_ORIGEN` puesto en Cloudflare Pages (producción, tipo Secret) con `wrangler pages secret put`.
+3. Sitio redesplegado → las Functions mandan la cabecera `X-Origen-Zass`.
+4. `Zass__SecretoDeOrigen` creado en Render vía API REST + deploy completo.
+5. **Verificado:**
+   - `GET /api/planes` directo a Render → **403** (bloqueado, sin la cabecera).
+   - `GET /api/salud` directo a Render → **200** (exenta: sonda de Render).
+6. El valor está en `zass-secretos/secreto-origen.txt` (fuera del repo, solo local).
+
+**Lo que sigue exento (y por qué):** `/api/salud` y lo que cuelga de ella (la sonda de Render), `/api/pagos/aviso` y `/api/pagos/vuelta` (los llama Flow). Todo lo demás directo a Render da 403. Ver `DESPLIEGUE-API.md` §4.1.
+
+**Riesgo residual cerrado:** antes, cualquiera con la URL de Render (pública en el historial del repo) podía saltarse el modo mantenimiento y los límites por IP. Ahora solo Cloudflare llega.
+
+### Plan de Joaquín actualizado
+
+`PLAN-JOAQUIN.md` actualizado al 28-nov con 10 tareas priorizadas. Tres nuevas:
+
+| Tarea | Qué |
+|---|---|
+| **JQ-23** | Revisar en navegador las pantallas del panel construidas por agentes (Mi perfil, Reseñas, Indicadores, Métricas) |
+| **JQ-24** | Esqueletos de carga (loading skeletons) para la experiencia móvil |
+| **JQ-25** | Lazy loading de rutas — el bundle pesa 545 kB sin dividir |
+
+Issue **#243** creada en GitHub y asignada a `atellez01-star`. Commit `039d329` subido a `main`.
+
+### Limpieza de worktrees
+
+De **35 worktrees** a **1** (solo `C:\Users\pdani\zass-app` en `main`):
+
+| Grupo | Cantidad | Ramas |
+|---|---|---|
+| `zass-agentes/*` | 7 | agenda, correo, fondo, produccion, resenas, seo, verificacion |
+| `.worktrees/*` | 3 | jq17, agenda-prestador, paginas-publicas |
+| `zass-archivo/*` | ~70 | Todas las carpetas de trabajo archivadas (incluidas ia2-t1 a t68, mut-*, plan-*, etc.) |
+| `zass-trabajo/*` | 14 | antiguos, baja-borra-datos, barrido-huerfanos, cupo, cupo-captcha, menores-revision, mes-gratis-regla, mfa, mfa-clave-propia, ortografia, revision, seguridad-mfa, sello-seguridad, socios |
+| `zass-demo-video` | 1 | detached HEAD |
+
+Los directorios `zass-archivo/carpetas-de-trabajo/` siguen en disco (muchos ya solo eran carpetas vacías sin worktree registrado); los de `zass-agentes/` y `zass-trabajo/` fueron borrados por `git worktree remove --force`.
+
+### Estado de producción al cerrar
+
+| Componente | Versión/Estado |
+|---|---|
+| **main** | `039d329` |
+| **Cloudflare Pages** | Desplegado (producción) con secreto de origen |
+| **Render API** | Live (`dep-dc5hhp6c6qcc7393mj60`), con `Zass__SecretoDeOrigen` activo |
+| **Neon** | Migración `SelloDeSeguridad` aplicada; todas las sesiones invalidadas |
+| **Mantenimiento** | Encendido (`MANTENIMIENTO_PAGINAS_PUBLICAS`); Cloudflare devuelve 503 |
+| **PR abiertos** | #230 (dependabot, no fusionar sin probar), #129 (textos legales, borrador, espera abogado) |
+
+### Pendiente para la próxima sesión
+
+1. **Verificar P-11 por Cloudflare**: necesito el pase de mantenimiento (el archivo `pase-mantenimiento-zass.txt` ya no está en el Desktop). Con el pase: `curl -b "zass_pase=<pase>" https://zass.cl/api/planes` → debe dar 200. Si da 403 o 502, la Function no manda la cabecera.
+2. **#230 dependabot**: probar antes de fusionar (sube `Microsoft.Extensions.Configuration` a 11.0.0 en Infraestructura).
+3. **Primer cobro real de Flow**: ~18-dic, $5.990 (suscripción de Pablo). Vigilar.
+4. **Para abrir zass.cl**: abogado textos legales (#129), apagar mantenimiento, perfil de Temuco real u oculto.
+5. Menores: depositar capital $150.000, contador, logo en Flow, borrar `C:\tmp\m1-5.cs`.
+
+---
+
 ## Sesión del 27-nov-2026 (madrugada, Claude solo) — tres PR en verde esperando a Pablo
 
 **Dónde retomar («sigamos con zass»):** nada a medias; todo subido. Tres PR con **CI verde**, ninguno fusionado:
@@ -51,7 +140,7 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 **No se tocó (decisión de Pablo):** #230 de dependabot sube `Microsoft.Extensions.Configuration` a 11.0.0 **también en `Zass.Infraestructura`** (producción, runtime 10): CI verde del 23-nov, pero no fusionar sin probarlo.
 
-**Entorno (para no perder tiempo):** SDK .NET 10 en `C:\Users\pdani\tools\dotnet10-completo`; Postgres con `pg_ctl -D datos-pg -l registros\postgres.log start`; en un worktree las pruebas de integración necesitan `ZASS_CADENA_PRUEBAS` (no encuentran `.clave-pg.txt`): usar una base propia (p. ej. `zass_pruebas_sello`) para no mezclar esquemas. Worktrees: `zass-trabajo/sello-seguridad`, `zass-trabajo/menores-revision`.
+**Entorno (para no perder tiempo):** SDK .NET 10 en `C:\Users\pdani\tools\dotnet10-completo`; Postgres con `pg_ctl -D datos-pg -l registros\postgres.log start`; en un worktree las pruebas de integración necesitan `ZASS_CADENA_PRUEBAS` (no encuentran `.clave-pg.txt`): usar una base propia para no mezclar esquemas. *(Los worktrees de sello-seguridad y menores-revision se eliminaron el 28-nov.)*
 
 ## Sesión del 26-nov-2026 (noche) — bloqueo a 30: prueba arreglada y correo distinto si ya tenían la contraseña
 
