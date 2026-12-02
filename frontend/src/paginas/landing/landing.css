@@ -1114,7 +1114,11 @@ html:has(.landing), html:has(.landing) body {
 @media (width >= 640px) { .landing-eco-escena { height: 160px; } }
 @media (width >= 768px) { .landing-eco-escena { height: 190px; } }
 @media (width >= 1024px) { .landing-eco-escena { height: 240px; } }
-.landing-eco-escena > svg { display: block; width: 100%; height: 100%; }
+.landing-eco-escena > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* Oficios de los bordes: viven fuera del viewBox, en los margenes que el SVG deja en pantallas anchas.
+   Bajo 1024 px el dibujo ocupa todo el ancho y no hay margen: se ocultan. */
+.landing-ofb-grupo { display: none; }
+@media (width >= 1024px) { .landing-ofb-grupo { display: inline; } }
 .landing-eco-oculta { display: none; }
 @media (width >= 640px) { .landing-eco-desde-sm { display: block; } }
 @media (width >= 768px) { .landing-eco-desde-md { display: block; } }
