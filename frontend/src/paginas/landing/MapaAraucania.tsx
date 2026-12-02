@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { CHILE_CONTORNO, CHILE_GRILLA, VECINDAD_ARGENTINA, VECINDAD_CHILE, VECINDAD_GRILLA } from './trazadosAraucania'
 
 /**
@@ -25,7 +25,7 @@ const ESCALA = LADO / 2.9
 const aLienzo = (x: number, y: number) => ({ x: (x - X0) * ESCALA, y: (y - Y0) * ESCALA })
 
 /** La zona fundadora: Chile angosto con La Araucania marcada y el acercamiento con las comunas. */
-export function MapaAraucania({ className = '' }: { className?: string }) {
+export function MapaAraucania({ className = '', style }: { className?: string; style?: CSSProperties }) {
   const [elegida, setElegida] = useState<NombreDeComuna>('Temuco')
   const comuna = COMUNAS.find((c) => c.nombre === elegida) ?? COMUNAS[2]
   const centro = aLienzo(comuna.x, comuna.y)
@@ -33,7 +33,7 @@ export function MapaAraucania({ className = '' }: { className?: string }) {
   const etiquetaALaDerecha = centro.x < 90
 
   return (
-    <div className={`landing-mapa landing-vidrio ${className}`.trim()}>
+    <div className={`landing-mapa landing-vidrio ${className}`.trim()} style={style}>
       <div className="landing-mapa-titulo">
         <p>Zona fundadora</p>
         <span className="landing-pildora">La Araucanía</span>

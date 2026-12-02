@@ -75,8 +75,8 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="landing-hero-escenario landing-entra-escena" style={retraso(200)}>
-          <div className="landing-hero-escena" ref={escena} onPointerMove={alMover}>
+        <div className="landing-hero-escenario landing-entra-escena" style={retraso(200)} ref={escena} onPointerMove={alMover}>
+          <div className="landing-hero-escena">
             <svg className="landing-capa landing-hero-guias" aria-hidden="true" style={{ '--depth': -6 } as CSSProperties}>
               <line x1="8%" y1="94%" x2="92%" y2="94%" stroke="oklch(var(--foreground-700) / 0.35)" strokeDasharray="2 6" />
               <line x1="96%" y1="6%" x2="96%" y2="86%" stroke="oklch(var(--foreground-700) / 0.35)" strokeDasharray="2 6" />
@@ -170,7 +170,7 @@ export function Hero() {
             </div>
           </div>
 
-          <MapaAraucania className="landing-hero-mapa" />
+          <MapaAraucania className="landing-hero-mapa landing-capa" style={{ '--depth': 6 } as CSSProperties} />
         </div>
       </div>
     </section>

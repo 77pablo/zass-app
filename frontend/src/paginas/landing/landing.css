@@ -1023,3 +1023,63 @@ html:has(.landing), html:has(.landing) body {
 @media (width >= 768px) { .landing-pie-base > div { padding: 1.25rem 1.5rem; } }
 .landing-pie-base p:last-child { display: flex; align-items: center; gap: 6px; }
 .landing-pie-base p:last-child span { width: 4px; height: 4px; border-radius: 50%; background: oklch(var(--primary-500)); }
+
+/* =====================================================================================
+   EFECTOS (segundo commit). Todo lo que se mueve va bajo prefers-reduced-motion: no-preference,
+   o se apaga en reduce. Nada de esto cambia el diseno en reposo.
+   ===================================================================================== */
+
+/* Seccion activa subrayada en la barra (el diseno lo hacia con JavaScript segun la seccion visible). */
+.landing-nav a[aria-current] { color: oklch(var(--foreground-950)); }
+.landing-nav a[aria-current]::after { transform: scaleX(1); }
+
+/* Barra de progreso de la cabecera: donde no hay animaciones atadas al scroll (Firefox), la mueve
+   --landing-progreso, que calcula useProgresoScroll. */
+@supports not (animation-timeline: scroll()) {
+  .landing-progreso > div { transform: scaleX(var(--landing-progreso, 0)); }
+}
+
+/* Riel lateral de progreso, desde 1440 px. */
+.landing-riel { display: none; position: fixed; left: 12px; top: 50%; z-index: 30; transform: translateY(-50%); pointer-events: none; }
+@media (width >= 1440px) { .landing-riel { display: block; } }
+.landing-riel-linea { position: relative; width: 2px; height: 38vh; background: oklch(var(--foreground-950) / .1); }
+.landing-riel-lleno {
+  position: absolute; inset: 0; transform-origin: top; transform: scaleY(max(.02, var(--landing-progreso, 0)));
+  background: oklch(var(--primary-500) / .6); box-shadow: 0 0 12px 1px oklch(var(--primary-500) / .35);
+}
+.landing-riel-marca { position: absolute; left: -5px; width: 12px; height: 1px; background: oklch(var(--foreground-700) / .4); }
+.landing-riel-punto {
+  position: absolute; left: -3px; top: 0; width: 8px; height: 8px; border-radius: 50%; background: oklch(var(--primary-500));
+  transform: translateY(calc(var(--landing-progreso, 0) * (38vh - 8px)));
+}
+
+/* Boton magnetico (Plan Fundador). */
+.landing-magnetico, .landing-magnetico-interior { display: inline-flex; }
+.landing-magnetico-interior { transition: transform var(--dur-base) var(--ease-zass); will-change: transform; }
+.landing-plan-magnetico { display: flex; width: 100%; margin-top: 1.75rem; }
+.landing-plan-magnetico .landing-magnetico-interior { width: 100%; }
+.landing-plan-magnetico .landing-plan-boton { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-magnetico-interior { transform: none !important; transition: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Planos de fondo: suben y aparecen al entrar (diseno) y sus trazos continuos se dibujan (agregado). */
+  .landing-plano svg { transition: opacity .9s var(--ease-zass), translate .9s var(--ease-zass); }
+  .landing-plano:not(.landing-plano--visto) :is(.landing-plano-ancho, .landing-plano-chico) { opacity: 0; translate: 0 24px; }
+  .landing-plano-trazo { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .landing-plano--visto .landing-plano-trazo { animation: landing-dibuja 1.6s var(--ease-zass) .15s forwards; }
+
+  /* Items del menu del celular: entran uno tras otro. */
+  .landing-menu-item { animation: landing-menu-item .38s cubic-bezier(.2, .8, .2, 1) both; animation-delay: var(--d, 0s); }
+
+  /* Preguntas: abren y cierran deslizando (donde el navegador lo permite; si no, abren de golpe). */
+  .landing-faq-lista { interpolate-size: allow-keywords; }
+  .landing-faq-lista details::details-content {
+    height: 0; overflow: clip;
+    transition: height .3s ease-out, content-visibility .3s allow-discrete;
+  }
+  .landing-faq-lista details[open]::details-content { height: auto; }
+}
+@keyframes landing-dibuja { to { stroke-dashoffset: 0; } }
+@keyframes landing-menu-item { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }

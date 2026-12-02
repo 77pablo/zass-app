@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { IconoRemix } from '../../marco/Icono'
 import logotipo from '../../assets/landing/logotipo-zass.png'
@@ -10,6 +10,32 @@ const SECCIONES = [
   { ancla: '#perfil', texto: 'Tu perfil' },
   { ancla: '#tarjeta', texto: 'Tarjeta' },
 ] as const
+
+/**
+ * La seccion que se esta leyendo, para subrayarla en la barra. Cuenta la que cruza la franja del
+ * medio de la pantalla. Sin IntersectionObserver no se subraya ninguna.
+ */
+function useSeccionActiva(): string | null {
+  const [activa, setActiva] = useState<string | null>(null)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (e.isIntersecting) setActiva(`#${e.target.id}`)
+          else setActiva((a) => (a === `#${e.target.id}` ? null : a))
+        }
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    )
+    for (const s of SECCIONES) {
+      const el = document.querySelector(s.ancla)
+      if (el) observador.observe(el)
+    }
+    return () => observador.disconnect()
+  }, [])
+  return activa
+}
 
 export function Logotipo({ className }: { className: string }) {
   return (
@@ -25,6 +51,7 @@ export function Logotipo({ className }: { className: string }) {
  */
 export function CabeceraLanding() {
   const [abierto, setAbierto] = useState(false)
+  const activa = useSeccionActiva()
 
   // Escape cierra el menu del celular, como cualquier panel que se abre encima.
   useEffect(() => {
@@ -43,7 +70,9 @@ export function CabeceraLanding() {
         <nav aria-label="Principal" className="landing-nav">
           <ul>
             {SECCIONES.map((s) => (
-              <li key={s.ancla}><a href={s.ancla}>{s.texto}</a></li>
+              <li key={s.ancla}>
+                <a href={s.ancla} aria-current={activa === s.ancla ? 'location' : undefined}>{s.texto}</a>
+              </li>
             ))}
           </ul>
         </nav>
@@ -64,10 +93,14 @@ export function CabeceraLanding() {
       {abierto && (
         <nav id="landing-menu-movil" aria-label="Menú" className="landing-menu-movil">
           <ul>
-            {SECCIONES.map((s) => (
-              <li key={s.ancla}><a href={s.ancla} onClick={() => setAbierto(false)}>{s.texto}</a></li>
+            {SECCIONES.map((s, i) => (
+              <li key={s.ancla} className="landing-menu-item" style={{ '--d': `${i * 40}ms` } as CSSProperties}>
+                <a href={s.ancla} onClick={() => setAbierto(false)}>{s.texto}</a>
+              </li>
             ))}
-            <li><Link to="/entrar">Entrar</Link></li>
+            <li className="landing-menu-item" style={{ '--d': `${SECCIONES.length * 40}ms` } as CSSProperties}>
+              <Link to="/entrar">Entrar</Link>
+            </li>
           </ul>
         </nav>
       )}

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useMeta } from '../../marco/useMeta'
 import { useTitulo } from '../../marco/useTitulo'
 import { CabeceraLanding } from './CabeceraLanding'
@@ -6,10 +7,12 @@ import { Hero } from './Hero'
 import { PieLanding } from './PieLanding'
 import { PlanFundador } from './PlanFundador'
 import { PreguntasFrecuentes } from './PreguntasFrecuentes'
+import { RielProgreso } from './RielProgreso'
 import { Servicios } from './Servicios'
 import { TarjetaNfc } from './TarjetaNfc'
 import { TuPerfil } from './TuPerfil'
 import { useFuentesLanding } from './useFuentesLanding'
+import { useProgresoScroll } from './useProgresoScroll'
 import './landing.css'
 
 /**
@@ -24,11 +27,14 @@ export function Landing() {
     noindex: true,
   })
   useFuentesLanding()
+  const raiz = useRef<HTMLDivElement>(null)
+  useProgresoScroll(raiz)
 
   return (
-    <div className="landing">
+    <div className="landing" ref={raiz}>
       <a className="landing-saltar" href="#contenido">Saltar al contenido</a>
       <CabeceraLanding />
+      <RielProgreso />
       <main id="contenido">
         <Hero />
         <ComoFunciona />

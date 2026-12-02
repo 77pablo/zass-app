@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Aparece } from '../../marco/Aparece'
 import { IconoRemix } from '../../marco/Icono'
+import { Magnetico } from './Magnetico'
 import { Plano } from './Planos'
 
 const COMUNAS = ['Angol', 'Lautaro', 'Temuco', 'Padre Las Casas', 'Villarrica', 'Pucón']
@@ -64,9 +65,11 @@ export function PlanFundador() {
                   Reseñas y búsqueda por cercanía<em>Muy pronto</em>
                 </li>
               </ul>
-              <Link to="/ofrecer-servicios" className="landing-boton landing-plan-boton">
-                Crear mi perfil <IconoRemix nombre="arrow-right-line" className="landing-flecha" />
-              </Link>
+              <Magnetico className="landing-plan-magnetico">
+                <Link to="/ofrecer-servicios" className="landing-boton landing-plan-boton">
+                  Crear mi perfil <IconoRemix nombre="arrow-right-line" className="landing-flecha" />
+                </Link>
+              </Magnetico>
               <p className="landing-plan-nota">La tarjeta NFC/QR es opcional y se vende por separado.</p>
             </div>
           </div>

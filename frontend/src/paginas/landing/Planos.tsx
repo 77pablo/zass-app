@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useVisto } from '../../marco/useVisto'
 
 /**
  * Los planos decorativos de fondo que asoman por los costados de las secciones (una casa, un
@@ -57,12 +58,33 @@ function Dibujo({ motivo, className }: { motivo: MotivoDePlano; className: strin
 /**
  * Un plano en un costado: grande y cortado por el borde en pantallas anchas, chico y tenue en una
  * esquina en las angostas.
+ *
+ * Al entrar en pantalla sube y aparece (como en el diseno) y sus trazos continuos se dibujan (agregado
+ * pedido, no estaba en el HTML). Para dibujar, cada trazo continuo lleva pathLength=1: asi la animacion
+ * no depende del largo real. Los punteados quedan fuera; si no, sus guiones se deformarian.
  */
 export function Plano({ motivo, lado, altura }: {
   motivo: MotivoDePlano; lado: 'izquierda' | 'derecha'; altura: 'arriba' | 'centro' | 'abajo'
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const visto = useVisto(ref)
+
+  useEffect(() => {
+    const trazos = ref.current?.querySelectorAll<SVGGeometryElement>('path, line, rect, circle, ellipse, polyline') ?? []
+    for (const t of trazos) {
+      const estilo = getComputedStyle(t)
+      if (estilo.strokeDasharray === 'none' && estilo.stroke !== 'none') {
+        t.setAttribute('pathLength', '1')
+        t.classList.add('landing-plano-trazo')
+      }
+    }
+  }, [])
+
   return (
-    <div aria-hidden="true" className={`landing-plano landing-plano--${lado} landing-plano--${altura}`}>
+    <div
+      ref={ref} aria-hidden="true"
+      className={`landing-plano landing-plano--${lado} landing-plano--${altura}${visto ? ' landing-plano--visto' : ''}`}
+    >
       <Dibujo motivo={motivo} className="landing-plano-ancho" />
       <Dibujo motivo={motivo} className="landing-plano-chico" />
     </div>
