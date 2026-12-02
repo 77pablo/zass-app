@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Aparece } from '../../marco/Aparece'
 import { IconoRemix, type NombreDeIconoRemix } from '../../marco/Icono'
 import { Plano } from './Planos'
+import { PreparaTuPerfil } from './PreparaTuPerfil'
 
 const TRABAJOS: NombreDeIconoRemix[] = ['flashlight-line', 'lightbulb-flash-line', 'plug-line']
 
@@ -15,6 +17,9 @@ function Conector() {
 }
 
 export function ComoFunciona() {
+  const [marcados, setMarcados] = useState<boolean[]>([])
+  const alternar = (i: number) => setMarcados((m) => { const c = [...m]; c[i] = !c[i]; return c })
+
   return (
     <section id="como-funciona" aria-labelledby="landing-como-titulo" className="landing-seccion">
       <div className="landing-seccion-eje" aria-hidden="true" />
@@ -32,6 +37,7 @@ export function ComoFunciona() {
               Ver planes <IconoRemix nombre="arrow-right-line" />
             </Link>
           </div>
+          <PreparaTuPerfil marcados={marcados} alCambiar={alternar} className="landing-prepara--escritorio" id="prepara-e" />
           <svg viewBox="0 0 240 60" className="landing-como-curva" aria-hidden="true">
             <path
               d="M2 58C60 58 60 4 120 4s58 54 118 54" fill="none" stroke="oklch(var(--foreground-700) / 0.35)"
@@ -143,6 +149,7 @@ export function ComoFunciona() {
             </Aparece>
           </li>
         </ol>
+        <PreparaTuPerfil marcados={marcados} alCambiar={alternar} className="landing-prepara--movil" id="prepara-m" />
       </div>
     </section>
   )

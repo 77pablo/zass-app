@@ -1308,4 +1308,47 @@ html:has(.landing), html:has(.landing) body {
   background-size: 56px 56px;
 }
 .landing-seccion { background: transparent; }
+
+/* ---------- widget: Prepara tu perfil (Como funciona) ----------
+   En escritorio, en la columna fija bajo el aviso del plan; en el celular, despues de los pasos.
+   Son dos instancias con el mismo estado; se muestra una sola. */
+.landing-prepara--escritorio { display: none; }
+@media (width >= 1024px) {
+  .landing-prepara--escritorio { display: block; }
+  .landing-prepara--movil { display: none; }
+}
+/* Con la checklist, la columna fija mide unos 750 px: en pantallas bajas no cabria entera y su final
+   quedaria fuera de vista; ahi deja de ser fija. */
+@media (width >= 1024px) and (height < 860px) {
+  .landing-como-lado { position: static; }
+}
+.landing-prepara {
+  min-width: 0; margin: 1.5rem 0 0; padding: 1.25rem; border-radius: 1rem;
+  border: 1px solid oklch(var(--foreground-950) / .1); background: oklch(var(--background-800) / .5);
+}
+/* float: el legend de un fieldset se dibuja sobre el borde; asi queda adentro, como un titulo comun. */
+.landing-prepara-titulo { float: left; width: 100%; padding: 0; font-family: var(--font-heading); font-size: 1.125rem; font-weight: 800; letter-spacing: -.02em; color: oklch(var(--foreground-950)); }
+.landing-prepara-bajada { clear: both; margin-top: 2px; font-size: 13px; color: oklch(var(--foreground-700)); }
+.landing-prepara ul { display: grid; gap: 4px; margin-top: .75rem; }
+.landing-prepara label {
+  position: relative; display: flex; min-height: 44px; align-items: center; gap: .75rem; padding: 0 .5rem;
+  border-radius: .75rem; cursor: pointer; font-size: .875rem; color: oklch(var(--foreground-800));
+  transition: background-color var(--dur-micro) ease;
+}
+.landing-prepara label:hover { background: oklch(var(--foreground-950) / .04); }
+.landing-prepara input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.landing-prepara-caja {
+  display: flex; width: 22px; height: 22px; flex: none; align-items: center; justify-content: center; border-radius: 6px;
+  border: 1px solid oklch(var(--foreground-950) / .25); color: transparent; font-size: .875rem;
+  transition: background-color var(--dur-micro) ease, border-color var(--dur-micro) ease, color var(--dur-micro) ease;
+}
+.landing-prepara input:checked + .landing-prepara-caja { border-color: oklch(var(--primary-500)); background: oklch(var(--primary-500)); color: oklch(var(--background-950)); }
+.landing-prepara input:checked ~ span:last-child { color: oklch(var(--foreground-950)); }
+.landing-prepara input:focus-visible + .landing-prepara-caja { outline: 2px solid oklch(var(--primary-500)); outline-offset: 2px; }
+.landing-prepara-final { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.landing-prepara-final:not(:empty) { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid oklch(var(--foreground-950) / .1); }
+.landing-prepara-final p { display: flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; color: oklch(var(--foreground-950)); }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-prepara-final:not(:empty) { animation: landing-sube .35s cubic-bezier(.2, .8, .2, 1) both; }
+}
 @keyframes landing-menu-item { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }

@@ -111,6 +111,23 @@ describe('Landing (portada nueva, fase 1)', () => {
     expect(otro).not.toHaveClass('landing-of--activo')
   })
 
+  it('«Prepara tu perfil»: al marcar todo aparece el boton para crear el perfil, en las dos versiones', async () => {
+    montar()
+    const [escritorio, movil] = within(seccion('como-funciona')).getAllByRole('group', { name: 'Prepara tu perfil' })
+
+    expect(within(escritorio).queryByText('Tienes lo necesario.')).not.toBeInTheDocument()
+    const casillas = within(escritorio).getAllByRole('checkbox')
+    expect(casillas).toHaveLength(4)
+    for (const c of casillas.slice(0, 3)) await userEvent.click(c)
+    expect(within(escritorio).queryByText('Tienes lo necesario.')).not.toBeInTheDocument()
+    await userEvent.click(casillas[3])
+
+    for (const version of [escritorio, movil]) {
+      expect(within(version).getByText('Tienes lo necesario.')).toBeInTheDocument()
+      expect(within(version).getByRole('link', { name: /Crear mi perfil/ })).toHaveAttribute('href', '/ofrecer-servicios')
+    }
+  })
+
   it('el mapa cambia de comuna al tocar un boton', async () => {
     montar()
     const grupo = screen.getByRole('group', { name: 'Comunas iniciales' })
