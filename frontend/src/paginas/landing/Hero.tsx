@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type PointerEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { IconoRemix, type NombreDeIconoRemix } from '../../marco/Icono'
+import { IconoRemix, type NombreDeIconoRemix } from './IconoRemix'
 import isotipo from '../../assets/landing/isotipo-zass.png'
 import { Logotipo } from './CabeceraLanding'
 import { MapaAraucania } from './MapaAraucania'

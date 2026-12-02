@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { IconoRemix, type NombreDeIconoRemix } from '../../marco/Icono'
+import { IconoRemix, type NombreDeIconoRemix } from './IconoRemix'
 import isotipo from '../../assets/landing/isotipo-zass.png'
 import { Logotipo } from './CabeceraLanding'
 import { Plano } from './Planos'

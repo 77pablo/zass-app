@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { IconoRemix } from '../../marco/Icono'
+import { IconoRemix } from './IconoRemix'
 import { Plano } from './Planos'
 
 /**

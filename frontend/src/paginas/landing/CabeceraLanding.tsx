@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { IconoRemix } from '../../marco/Icono'
+import { IconoRemix } from './IconoRemix'
 import logotipo from '../../assets/landing/logotipo-zass.png'
 
 /** Las secciones de la fase 1 que van en la barra. Sin «Más»: lo que escondia era Pulse y Workspace. */

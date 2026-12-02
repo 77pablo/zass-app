@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { IconoRemix } from '../../marco/Icono'
+import { IconoRemix } from './IconoRemix'
 
 /** Lo que conviene tener listo antes de crear el perfil. Textos pendientes de aprobacion de Joaquin. */
 const ITEMS_PREPARA = [

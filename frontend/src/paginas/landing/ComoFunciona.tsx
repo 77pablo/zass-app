@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Aparece } from '../../marco/Aparece'
-import { IconoRemix, type NombreDeIconoRemix } from '../../marco/Icono'
+import { IconoRemix, type NombreDeIconoRemix } from './IconoRemix'
 import { Plano } from './Planos'
 import { PreparaTuPerfil } from './PreparaTuPerfil'
 

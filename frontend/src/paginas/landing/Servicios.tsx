@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Aparece } from '../../marco/Aparece'
-import { IconoRemix } from '../../marco/Icono'
+import { IconoRemix } from './IconoRemix'
 import { OFICIOS } from './oficios'
 import { Plano } from './Planos'
 

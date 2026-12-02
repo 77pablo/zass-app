@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { IconoRemix } from '../../marco/Icono'
+import { IconoRemix } from './IconoRemix'
 import isotipo from '../../assets/landing/isotipo-zass.png'
 import { Conexiones, Oficio, OficiosDelBorde } from './EcosistemaOficios'
 

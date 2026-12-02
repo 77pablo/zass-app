@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { IconoRemix } from '../../marco/Icono'
+import { IconoRemix } from './IconoRemix'
 import { Logotipo } from './CabeceraLanding'
 
 /** Anclas dentro de la pagina y, para «Precio», la pagina de planes (las cifras viven ahi). */

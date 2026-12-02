@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { IconoRemix, type NombreDeIconoRemix } from '../../marco/Icono'
+import { IconoRemix, type NombreDeIconoRemix } from './IconoRemix'
 import isotipo from '../../assets/landing/isotipo-zass.png'
 import { Plano } from './Planos'
 
