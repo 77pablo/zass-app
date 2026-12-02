@@ -1082,4 +1082,94 @@ html:has(.landing), html:has(.landing) body {
   .landing-faq-lista details[open]::details-content { height: auto; }
 }
 @keyframes landing-dibuja { to { stroke-dashoffset: 0; } }
+
+/* ---------- ecosistema (tercer commit) ---------- */
+
+.landing-eco {
+  position: relative; overflow: hidden; background: oklch(var(--background-950));
+  border-block: 1px solid oklch(var(--foreground-950) / .1);
+}
+.landing-eco-resplandor {
+  position: absolute; inset: 0; opacity: .35; pointer-events: none;
+  background-image: radial-gradient(circle at 50% 50%, oklch(var(--primary-500) / .12), transparent 62%);
+}
+.landing-eco-contenedor { position: relative; width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 1rem; }
+@media (width >= 768px) { .landing-eco-contenedor { padding: 0 1.5rem; } }
+.landing-eco-arriba { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-top: 1rem; }
+.landing-eco-rotulo {
+  display: flex; align-items: center; gap: .5rem; font-size: 9px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .24em; color: oklch(var(--foreground-600));
+}
+@media (width >= 768px) { .landing-eco-rotulo { font-size: 10px; } }
+.landing-eco-rotulo > span { width: 4px; height: 4px; border-radius: 50%; background: oklch(var(--primary-500)); }
+.landing-eco-pausa {
+  position: relative; z-index: 1; display: flex; height: 32px; min-width: 32px; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 10px; border-radius: 999px; border: 1px solid oklch(var(--foreground-950) / .12); background: transparent; cursor: pointer;
+  font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: oklch(var(--foreground-600));
+  transition: border-color var(--dur-micro) ease, color var(--dur-micro) ease;
+}
+.landing-eco-pausa:hover { border-color: oklch(var(--primary-500) / .4); color: oklch(var(--primary-500)); }
+.landing-eco-pausa:disabled { cursor: not-allowed; opacity: .4; }
+.landing-eco-escena { position: relative; height: 132px; margin-top: 4px; }
+@media (width >= 640px) { .landing-eco-escena { height: 160px; } }
+@media (width >= 768px) { .landing-eco-escena { height: 190px; } }
+@media (width >= 1024px) { .landing-eco-escena { height: 240px; } }
+.landing-eco-escena > svg { display: block; width: 100%; height: 100%; }
+.landing-eco-oculta { display: none; }
+@media (width >= 640px) { .landing-eco-desde-sm { display: block; } }
+@media (width >= 768px) { .landing-eco-desde-md { display: block; } }
+.landing-eco-centro { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.landing-eco-simbolo { position: relative; display: flex; align-items: center; justify-content: center; }
+.landing-eco-simbolo > span {
+  position: absolute; width: 104px; height: 104px; border-radius: 50%; background: oklch(var(--primary-500) / .15); filter: blur(40px);
+}
+.landing-eco-simbolo img { position: relative; width: 36px; height: 36px; user-select: none; }
+@media (width >= 768px) {
+  .landing-eco-simbolo > span { width: 132px; height: 132px; }
+  .landing-eco-simbolo img { width: 44px; height: 44px; }
+}
+.landing-eco-lema { position: absolute; left: 0; bottom: 4px; font-size: 9px; line-height: 1.625; color: oklch(var(--foreground-600)); pointer-events: none; }
+@media (width >= 768px) { .landing-eco-lema { font-size: 10px; } }
+.landing-eco-borde { position: absolute; inset-block: 0; width: 4rem; pointer-events: none; }
+@media (width >= 768px) { .landing-eco-borde { width: 7rem; } }
+.landing-eco-borde--izquierda { left: 0; background: linear-gradient(to right, oklch(var(--background-950)), transparent); }
+.landing-eco-borde--derecha { right: 0; background: linear-gradient(to left, oklch(var(--background-950)), transparent); }
+
+/* El ciclo de 14 s: lineas que se trazan, piezas que llegan, engranajes que giran, flujos, nodos,
+   ondas y la marca que late. Pausado fuera de pantalla o con el boton. */
+.landing-eco-escena { --eco-dur: 14s; }
+.landing-eco-escena svg [class*='landing-eco-'] { transform-box: fill-box; transform-origin: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-eco-linea { stroke-dasharray: var(--len, 400); animation: landing-eco-linea var(--eco-dur) var(--ease-zass-soft) infinite; animation-delay: var(--d, 0s); }
+  .landing-eco-pieza { animation: landing-eco-pieza var(--eco-dur) var(--ease-zass) infinite; animation-delay: var(--d, 0s); }
+  .landing-eco-engranaje { animation: landing-eco-engranaje var(--eco-dur) linear infinite; }
+  .landing-eco-flujo { stroke-dasharray: 26 234; animation: landing-eco-flujo var(--eco-dur) cubic-bezier(.45, 0, .55, 1) infinite; animation-delay: var(--d, 0s); }
+  .landing-eco-nodo { animation: landing-eco-nodo var(--eco-dur) ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .landing-eco-onda { animation: landing-eco-onda var(--eco-dur) var(--ease-zass-soft) infinite; animation-delay: var(--d, 0s); }
+  .landing-eco-simbolo { animation: landing-eco-simbolo var(--eco-dur) var(--ease-zass-soft) infinite; }
+  .landing-eco-escena--pausada svg [class*='landing-eco-'],
+  .landing-eco-escena--pausada .landing-eco-simbolo { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-eco-escena svg [class*='landing-eco-'] { opacity: .75; stroke-dashoffset: 0; animation: none; transform: none; }
+}
+@keyframes landing-eco-linea {
+  0% { stroke-dashoffset: var(--len, 400); opacity: 0; } 6% { opacity: .9; } 22% { stroke-dashoffset: 0; opacity: .9; }
+  84% { stroke-dashoffset: 0; opacity: .85; } 98%, 100% { stroke-dashoffset: var(--len, 400); opacity: 0; }
+}
+@keyframes landing-eco-pieza {
+  0%, 7% { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); } 17% { opacity: 1; }
+  26% { opacity: 1; transform: translate(0); } 82% { opacity: 1; transform: translate(0); }
+  94%, 100% { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); }
+}
+@keyframes landing-eco-engranaje { 0%, 22% { transform: rotate(0); } 88% { transform: rotate(300deg); } 100% { transform: rotate(320deg); } }
+@keyframes landing-eco-flujo {
+  0%, 28% { stroke-dashoffset: 260px; opacity: 0; } 36% { opacity: 1; } 72% { stroke-dashoffset: 0; opacity: 1; } 82%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes landing-eco-nodo {
+  0%, 44% { opacity: 0; transform: scale(.8); } 52% { opacity: 1; transform: scale(1.15); }
+  68% { opacity: .9; transform: scale(1); } 86%, 100% { opacity: 0; transform: scale(.8); }
+}
+@keyframes landing-eco-onda { 0%, 58% { opacity: 0; transform: scale(.55); } 64% { opacity: .65; } 78%, 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes landing-eco-simbolo { 0%, 56% { transform: scale(1); } 66% { transform: scale(1.07); } 78%, 100% { transform: scale(1); } }
 @keyframes landing-menu-item { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }

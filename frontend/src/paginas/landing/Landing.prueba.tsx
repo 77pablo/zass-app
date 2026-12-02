@@ -83,6 +83,18 @@ describe('Landing (portada nueva, fase 1)', () => {
     expect(hoja()).toBeNull()
   })
 
+  it('el ecosistema no trae cotas tecnicas y su boton pausa y reanuda', async () => {
+    montar()
+    const eco = seccion('ecosistema')
+
+    for (const cota of [/220\s*V/, /24,0\s*m/, /Ø/, /sistema de oficios/i]) {
+      expect(eco.textContent, `aparece ${cota}`).not.toMatch(cota)
+    }
+    const boton = within(eco).getByRole('button', { name: 'Pausar animación' })
+    await userEvent.click(boton)
+    expect(within(eco).getByRole('button', { name: 'Reanudar animación' })).toBeInTheDocument()
+  })
+
   it('el mapa cambia de comuna al tocar un boton', async () => {
     montar()
     const grupo = screen.getByRole('group', { name: 'Comunas iniciales' })

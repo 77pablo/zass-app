@@ -3,6 +3,7 @@ import { useMeta } from '../../marco/useMeta'
 import { useTitulo } from '../../marco/useTitulo'
 import { CabeceraLanding } from './CabeceraLanding'
 import { ComoFunciona } from './ComoFunciona'
+import { Ecosistema } from './Ecosistema'
 import { Hero } from './Hero'
 import { PieLanding } from './PieLanding'
 import { PlanFundador } from './PlanFundador'
@@ -37,6 +38,7 @@ export function Landing() {
       <RielProgreso />
       <main id="contenido">
         <Hero />
+        <Ecosistema />
         <ComoFunciona />
         <Servicios />
         <TuPerfil />
