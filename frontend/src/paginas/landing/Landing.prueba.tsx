@@ -83,12 +83,12 @@ describe('Landing (portada nueva, fase 1)', () => {
     expect(hoja()).toBeNull()
   })
 
-  it('el ecosistema no trae cotas tecnicas y su boton pausa y reanuda', async () => {
+  it('el ecosistema trae las etiquetas de cada oficio y su boton pausa y reanuda', async () => {
     montar()
     const eco = seccion('ecosistema')
 
-    for (const cota of [/220\s*V/, /24,0\s*m/, /Ø/, /sistema de oficios/i]) {
-      expect(eco.textContent, `aparece ${cota}`).not.toMatch(cota)
+    for (const etiqueta of ['Ø 1/2', '220 V', '480', '24,0 m', 'ZASS! / SISTEMA DE OFICIOS · LA ARAUCANÍA']) {
+      expect(eco.textContent, `falta «${etiqueta}»`).toContain(etiqueta)
     }
     const boton = within(eco).getByRole('button', { name: 'Pausar animación' })
     await userEvent.click(boton)
