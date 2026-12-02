@@ -1294,4 +1294,18 @@ html:has(.landing), html:has(.landing) body {
   80% { transform: translateX(calc(var(--sale) * -.15)); opacity: 1; } 94%, 100% { transform: translateX(var(--sale)); opacity: 0; }
 }
 @keyframes landing-deriva-linea { 0% { opacity: 0; } 16%, 78% { opacity: 1; } 92%, 100% { opacity: 0; } }
+
+/* ---------- fondo de cuadrados (de la seccion Pulse del diseno) ----------
+   Lineas de 1 px cada 56 px al 5 %, detras de toda la pagina. Las secciones de contenido quedan
+   transparentes para que se vea (su fondo era el mismo color de la pagina, asi que no cambian); el
+   hero, el Ecosistema y el pie conservan el suyo. Es una imagen fija: no se anima ni repinta. */
+.landing { position: relative; isolation: isolate; }
+.landing::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    linear-gradient(oklch(var(--foreground-950) / .05) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(var(--foreground-950) / .05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+.landing-seccion { background: transparent; }
 @keyframes landing-menu-item { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
