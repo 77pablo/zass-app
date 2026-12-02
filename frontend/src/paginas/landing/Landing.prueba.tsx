@@ -14,7 +14,10 @@ describe('Landing (portada nueva, fase 1)', () => {
   it('se monta en /nueva-portada (cargada aparte) sin la cabecera del sitio (trae la suya)', async () => {
     render(<MemoryRouter initialEntries={['/nueva-portada']}><App /></MemoryRouter>)
 
-    // Se carga en diferido: primero el «Cargando…», despues la pagina.
+    // Se carga en diferido: mientras baja, solo el fondo oscuro de la landing (sin el «Cargando…» claro).
+    const cargando = document.querySelector<HTMLElement>('.landing-cargando')
+    expect(cargando?.style.background).toMatch(/oklch\(0?\.21 0?\.025 235\)/)
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1, name: /Tu trabajo\s*merece una\s*página propia/ })).toBeInTheDocument()
     // La cabecera y el pie del sitio (Marco) no estan; los de la landing si.
     expect(document.querySelector('header.cabecera')).toBeNull()

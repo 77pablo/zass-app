@@ -1,7 +1,6 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Marco } from './marco/Marco'
-import { PaginaCargando } from './marco/PaginaCargando'
 import { Comunas } from './paginas/Comunas'
 import { CrearCuenta } from './paginas/CrearCuenta'
 import { DejarResena } from './paginas/DejarResena'
@@ -48,13 +47,13 @@ import { MiSeguridad } from './paginas/MiSeguridad'
 const Landing = lazy(() => import('./paginas/landing/Landing').then((m) => ({ default: m.Landing })))
 
 /*
- * Mientras baja el archivo de la página, el mismo «Cargando…» con esqueleto de cualquier
- * pantalla (cuando exista JQ-24, su esqueleto). El título es genérico a propósito: es el mismo que
- * usa PuertaInterna, que no puede nombrar al panel antes de saber quién eres. Va POR RUTA, no
- * alrededor de <Routes>, para que la cabecera del Marco no desaparezca mientras tanto.
+ * La portada nueva es oscura y vive fuera de Marco: mientras baja su archivo se pinta solo su color de
+ * fondo, sin texto ni spinner, para que no haya un destello claro entre una y otra (por eso no usa el
+ * «Cargando…» de Perezosa de JQ-25). Va con estilo en linea porque landing.css todavia no llego: es el
+ * valor de --background-900 de la landing.
  */
-function Perezosa({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<PaginaCargando titulo="Cargando…" />}>{children}</Suspense>
+function CargandoLanding() {
+  return <div className="landing-cargando" aria-busy="true" style={{ position: 'fixed', inset: 0, background: 'oklch(.21 .025 235)' }} />
 }
 
 /**
@@ -65,7 +64,7 @@ export function App() {
   return (
     <Routes>
       {/* La portada nueva, en revision: fuera de Marco porque trae su propia cabecera y su propio pie. */}
-      <Route path="nueva-portada" element={<Perezosa><Landing /></Perezosa>} />
+      <Route path="nueva-portada" element={<Suspense fallback={<CargandoLanding />}><Landing /></Suspense>} />
       <Route element={<Marco />}>
         <Route index element={<Portada />} />
         <Route path="buscar" element={<PaginaBuscar />} />
