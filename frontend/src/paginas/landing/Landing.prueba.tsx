@@ -11,10 +11,11 @@ const montar = () => render(<MemoryRouter><Landing /></MemoryRouter>)
 const seccion = (id: string) => document.getElementById(id) as HTMLElement
 
 describe('Landing (portada nueva, fase 1)', () => {
-  it('se monta en /nueva-portada sin la cabecera del sitio (trae la suya)', () => {
+  it('se monta en /nueva-portada (cargada aparte) sin la cabecera del sitio (trae la suya)', async () => {
     render(<MemoryRouter initialEntries={['/nueva-portada']}><App /></MemoryRouter>)
 
-    expect(screen.getByRole('heading', { level: 1, name: /Tu trabajo\s*merece una\s*página propia/ })).toBeInTheDocument()
+    // Se carga en diferido: primero el «Cargando…», despues la pagina.
+    expect(await screen.findByRole('heading', { level: 1, name: /Tu trabajo\s*merece una\s*página propia/ })).toBeInTheDocument()
     // La cabecera y el pie del sitio (Marco) no estan; los de la landing si.
     expect(document.querySelector('header.cabecera')).toBeNull()
     expect(document.querySelector('header.landing-cabecera')).toBeInTheDocument()

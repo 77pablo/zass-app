@@ -1,10 +1,11 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Marco } from './marco/Marco'
+import { PaginaCargando } from './marco/PaginaCargando'
 import { Comunas } from './paginas/Comunas'
 import { CrearCuenta } from './paginas/CrearCuenta'
 import { DejarResena } from './paginas/DejarResena'
 import { Entrar } from './paginas/Entrar'
-import { Landing } from './paginas/landing/Landing'
 import { Ficha } from './paginas/Ficha'
 import { MiAgenda } from './paginas/MiAgenda'
 import { MiCuenta } from './paginas/MiCuenta'
@@ -39,6 +40,23 @@ import { AvisoDeTarjeta, TarjetaEnMayusculas } from './paginas/AvisoDeTarjeta'
 import { ActivarTarjeta } from './paginas/ActivarTarjeta'
 import { MiSeguridad } from './paginas/MiSeguridad'
 
+/*
+ * La portada nueva se baja recien cuando alguien abre /nueva-portada: con su mapa, sus animaciones y su
+ * hoja de estilos no tiene por que pesar en el paquete principal. Mismo patron que JQ-25
+ * (j/jq25-lazy-rutas): `lazy` con `.then`, porque las paginas exportan con nombre.
+ */
+const Landing = lazy(() => import('./paginas/landing/Landing').then((m) => ({ default: m.Landing })))
+
+/*
+ * Mientras baja el archivo de la página, el mismo «Cargando…» con esqueleto de cualquier
+ * pantalla (cuando exista JQ-24, su esqueleto). El título es genérico a propósito: es el mismo que
+ * usa PuertaInterna, que no puede nombrar al panel antes de saber quién eres. Va POR RUTA, no
+ * alrededor de <Routes>, para que la cabecera del Marco no desaparezca mientras tanto.
+ */
+function Perezosa({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PaginaCargando titulo="Cargando…" />}>{children}</Suspense>
+}
+
 /**
  * Un sitio de varias paginas, no una pagina larga: cada seccion vive en su propia ruta y se
  * abre desde las demas. Las rutas son las direcciones que alguien puede compartir.
@@ -47,7 +65,7 @@ export function App() {
   return (
     <Routes>
       {/* La portada nueva, en revision: fuera de Marco porque trae su propia cabecera y su propio pie. */}
-      <Route path="nueva-portada" element={<Landing />} />
+      <Route path="nueva-portada" element={<Perezosa><Landing /></Perezosa>} />
       <Route element={<Marco />}>
         <Route index element={<Portada />} />
         <Route path="buscar" element={<PaginaBuscar />} />
