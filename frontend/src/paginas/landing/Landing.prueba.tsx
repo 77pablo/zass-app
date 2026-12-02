@@ -1,0 +1,96 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { App } from '../../App'
+import { Landing } from './Landing'
+
+afterEach(() => { document.head.innerHTML = '' })
+
+const montar = () => render(<MemoryRouter><Landing /></MemoryRouter>)
+const seccion = (id: string) => document.getElementById(id) as HTMLElement
+
+describe('Landing (portada nueva, fase 1)', () => {
+  it('se monta en /nueva-portada sin la cabecera del sitio (trae la suya)', () => {
+    render(<MemoryRouter initialEntries={['/nueva-portada']}><App /></MemoryRouter>)
+
+    expect(screen.getByRole('heading', { level: 1, name: /Tu trabajo\s*merece una\s*página propia/ })).toBeInTheDocument()
+    // La cabecera y el pie del sitio (Marco) no estan; los de la landing si.
+    expect(document.querySelector('header.cabecera')).toBeNull()
+    expect(document.querySelector('header.landing-cabecera')).toBeInTheDocument()
+    expect(document.querySelectorAll('footer')).toHaveLength(1)
+    expect(document.querySelector('footer')).toHaveClass('landing-pie')
+  })
+
+  it('«Crear mi perfil» lleva siempre al registro de trabajadores y «Entrar» al login', () => {
+    montar()
+
+    const crear = screen.getAllByRole('link', { name: /Crear (mi )?perfil/ })
+    expect(crear.length).toBeGreaterThanOrEqual(4)
+    for (const a of crear) expect(a).toHaveAttribute('href', '/ofrecer-servicios')
+
+    const entrar = screen.getAllByRole('link', { name: 'Entrar' })
+    expect(entrar.length).toBeGreaterThanOrEqual(2)
+    for (const a of entrar) expect(a).toHaveAttribute('href', '/entrar')
+  })
+
+  it('donde el diseno tenia precio o cupos, enlaza a /planes', () => {
+    montar()
+
+    for (const id of ['inicio', 'como-funciona', 'servicios', 'precio', 'preguntas']) {
+      const enlaces = within(seccion(id)).getAllByRole('link').map((a) => a.getAttribute('href'))
+      expect(enlaces, `la seccion #${id} no enlaza a /planes`).toContain('/planes')
+    }
+    const pie = document.querySelector('footer') as HTMLElement
+    expect(within(pie).getByRole('link', { name: 'Precio' })).toHaveAttribute('href', '/planes')
+  })
+
+  it('no muestra cifras de precio ni de cupos, ni nada de Readdy, Pulse o Workspace', () => {
+    montar()
+    const texto = document.body.textContent ?? ''
+
+    for (const prohibido of [/\$/, /gratis/i, /\d+\s*cupos/i, /readdy/i, /pulse/i, /workspace/i, /natural earth/i, /mercator/i, /\d+,\d+\s*MM/]) {
+      expect(texto, `aparece ${prohibido}`).not.toMatch(prohibido)
+    }
+  })
+
+  it('no trae la pregunta de cancelar la suscripcion', () => {
+    montar()
+    expect(screen.queryByText(/cancelar/i)).not.toBeInTheDocument()
+  })
+
+  it('el pie enlaza a los textos legales que ya existen', () => {
+    montar()
+    const pie = document.querySelector('footer') as HTMLElement
+
+    expect(within(pie).getByRole('link', { name: 'Términos' })).toHaveAttribute('href', '/terminos')
+    expect(within(pie).getByRole('link', { name: 'Privacidad' })).toHaveAttribute('href', '/privacidad')
+    expect(within(pie).queryByText(/\bpendiente\b/i)).not.toBeInTheDocument()
+  })
+
+  it('pide noindex mientras no reemplace a la portada', () => {
+    montar()
+    expect(document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content).toBe('noindex, nofollow')
+  })
+
+  it('carga Montserrat e Inter solo mientras esta montada', () => {
+    const { unmount } = montar()
+    const hoja = () => document.head.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]')
+
+    expect(hoja()?.getAttribute('href')).toMatch(/Montserrat/)
+    expect(hoja()?.getAttribute('href')).toMatch(/Inter/)
+    unmount()
+    expect(hoja()).toBeNull()
+  })
+
+  it('el mapa cambia de comuna al tocar un boton', async () => {
+    montar()
+    const grupo = screen.getByRole('group', { name: 'Comunas iniciales' })
+
+    expect(within(grupo).getByRole('button', { name: 'Temuco' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(within(grupo).getByRole('button', { name: 'Pucón' }))
+    expect(within(grupo).getByRole('button', { name: 'Pucón' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(grupo).getByRole('button', { name: 'Temuco' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText('Comuna seleccionada: Pucón')).toBeInTheDocument()
+  })
+})

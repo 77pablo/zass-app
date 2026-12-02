@@ -4,6 +4,7 @@ import { Comunas } from './paginas/Comunas'
 import { CrearCuenta } from './paginas/CrearCuenta'
 import { DejarResena } from './paginas/DejarResena'
 import { Entrar } from './paginas/Entrar'
+import { Landing } from './paginas/landing/Landing'
 import { Ficha } from './paginas/Ficha'
 import { MiAgenda } from './paginas/MiAgenda'
 import { MiCuenta } from './paginas/MiCuenta'
@@ -45,6 +46,8 @@ import { MiSeguridad } from './paginas/MiSeguridad'
 export function App() {
   return (
     <Routes>
+      {/* La portada nueva, en revision: fuera de Marco porque trae su propia cabecera y su propio pie. */}
+      <Route path="nueva-portada" element={<Landing />} />
       <Route element={<Marco />}>
         <Route index element={<Portada />} />
         <Route path="buscar" element={<PaginaBuscar />} />
