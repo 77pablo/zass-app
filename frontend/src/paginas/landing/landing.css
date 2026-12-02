@@ -1086,6 +1086,8 @@ html:has(.landing), html:has(.landing) body {
 /* ---------- ecosistema (tercer commit) ---------- */
 
 .landing-eco {
+  /* contain: lo que se anima aqui no obliga a recalcular ni repintar el resto de la pagina. */
+  contain: layout paint;
   position: relative; overflow: hidden; background: oklch(var(--background-950));
   border-block: 1px solid oklch(var(--foreground-950) / .1);
 }
@@ -1176,4 +1178,120 @@ html:has(.landing), html:has(.landing) body {
 }
 @keyframes landing-eco-onda { 0%, 58% { opacity: 0; transform: scale(.55); } 64% { opacity: .65; } 78%, 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes landing-eco-simbolo { 0%, 56% { transform: scale(1); } 66% { transform: scale(1.07); } 78%, 100% { transform: scale(1); } }
+
+/* ---------- ecosistema: oficios, conexiones y movimiento (quinto commit) ----------
+   Solo transform y opacity. Todo se pausa con el boton o fuera de pantalla (regla de abajo), y nada
+   se anima con «reducir movimiento»: lo que en reposo no debe verse (gotas, pulsos, luces) parte en 0. */
+
+/* Pausa general: cualquier animacion dentro del dibujo, incluidas las nuevas. */
+.landing-eco-escena--pausada svg *, .landing-eco-escena--pausada .landing-eco-simbolo { animation-play-state: paused; }
+
+/* Parallax por capas: fondo 2, conexiones y centro 5, bordes 9. El logo acompana al centro. */
+.landing-capa-svg {
+  transform: translate(calc(var(--mx, 0) * var(--depth, 0) * 1px), calc(var(--my, 0) * var(--depth, 0) * 1px));
+  transition: transform .3s ease-out;
+}
+.landing-eco-centro { translate: calc(var(--mx, 0) * 5px) calc(var(--my, 0) * 5px); transition: translate .3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-capa-svg { transform: none; transition: none; }
+  .landing-eco-centro { translate: none; }
+}
+
+/* Cada oficio: al pasar el mouse o tocarlo se ilumina en amarillo, crece y muestra su nombre. */
+.landing-of { cursor: pointer; transform-box: fill-box; transform-origin: center; -webkit-tap-highlight-color: transparent; }
+.landing-of [stroke] { transition: stroke .25s ease; }
+.landing-of-nombre { opacity: 0; transition: opacity .2s ease; pointer-events: none; }
+.landing-of--activo .landing-of-nombre { opacity: 1; }
+.landing-of--activo [stroke]:not([stroke='none']):not([stroke^='url']) { stroke: oklch(var(--primary-500)); }
+@media (hover: hover) {
+  .landing-of:hover .landing-of-nombre { opacity: 1; }
+  .landing-of:hover [stroke]:not([stroke='none']):not([stroke^='url']) { stroke: oklch(var(--primary-500)); }
+}
+.landing-of-desde-sm { display: none; }
+@media (width >= 640px) { .landing-of-desde-sm { display: inline; } }
+
+/* Lo que en reposo no se ve. */
+.landing-of-gota-tubo, .landing-of-pulso, .landing-of-luz, .landing-ofb-gota { opacity: 0; }
+/* Posiciones de partida (tambien con «reducir movimiento»). */
+.landing-ofb-pintado { transform-box: fill-box; transform-origin: top; transform: scaleY(.3); }
+.landing-ofb-hoja { transform-box: fill-box; transform-origin: 100% 100%; }
+.landing-ofb-hoja--b { transform-origin: 0% 100%; }
+.landing-ofb-llave, .landing-ofb-chispa, .landing-ofb-brillo { transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-of { transition: transform .25s var(--ease-zass); }
+  .landing-of--activo { transform: scale(1.08); }
+  @media (hover: hover) { .landing-of:hover { transform: scale(1.08); } }
+
+  /* Gasfiteria: gotas que corren por la caneria (tramo horizontal y luego hacia abajo). */
+  .landing-of-gota-tubo { animation: landing-gota-tubo 2.6s linear infinite; animation-delay: var(--d, 0s); }
+  /* Electricidad: pulsos por los dos cables del tablero. */
+  .landing-of-pulso--a { animation: landing-pulso-a 1.8s linear infinite; }
+  .landing-of-pulso--b { animation: landing-pulso-b 1.8s linear .9s infinite; }
+  /* Carpinteria: el cepillo va y viene sobre la tabla. Construccion: un ladrillo que sube. */
+  .landing-of-cepillo { animation: landing-cepillo 2.8s ease-in-out infinite; }
+  .landing-of-ladrillo { animation: landing-ladrillo 3.4s var(--ease-zass-soft) infinite; }
+  /* Pintura: el rodillo baja y deja pintado. */
+  .landing-ofb-rodillo { animation: landing-rodillo 3.6s ease-in-out infinite; }
+  .landing-ofb-pintado { animation: landing-pintado 3.6s ease-in-out infinite; }
+  /* Jardineria: las hojas se mecen. */
+  .landing-ofb-hoja { animation: landing-hoja 3.2s ease-in-out infinite; }
+  .landing-ofb-hoja--b { animation: landing-hoja-b 3.6s ease-in-out infinite; }
+  /* Cerrajeria: la llave gira en la cerradura. */
+  .landing-ofb-llave { animation: landing-llave 3.4s ease-in-out infinite; }
+  /* Soldadura: chispas y el brillo del punto de soldadura. */
+  .landing-ofb-chispa { animation: landing-chispa .9s ease-out infinite; animation-delay: var(--d, 0s); }
+  .landing-ofb-brillo { animation: landing-brillo .9s ease-in-out infinite; }
+  /* Techumbre: una gota cae de la canaleta. Limpieza: burbujas que suben. */
+  .landing-ofb-gota { animation: landing-gota-techo 2.4s ease-in infinite; }
+  .landing-ofb-burbuja { animation: landing-burbuja 2.8s ease-out infinite; animation-delay: var(--d, 0s); }
+  /* Puntos de luz que viajan por cada conexion hacia el logo. */
+  .landing-of-luz { animation: landing-luz 3.2s ease-in infinite; animation-delay: var(--d, 0s); }
+  /* Los oficios del borde entran por su costado, se quedan y vuelven a salir; su linea los acompana. */
+  .landing-ofb-deriva { animation: landing-deriva 18s ease-in-out infinite; animation-delay: var(--d, 0s); }
+  .landing-ofb-deriva-linea { animation: landing-deriva-linea 18s ease-in-out infinite; animation-delay: var(--d, 0s); }
+}
+@keyframes landing-gota-tubo {
+  0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: 1; } 62% { transform: translate(96px, 0); }
+  92% { transform: translate(96px, 52px); opacity: 1; } 100% { transform: translate(96px, 52px); opacity: 0; }
+}
+@keyframes landing-pulso-a {
+  0% { transform: translate(0, 0); opacity: 0; } 6% { opacity: 1; } 33% { transform: translate(44px, 0); }
+  61% { transform: translate(44px, 36px); } 94% { opacity: 1; } 100% { transform: translate(96px, 36px); opacity: 0; }
+}
+@keyframes landing-pulso-b {
+  0% { transform: translate(0, 0); opacity: 0; } 6% { opacity: 1; } 38% { transform: translate(-56px, 0); }
+  71% { transform: translate(-56px, 48px); } 94% { opacity: 1; } 100% { transform: translate(-98px, 48px); opacity: 0; }
+}
+@keyframes landing-cepillo { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(48px); } }
+@keyframes landing-ladrillo {
+  0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(-64px); opacity: 1; }
+  85%, 100% { transform: translateY(-64px); opacity: 0; }
+}
+@keyframes landing-rodillo { 0% { transform: translateY(0); } 70%, 85% { transform: translateY(22px); } 100% { transform: translateY(0); } }
+@keyframes landing-pintado {
+  0% { transform: scaleY(.12); opacity: 0; } 10% { opacity: .22; } 70% { transform: scaleY(1); }
+  85% { opacity: .22; } 100% { transform: scaleY(1); opacity: 0; }
+}
+@keyframes landing-hoja { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
+@keyframes landing-hoja-b { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
+@keyframes landing-llave { 0%, 20% { transform: rotate(0); } 45%, 70% { transform: rotate(90deg); } 95%, 100% { transform: rotate(0); } }
+@keyframes landing-chispa {
+  0% { opacity: 0; transform: scale(.6); } 15% { opacity: 1; transform: scale(1.1); } 45%, 100% { opacity: 0; transform: scale(1.2); }
+}
+@keyframes landing-brillo { 0%, 100% { opacity: .15; transform: scale(.8); } 50% { opacity: .55; transform: scale(1.2); } }
+@keyframes landing-gota-techo {
+  0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(16px); opacity: .8; }
+  100% { transform: translateY(20px); opacity: 0; }
+}
+@keyframes landing-burbuja { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes landing-luz {
+  0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)); opacity: 0; }
+}
+@keyframes landing-deriva {
+  0% { transform: translateX(var(--sale)); opacity: 0; } 14% { transform: translateX(0); opacity: 1; }
+  80% { transform: translateX(calc(var(--sale) * -.15)); opacity: 1; } 94%, 100% { transform: translateX(var(--sale)); opacity: 0; }
+}
+@keyframes landing-deriva-linea { 0% { opacity: 0; } 16%, 78% { opacity: 1; } 92%, 100% { opacity: 0; } }
 @keyframes landing-menu-item { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }

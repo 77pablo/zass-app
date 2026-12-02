@@ -95,6 +95,22 @@ describe('Landing (portada nueva, fase 1)', () => {
     expect(within(eco).getByRole('button', { name: 'Reanudar animación' })).toBeInTheDocument()
   })
 
+  it('en el ecosistema, tocar un oficio lo resalta con su nombre y tocarlo de nuevo lo apaga', async () => {
+    montar()
+    const eco = seccion('ecosistema')
+    const oficio = eco.querySelector('[data-oficio="Gasfitería"]') as SVGGElement
+    const otro = eco.querySelector('[data-oficio="Pintura"]') as SVGGElement
+
+    expect(oficio.querySelector('.landing-of-nombre')?.textContent).toBe('Gasfitería')
+    await userEvent.click(oficio)
+    expect(oficio).toHaveClass('landing-of--activo')
+    await userEvent.click(otro)
+    expect(otro).toHaveClass('landing-of--activo')
+    expect(oficio).not.toHaveClass('landing-of--activo')
+    await userEvent.click(otro)
+    expect(otro).not.toHaveClass('landing-of--activo')
+  })
+
   it('el mapa cambia de comuna al tocar un boton', async () => {
     montar()
     const grupo = screen.getByRole('group', { name: 'Comunas iniciales' })
