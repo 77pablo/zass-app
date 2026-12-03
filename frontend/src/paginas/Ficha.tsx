@@ -7,6 +7,7 @@ import { useFavoritos } from '../funciones/buscador/useFavoritos'
 import { registrarContacto, type CanalContacto } from '../funciones/resenas/servicio'
 import { Icono } from '../marco/Icono'
 import { BotonCompartir } from '../marco/BotonCompartir'
+import { FichaEsqueleto } from '../marco/Esqueleto'
 import { Monograma } from '../marco/Monograma'
 import { capitalizar, duracion, etiquetaDeTipo, pesos, reputacion } from '../marco/texto'
 import { descripcionDeFicha } from '../marco/seo'
@@ -98,9 +99,17 @@ export function Ficha() {
   }
 
   if (ficha === null) {
+    // JQ-24: lo que se ve es la forma de la ficha; la frase queda para el lector de pantalla.
     return (
       <div className="contenedor ficha-pagina">
-        <p className="cargando-linea" role="status">Cargando la ficha…</p>
+        {/* El mismo enlace de arriba que la ficha cargada (así no salta), y un h1 para quien llega
+            con lector de pantalla: el mismo nombre que la pestaña mientras carga. */}
+        <Link to="/buscar" className="volver">
+          <Icono nombre="chevron" />Seguir buscando
+        </Link>
+        <h1 className="solo-lector">Ficha</h1>
+        <p className="solo-lector" role="status">Cargando la ficha…</p>
+        <FichaEsqueleto />
       </div>
     )
   }

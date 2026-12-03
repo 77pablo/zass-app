@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import { ResultadosEsqueleto, TarjetaPersonaEsqueleto } from './Esqueleto'
+import { FichaEsqueleto, Hueso, ResultadosEsqueleto, TarjetaPersonaEsqueleto } from './Esqueleto'
 import { PaginaCargando } from './PaginaCargando'
 import { TarjetaPersona } from './TarjetaPersona'
 
@@ -44,6 +44,27 @@ describe('esqueletos', () => {
     expect(container.children[0]).toHaveClass('resultados-cuenta')
     expect(container.children[1]).toHaveClass('tarjetas-rejilla')
     expect(container.querySelectorAll('.tarjeta-persona--esqueleto')).toHaveLength(2)
+  })
+
+  it('JQ-24: la ficha-esqueleto usa la rejilla de la ficha, con persona, contacto y cuerpo en ese orden', () => {
+    const { container } = render(<FichaEsqueleto />)
+    const raiz = container.firstElementChild!
+
+    expect(raiz).toHaveClass('ficha-rejilla')
+    expect(raiz).toHaveAttribute('aria-hidden', 'true')
+    expect([...raiz.children].map((h) => h.className.split(' ')[0])).toEqual(['persona', 'lateral', 'ficha-cuerpo'])
+    // El círculo toma su medida de la foto real (88 o 96 px según la pantalla), no de un número fijo.
+    expect(raiz.querySelector('.persona > .esqueleto--circulo')).toHaveClass('monograma--g')
+  })
+
+  it('JQ-24: un hueso con clase no fija ancho ni alto (manda la hoja); sin clase, sí', () => {
+    const { container } = render(<><Hueso clase="monograma--g" forma="circulo" /><Hueso /></>)
+    const [conClase, sinClase] = container.querySelectorAll('.esqueleto') as NodeListOf<HTMLElement>
+
+    expect(conClase.style.width).toBe('')
+    expect(conClase.style.height).toBe('')
+    expect(sinClase.style.width).toBe('100%')
+    expect(sinClase.style.height).toBe('1em')
   })
 
   it('la pantalla del panel que carga: titulo real, aviso al lector y un esqueleto a la vista', () => {

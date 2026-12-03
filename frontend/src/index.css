@@ -1247,6 +1247,14 @@ option { background: var(--blanco); color: var(--pizarra); }
 .tarjetas-rejilla--esqueleto > li > .tarjeta-persona { animation: none; }
 .lista-esqueleto { display: grid; gap: 14px; margin-top: 32px; }
 .lista-esqueleto-fila { display: grid; gap: 10px; padding: 18px 16px; border: 1px solid var(--linea-fuerte); border-radius: 16px; }
+/* JQ-24 · La ficha mientras llega: la misma rejilla que la ficha (ver FichaEsqueleto). */
+.ficha-rejilla--esqueleto { pointer-events: none; }
+.ficha-rejilla--esqueleto .esqueleto-columna { gap: 12px; }
+/* La columna de al lado de la foto: nombre (la altura de una línea del h1), oficio y zona, la
+   reputación y el botón de compartir, uno bajo otro como en la ficha. */
+.ficha-rejilla--esqueleto .persona-esqueleto { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; }
+.ficha-rejilla--esqueleto .persona-esqueleto .fila-etiquetas { margin-top: 6px; }
+@media (max-width: 560px) { .ficha-rejilla--esqueleto .persona-esqueleto { align-items: center; width: 100%; } }
 
 /* =============================================================== Busqueda en el celular
    Antes, las dos filas de chips y sus notas ocupaban la primera pantalla entera: los resultados

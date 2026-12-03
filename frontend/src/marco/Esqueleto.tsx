@@ -12,12 +12,19 @@ import type { CSSProperties } from 'react'
  * con un `role="status"` y su texto («Buscando…», «Cargando tus citas…»).
  */
 
-/** Un bloque gris. `ancho` y `alto` en cualquier unidad CSS. */
-export function Hueso({ ancho = '100%', alto = '1em', forma = 'linea' }: {
-  ancho?: string; alto?: string; forma?: 'linea' | 'circulo' | 'pildora'
+/**
+ * Un bloque gris. `ancho` y `alto` en cualquier unidad CSS; `forma="circulo"` es el redondo de un
+ * avatar. JQ-24: `clase` suma clases del contenido real (p. ej. `monograma--g`), para que el hueso
+ * tome su medida de la hoja, con sus media queries, en vez de repetirla aquí; sin `ancho` ni `alto`
+ * explícitos, manda la hoja.
+ */
+export function Hueso({ ancho, alto, forma = 'linea', clase }: {
+  ancho?: string; alto?: string; forma?: 'linea' | 'circulo' | 'pildora'; clase?: string
 }) {
-  const estilo: CSSProperties = { width: ancho, height: alto }
-  return <span className={`esqueleto esqueleto--${forma}`} style={estilo} aria-hidden="true" />
+  const estilo: CSSProperties = clase
+    ? { width: ancho, height: alto }
+    : { width: ancho ?? '100%', height: alto ?? '1em' }
+  return <span className={`esqueleto esqueleto--${forma}${clase ? ` ${clase}` : ''}`} style={estilo} aria-hidden="true" />
 }
 
 /**
@@ -84,6 +91,46 @@ export function ListaEsqueleto({ filas = 3 }: { filas?: number }) {
           <Hueso ancho="40%" alto="0.95rem" />
         </div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * JQ-24. La ficha pública de un prestador mientras llega: la MISMA rejilla y las mismas clases que
+ * Ficha.tsx (`ficha-rejilla` con `persona`, `lateral` y `ficha-cuerpo`), así que en el teléfono
+ * va en una columna y en escritorio el contacto queda a la derecha, donde va a aparecer. El círculo
+ * usa `monograma--g`: 96 px en escritorio y 88 en el teléfono, como la foto de verdad.
+ */
+export function FichaEsqueleto() {
+  return (
+    <div className="ficha-rejilla ficha-rejilla--esqueleto" aria-hidden="true">
+      <div className="persona">
+        <Hueso forma="circulo" clase="monograma--g" />
+        <div className="esqueleto-columna persona-esqueleto">
+          <Hueso ancho="min(100%, 18rem)" alto="clamp(2rem, 5.3vw, 3.45rem)" />
+          <Hueso ancho="10rem" alto="1.1rem" />
+          <Hueso forma="pildora" ancho="8rem" alto="1.6rem" />
+          <Hueso forma="pildora" ancho="8rem" alto="44px" />
+        </div>
+      </div>
+      <div className="lateral">
+        <div className="lateral-caja esqueleto-columna">
+          <Hueso ancho="11rem" alto="1.5rem" />
+          <Hueso alto="50px" />
+          <Hueso alto="50px" />
+          <Hueso alto="50px" />
+        </div>
+      </div>
+      <div className="ficha-cuerpo">
+        {[0, 1].map((i) => (
+          <div key={i} className="bloque esqueleto-columna">
+            <Hueso ancho="9rem" alto="1.5rem" />
+            <Hueso ancho="95%" />
+            <Hueso ancho="80%" />
+            <Hueso ancho="60%" />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
