@@ -2,7 +2,8 @@
 //
 // JQ-22: con sesion, «Guardados» es la quinta pestaña SOLO en el telefono. jsdom no aplica media
 // queries, asi que se vigila la hoja. El efecto se midio en Chromium (ver el PR): a 360 px las cinco
-// etiquetas caben; en la capsula de escritorio (472 px) «Mis citas» bajaba a dos lineas.
+// etiquetas caben; en la capsula de escritorio (472 px) «Guardados» se metia en la pestaña vecina.
+// Y, visto de paso (ya pasaba en main con cuatro): en escritorio «Mis citas» bajaba a dos lineas.
 // En JavaScript, como `BarraDeBusqueda.estilos.prueba.js`: leer un archivo necesita Node.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -34,5 +35,9 @@ describe('la quinta pestaña: en el telefono si, en escritorio no', () => {
     expect(regla(escritorio, '.pestana--solo-movil')).toMatch(/display:\s*none/)
     expect(regla(escritorio, '.barra-inferior')).toMatch(/grid-template-columns:\s*repeat\(4,/)
     expect(regla(escritorio, '.barra-inferior--cinco')).toBeNull()
+  })
+
+  it('en escritorio ninguna etiqueta se parte en dos lineas («Mis citas»)', () => {
+    expect(regla(bloques('(min-width: 881px)'), '.pestana-texto')).toMatch(/white-space:\s*nowrap/)
   })
 })

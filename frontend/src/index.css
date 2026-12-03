@@ -1204,8 +1204,11 @@ option { background: var(--blanco); color: var(--pizarra); }
   .pestana-icono { width: 40px; height: 32px; }
   .pestana-icono .icono { width: 20px; height: 20px; }
   .pestana { transition: background-color 0.15s ease-out; }
-  /* JQ-22: en la capsula de 472 px cinco etiquetas no caben (se medio: «Mis citas» bajaba a dos
-     lineas). Aqui siguen cuatro; «Mis guardados» esta en la hoja «Mas». */
+  /* Visto con JQ-22 (ya pasaba en main): con el icono y el texto en fila, «Mis citas» bajaba a dos
+     lineas en su pestaña de 114 px. En una linea mide 57 px y cabe. */
+  .pestana-texto { white-space: nowrap; }
+  /* JQ-22: en la capsula de 472 px cinco etiquetas no caben («Guardados» necesita unos 132 px y cada
+     pestaña tendria 91). Aqui siguen cuatro; «Mis guardados» esta en la hoja «Mas». */
   .pestana--solo-movil { display: none; }
   /* La capsula no tapa el titulo grande ni lo que recibe el foco. */
   main { padding-top: calc(var(--capsula-alto) + 28px); }

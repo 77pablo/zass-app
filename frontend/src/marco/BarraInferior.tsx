@@ -16,8 +16,9 @@ import { useMenuMovil } from './menuMovil'
  * lo demas (comunas, oficios, la ficha del prestador, salir).
  * JQ-22 (2-dic-2026): con sesion, «Guardados» es la quinta pestaña SOLO en el telefono. Medido
  * en Chromium: a 360 px las cinco etiquetas caben en una linea («Guardados», 55 px en una pestaña
- * de 63); en la capsula de escritorio (472 px) no: «Mis citas» bajaba a dos lineas y «Guardados»
- * se salia. Ahi la capsula sigue con cuatro y «Mis guardados» esta en la hoja «Mas».
+ * de 63); en la capsula de escritorio (472 px) no: «Guardados» se metia en la pestaña vecina
+ * (con icono y texto en fila necesita unos 132 px, y cada una tendria 91). Ahi la capsula sigue
+ * con cuatro y «Mis guardados» esta en la hoja «Mas».
  */
 export function BarraInferior() {
   const { estado } = useSesion()
