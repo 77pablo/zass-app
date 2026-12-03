@@ -14,7 +14,8 @@ Este plan reparte **todo lo que falta** para que la web quede terminada. Cada un
 > - **P-6 queda parcial:** el código y la revisión de seguridad están integrados; falta confirmar
 >   la rotación de secretos fuera del repositorio.
 > - **Pendiente de plataforma:** verificar P-11 a través de Cloudflare con el pase de
->   mantenimiento, y probar en CI la actualización Dependabot #230 antes de fusionarla.
+>   mantenimiento. La actualización Dependabot #230 aprobó CI completo el 3-dic; falta decidir y
+>   ejecutar su fusión a `main`.
 > - **Antes de abrir:** P-8 (recorrido final en producción), textos legales aprobados, decidir si
 >   el perfil de Temuco se publica u oculta y P-9 (quitar mantenimiento y datos de demostración).
 > - **Operación próxima:** vigilar el primer cobro recurrente real de Flow, previsto alrededor del
