@@ -1,12 +1,14 @@
 // @vitest-environment node
 //
-// El estilo de ZASS!, vigilado. Empezo como la guia v3 (aprobada por Pablo el 17-nov-2026) y el
-// 18-nov-2026 paso a «estilo iPhone»: estructura de iOS (fondo agrupado #F2F2F7, celdas blancas,
-// barras de vidrio arriba y abajo, letra del sistema) con la marca solo de acento. Las reglas de
-// contraste de la v3 siguen. Lo que se rompe sin que nadie lo vea: un degradado que vuelve, una
-// variable que ya no existe (el color cae al del navegador sin avisar), una pareja de colores que
-// pierde contraste, o Montserrat que se vuelve a colar. axe lo mide en un navegador; esto lo mide
-// en cada `npm run prueba`.
+// El estilo de ZASS!, vigilado. Empezo como la guia v3 (aprobada por Pablo el 17-nov-2026), el
+// 18-nov-2026 paso a «estilo iPhone» (estructura de iOS: titulos grandes, listas agrupadas, la
+// capsula de pestañas de vidrio) y en dic-2026 tomo los COLORES y la LETRA de la portada nueva:
+// fondo azul petroleo oscuro con grilla, superficies un poco mas claras, el amarillo de acento,
+// Montserrat en los titulos e Inter en el texto. La estructura de iOS sigue, y las reglas de
+// contraste de la v3 tambien. Lo que se rompe sin que nadie lo vea: una variable que ya no existe
+// (el color cae al del navegador sin avisar), una pareja de colores que pierde contraste, letra
+// clara sobre el amarillo, un degradado que no es la grilla, o un vidrio que se come la lectura.
+// axe lo mide en un navegador; esto lo mide en cada `npm run prueba`.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -15,6 +17,7 @@ const SRC = resolve(import.meta.dirname, '..')
 const css = readFileSync(resolve(SRC, 'index.css'), 'utf8')
 const legal = readFileSync(resolve(SRC, 'legal.css'), 'utf8')
 const html = readFileSync(resolve(SRC, '..', 'index.html'), 'utf8')
+const fuentes = readFileSync(resolve(SRC, 'marco', 'useFuentes.ts'), 'utf8')
 const cabecera = readFileSync(resolve(SRC, 'marco', 'Cabecera.tsx'), 'utf8')
 const marco = readFileSync(resolve(SRC, 'marco', 'Marco.tsx'), 'utf8')
 const pie = readFileSync(resolve(SRC, 'marco', 'Pie.tsx'), 'utf8')
@@ -25,10 +28,15 @@ const sinComentariosHtml = (t) => t.replace(/<!--[\s\S]*?-->/g, '')
 const tokens = Object.fromEntries(
   [...sinComentarios(css).matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => [m[1], m[2].trim()]),
 )
-const hex = (nombre) => {
-  const v = tokens[nombre]
+/** El valor final de una variable, siguiendo los var(--otra) hasta un color. */
+function valor(nombre) {
+  let v = tokens[nombre]
   expect(v, `${nombre} no esta definida en :root`).toBeDefined()
-  expect(v, `${nombre} tiene que ser un hex para medir su contraste`).toMatch(/^#[0-9a-f]{6}$/i)
+  for (let i = 0; i < 10 && /^var\(--[a-z0-9-]+\)$/.test(v); i++) {
+    const otra = v.slice(4, -1)
+    expect(tokens[otra], `${nombre} apunta a ${otra}, que no esta definida`).toBeDefined()
+    v = tokens[otra]
+  }
   return v
 }
 
@@ -48,99 +56,155 @@ function bloqueMedia(condicion) {
   return null
 }
 
+// Un color de la hoja (hex u oklch, con o sin transparencia) en sRGB de 0 a 1, mas su alfa.
+// oklch -> sRGB con las matrices de Bjorn Ottosson (las mismas de los navegadores), recortado a sRGB.
+const aSrgb = (x) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)
+function color(texto) {
+  const h = texto.match(/^#([0-9a-f]{6})$/i)
+  if (h) return { rgb: [0, 2, 4].map((i) => parseInt(h[1].slice(i, i + 2), 16) / 255), alfa: 1 }
+  const m = texto.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*(?:\/\s*([\d.]+)\s*)?\)$/)
+  expect(m, `«${texto}» no es un hex ni un oklch`).not.toBeNull()
+  const [L, C, H] = [1, 2, 3].map((i) => Number(m[i]))
+  const a = C * Math.cos((H * Math.PI) / 180)
+  const b = C * Math.sin((H * Math.PI) / 180)
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const mm = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  const lineal = [
+    4.0767416621 * l - 3.3077115913 * mm + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * mm - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * mm + 1.707614701 * s,
+  ]
+  return { rgb: lineal.map((x) => aSrgb(Math.min(1, Math.max(0, x)))), alfa: m[4] === undefined ? 1 : Number(m[4]) }
+}
+/** El color de una variable ya pintado sobre `debajo` (si es translucido; si no, el mismo). */
+function pintado(nombre, debajo = '--fondo-agrupado') {
+  const c = color(valor(nombre))
+  if (c.alfa === 1) return c.rgb
+  const fondo = pintado(debajo)
+  return c.rgb.map((v, i) => c.alfa * v + (1 - c.alfa) * fondo[i])
+}
+
 // WCAG 2.x: luminancia relativa y razon de contraste.
-function luminancia(h) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+function luminancia(rgb) {
+  const [r, g, b] = rgb.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 function contraste(a, b) {
   const [x, y] = [luminancia(a), luminancia(b)].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
 }
+/** Contraste entre dos variables; la de fondo, si es translucida, sobre `debajo`. */
+const entre = (texto, fondo, debajo) => contraste(pintado(texto), pintado(fondo, debajo))
 
-describe('estilo iPhone: la paleta', () => {
-  it('trae los colores de la marca y el fondo agrupado de iOS, con su valor exacto', () => {
-    expect(hex('--blanco').toLowerCase()).toBe('#ffffff')
-    expect(hex('--fondo-agrupado').toLowerCase()).toBe('#f2f2f7')
-    expect(hex('--pizarra').toLowerCase()).toBe('#111827')
-    expect(hex('--celeste').toLowerCase()).toBe('#00a6ff')
-    expect(hex('--ambar').toLowerCase()).toBe('#ffb800')
-    expect(hex('--esmeralda').toLowerCase()).toBe('#10b981')
-    // La excepcion que decidio Pablo: rojo oscuro, solo para errores.
-    expect(hex('--malo').toLowerCase()).toBe('#b42318')
+describe('estilo de la portada: la paleta', () => {
+  it('todas las variables de color salen del bloque de la paleta (un solo lugar)', () => {
+    // Fuera de :root, ningun color escrito a mano: solo var(--...). Excepciones a sabiendas: el
+    // halo verde del punto que late (de antes), y lo transparente o el negro/blanco de la impresion.
+    const fuera = sinComentarios(css).replace(/:root\s*\{[^}]*\}/, '')
+      .replace(/@media print\s*\{[\s\S]*?\n\}/, '')
+      .replace(/rgba\(16, 185, 129, 0(\.45)?\)/g, '')
+    expect(fuera.match(/oklch\([^)]*\)|#[0-9a-f]{6}\b|rgba?\([^)]*\)/gi) ?? []).toEqual([])
+    // Y dentro de :root, los colores con valor propio son los de la paleta (--paleta-*) y el logo.
+    const conValor = Object.entries(tokens)
+      .filter(([, v]) => /^(oklch\(|#[0-9a-f]{6}$)/i.test(v))
+      .map(([n]) => n)
+      .filter((n) => !n.startsWith('--paleta-'))
+    expect(conValor).toEqual(['--logo'])
   })
 
-  it('el fondo de toda pantalla es el gris agrupado de iOS, no el blanco', () => {
+  it('trae los colores de la portada y el amarillo del logo, con su valor exacto', () => {
+    expect(valor('--fondo-agrupado')).toBe('oklch(.21 .025 235)')
+    expect(valor('--blanco')).toBe('oklch(.255 .03 230)')
+    expect(valor('--pizarra')).toBe('oklch(.96 .005 190)')
+    expect(valor('--ambar')).toBe('oklch(.82 .17 80)')
+    expect(valor('--celeste')).toBe(valor('--ambar'))
+    // Pablo, 26-nov-2026: «el logo de zass es amarillo, eso no se cambia por nada».
+    expect(valor('--logo').toLowerCase()).toBe('#f6c81e')
+  })
+
+  it('el fondo de toda pantalla es el de la portada, con la grilla encima', () => {
     const body = reglas.find((r) => r.selector === 'body')
     expect(body, 'no esta la regla body').toBeDefined()
-    expect(body.cuerpo).toMatch(/background:\s*var\(--fondo-agrupado\)/)
+    expect(body.cuerpo).toMatch(/background-color:\s*var\(--fondo-agrupado\)/)
+    expect(body.cuerpo).toMatch(/background-image:\s*linear-gradient\(var\(--paleta-cuadricula\)/)
   })
 
   // Cada pareja que la hoja de estilos usa para TEXTO. 4,5:1 es el minimo de WCAG AA para texto normal.
   it.each([
-    ['--pizarra', '--blanco'],
     ['--pizarra', '--fondo-agrupado'],
+    ['--pizarra', '--blanco'],
     ['--pizarra', '--relleno'],
+    ['--pizarra', '--relleno-pasar'],
+    ['--pizarra', '--paleta-superficie-hoja'],
+    ['--pizarra', '--fondo-hondo'],
+    ['--suave', '--fondo-agrupado'],
     ['--suave', '--blanco'],
     ['--suave', '--gris'],
-    ['--suave', '--fondo-agrupado'],
     ['--suave', '--relleno'],
-    ['--terciaria', '--blanco'],
+    ['--suave', '--fondo-hondo'],
     ['--terciaria', '--fondo-agrupado'],
-    ['--pizarra', '--celeste'],
-    ['--pizarra', '--ambar'],
-    ['--pizarra', '--esmeralda'],
-    ['--malo', '--blanco'],
+    ['--terciaria', '--blanco'],
+    ['--celeste', '--fondo-agrupado'],
+    ['--celeste', '--blanco'],
+    ['--sobre-amarillo', '--ambar'],
+    ['--sobre-amarillo', '--ambar-hondo'],
+    ['--sobre-amarillo', '--esmeralda'],
+    ['--sobre-amarillo', '--esmeralda-hondo'],
     ['--malo', '--fondo-agrupado'],
-    ['--esmeralda-texto', '--blanco'],
+    ['--malo', '--blanco'],
     ['--esmeralda-texto', '--fondo-agrupado'],
-    ['--esmeralda-texto', '--esmeralda-suave'],
+    ['--esmeralda-texto', '--blanco'],
   ])('texto %s sobre %s llega a 4,5:1', (texto, fondo) => {
-    expect(contraste(hex(texto), hex(fondo))).toBeGreaterThanOrEqual(4.5)
+    expect(entre(texto, fondo)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // Los velos (fondos translucidos de avisos y etiquetas) van sobre una tarjeta.
+  it.each([
+    ['--esmeralda-texto', '--esmeralda-suave'],
+    ['--malo', '--malo-suave'],
+    ['--pizarra', '--ambar-suave'],
+  ])('texto %s sobre el velo %s (en una tarjeta) llega a 4,5:1', (texto, velo) => {
+    expect(entre(texto, velo, '--blanco')).toBeGreaterThanOrEqual(4.5)
   })
 
   // WCAG 1.4.11: el borde de un campo tiene que verse (3:1) para saber donde se escribe, sobre la
-  // celda blanca y sobre el fondo gris (el campo de busqueda va directo sobre el gris).
+  // tarjeta y sobre el fondo (el campo de busqueda va directo sobre el fondo).
   it.each([['--blanco'], ['--fondo-agrupado']])('el borde de los campos se ve sobre %s (3:1)', (fondo) => {
-    expect(contraste(hex('--borde-campo'), hex(fondo))).toBeGreaterThanOrEqual(3)
+    expect(entre('--borde-campo', fondo)).toBeGreaterThanOrEqual(3)
   })
 
-  // Lo que la guia prohibe porque NO se lee: si alguien lo usa, que sea a sabiendas.
-  it('el ambar y el blanco sobre celeste no se leen, y por eso no se usan como texto', () => {
-    expect(contraste(hex('--blanco'), hex('--celeste'))).toBeLessThan(3)
-    expect(contraste(hex('--ambar'), hex('--blanco'))).toBeLessThan(3)
-    // Quien pinta letra con ambar o celeste. Permitido solo el celeste en iconos (no son texto).
-    // El ambar ya no tiene excepcion: el pie y las cabeceras oscuras, donde se leia, no existen.
-    const COLOR = /(?<![-\w])color:\s*var\(--(ambar|celeste)\)/
+  // Lo que NO se lee: la letra clara sobre el amarillo. Todo lo que se pinta de amarillo lleva
+  // encima la letra oscura (--sobre-amarillo).
+  it('la letra clara no se lee sobre el amarillo, y por eso lo amarillo lleva la letra oscura', () => {
+    expect(entre('--pizarra', '--ambar')).toBeLessThan(3)
+    const FONDO = /background(-color)?:\s*var\(--(ambar|ambar-hondo|celeste|esmeralda|esmeralda-hondo)\)/
+    const COLOR = /(?<![-\w])color:\s*var\((--[a-z-]+)\)/
     const malas = reglas
-      .filter(({ cuerpo }) => COLOR.test(cuerpo))
-      .map(({ selector, cuerpo }) => ({ selector, color: cuerpo.match(COLOR)[1] }))
-      .filter(({ selector, color }) => color === 'ambar'
-        || !selector.split(',').every((s) => /\.icono\s*$/.test(s.trim())))
+      .filter(({ cuerpo }) => FONDO.test(cuerpo) && COLOR.test(cuerpo))
+      .filter(({ cuerpo }) => cuerpo.match(COLOR)[1] !== '--sobre-amarillo')
+      .map((r) => r.selector)
     expect(malas).toEqual([])
-  })
-
-  // «Solo de acento»: el celeste lleno, solo en la pestaña puesta de la barra de abajo (y siempre
-  // con el icono en pizarra encima); el ambar lleno, en botones principales, precios, cupos y el «!».
-  it('el celeste lleno solo pinta la pestaña puesta, con letra pizarra', () => {
-    const conCeleste = reglas.filter(({ cuerpo }) => /background:\s*var\(--celeste\)/.test(cuerpo))
-    expect(conCeleste.map((r) => r.selector)).toEqual(['.pestana.active .pestana-icono'])
-    expect(conCeleste[0].cuerpo).toMatch(/(?<![-\w])color:\s*var\(--pizarra\)/)
   })
 })
 
-describe('estilo iPhone: la letra', () => {
-  it('usa la letra del sistema: SF en el iPhone, la del telefono en Android', () => {
+describe('estilo de la portada: la letra', () => {
+  it('Inter en el texto y Montserrat en los titulos, con la del sistema de respaldo', () => {
     const raiz = reglas.find((r) => r.selector === ':root')
-    expect(raiz.cuerpo).toMatch(/font-family:\s*-apple-system,\s*BlinkMacSystemFont,\s*"SF Pro Text",\s*system-ui,\s*sans-serif/)
+    expect(raiz.cuerpo).toMatch(/font-family:\s*var\(--paleta-fuente-texto\)/)
+    expect(tokens['--paleta-fuente-texto']).toMatch(/^'Inter',\s*system-ui,\s*sans-serif$/)
+    expect(tokens['--paleta-fuente-titulos']).toMatch(/^'Montserrat',\s*system-ui,\s*sans-serif$/)
+    const titulos = reglas.find((r) => r.selector.startsWith(':is(h1, .titulo, .pagina-titulo, .titular)'))
+    expect(titulos?.cuerpo).toMatch(/font-family:\s*var\(--paleta-fuente-titulos\)/)
   })
 
-  it('no carga ni nombra Montserrat (ni ninguna fuente descargada)', () => {
-    expect(sinComentarios(css)).not.toMatch(/Montserrat/i)
-    expect(sinComentarios(legal)).not.toMatch(/Montserrat/i)
-    expect(sinComentariosHtml(html)).not.toMatch(/Montserrat|fonts\.googleapis|fonts\.gstatic/i)
-    expect(sinComentarios(css)).not.toMatch(/@font-face/)
+  // Las fuentes las pide la app al montar (marco/useFuentes.ts), no index.html: asi no frenan el
+  // primer pintado. Y de un solo lugar: ni @font-face ni otra hoja que las cargue.
+  it('las fuentes se piden solo desde useFuentes, a Google Fonts', () => {
+    expect(fuentes).toMatch(/fonts\.googleapis\.com\/css2\?family=Inter[^']*family=Montserrat/)
+    expect(sinComentariosHtml(html)).not.toMatch(/fonts\.googleapis|fonts\.gstatic/i)
+    expect(sinComentarios(css)).not.toMatch(/@font-face|@import/)
+    expect(sinComentarios(legal)).not.toMatch(/@font-face|@import|Montserrat|Inter/)
   })
 
   // Apple: el tracking depende del tamaño. Los titulos grandes lo llevan negativo; un valor
@@ -154,9 +218,16 @@ describe('estilo iPhone: la letra', () => {
   })
 })
 
-describe('estilo iPhone: sin lo «tecnologico»', () => {
-  it.each([['index.css', css], ['legal.css', legal]])('%s no tiene degradados', (_n, hoja) => {
-    expect(sinComentarios(hoja)).not.toMatch(/gradient\(/)
+describe('estilo de la portada: sin adornos que estorben', () => {
+  it('el unico degradado de index.css es la grilla del fondo', () => {
+    const degradados = sinComentarios(css).match(/[a-z-]*gradient\([^;]*/g) ?? []
+    expect(degradados).toEqual([
+      'linear-gradient(var(--paleta-cuadricula) 1px, transparent 1px),\n    linear-gradient(90deg, var(--paleta-cuadricula) 1px, transparent 1px)',
+    ])
+  })
+
+  it('legal.css no tiene degradados', () => {
+    expect(sinComentarios(legal)).not.toMatch(/gradient\(/)
   })
 
   it('no carga ni usa la fuente de codigo', () => {
@@ -164,21 +235,35 @@ describe('estilo iPhone: sin lo «tecnologico»', () => {
     expect(html).not.toMatch(/JetBrains/)
   })
 
-  // El vidrio va en las barras (la de escritorio, el titulo compacto del telefono y la de abajo) y
-  // en ningun otro lado: sobre una tarjeta o un texto largo, un material translucido se come la lectura.
-  it('el vidrio solo va en las barras', () => {
+  // El vidrio va en las barras (la de escritorio, el titulo compacto del telefono y la de abajo) y,
+  // como en la portada, en la tarjeta de los formularios. En ningun otro lado: sobre un texto largo,
+  // un material translucido se come la lectura. Y siempre casi opaco: 85 % o mas.
+  it('el vidrio solo va en las barras y en la tarjeta de los formularios, casi opaco', () => {
     const conVidrio = reglas
       // `[^;\s]` y no `\s*(?!none)`: con este ultimo, el `\s*` cede el espacio y « none» pasaba por vidrio.
       .filter(({ cuerpo }) => /(?<!-webkit-)backdrop-filter:\s*(?!none\b)[^;\s]/.test(cuerpo))
-      .map((r) => r.selector)
     // La capsula de pestañas dos veces: abajo (telefono) y arriba al centro (escritorio).
-    expect(conVidrio).toEqual(['.titulo-compacto', '.barra-inferior', '.barra-inferior'])
+    expect(conVidrio.map((r) => r.selector)).toEqual(['.titulo-compacto', '.tarjeta', '.barra-inferior', '.barra-inferior'])
+    for (const { selector, cuerpo } of conVidrio) {
+      const fondo = cuerpo.match(/background:\s*var\((--[a-z-]+)\)/)
+      expect(fondo, `${selector}: el fondo del vidrio no es una variable`).not.toBeNull()
+      expect(color(valor(fondo[1])).alfa, `${selector} demasiado transparente`).toBeGreaterThanOrEqual(0.85)
+    }
   })
 
-  it('con «reducir transparencia», las barras quedan solidas y sin desenfoque', () => {
+  it('con «reducir transparencia», las barras y las tarjetas quedan solidas y sin desenfoque', () => {
     const bloque = bloqueMedia('prefers-reduced-transparency: reduce')
     expect(bloque, 'falta @media (prefers-reduced-transparency: reduce)').not.toBeNull()
-    expect(bloque).toMatch(/\.barra-inferior,\s*\.titulo-compacto\s*\{[^}]*background:\s*var\(--blanco\)[^}]*(?<!-webkit-)backdrop-filter:\s*none/)
+    expect(bloque).toMatch(/\.barra-inferior,\s*\.titulo-compacto,\s*\.tarjeta,\s*\.plan-columna\s*\{[^}]*background:\s*var\(--blanco\)[^}]*(?<!-webkit-)backdrop-filter:\s*none/)
+  })
+
+  // Al imprimir, el tema oscuro daria letra clara sobre papel blanco: la etiqueta imprimible de la
+  // tarjeta vuelve a negro sobre blanco.
+  it('al imprimir, la etiqueta queda en negro sobre blanco', () => {
+    const bloque = sinComentarios(css).match(/@media print\s*\{[\s\S]*?\n\}/)?.[0]
+    expect(bloque, 'falta @media print').toBeDefined()
+    expect(bloque).toMatch(/:root\s*\{\s*color-scheme:\s*light/)
+    expect(bloque).toMatch(/\.etiqueta-imprimible,\s*\.etiqueta-imprimible \*\s*\{[^}]*color:\s*#000[^}]*background:\s*#fff/)
   })
 
   it.each([['index.css', css], ['legal.css', legal]])('%s solo usa variables que existen', (_n, hoja) => {
@@ -225,9 +310,7 @@ describe('estilo iPhone: sin la barra de la marca, con el titulo grande', () => 
     const tel = reglas.filter((r) => r.selector === '.titulo-compacto').find((r) => /position:\s*fixed/.test(r.cuerpo))
     const m = tel.cuerpo.match(/background:\s*var\((--[a-z-]+)\)/)
     expect(m, 'el titulo compacto sin fondo de variable').not.toBeNull()
-    const alfa = tokens[m[1]].match(/rgba\([^)]*,\s*([\d.]+)\)/)
-    expect(alfa, `${m[1]} no es rgba`).not.toBeNull()
-    expect(Number(alfa[1])).toBeGreaterThanOrEqual(0.95)
+    expect(color(valor(m[1])).alfa).toBeGreaterThanOrEqual(0.95)
   })
 
   it('el titulo compacto existe, es de vidrio y solo aparece con data-visible', () => {

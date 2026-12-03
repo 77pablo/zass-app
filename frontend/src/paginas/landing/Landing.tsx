@@ -12,7 +12,6 @@ import { RielProgreso } from './RielProgreso'
 import { Servicios } from './Servicios'
 import { TarjetaNfc } from './TarjetaNfc'
 import { TuPerfil } from './TuPerfil'
-import { useFuentesLanding } from './useFuentesLanding'
 import { useProgresoScroll } from './useProgresoScroll'
 import './landing.css'
 
@@ -26,7 +25,6 @@ export function Landing() {
   useMeta({
     descripcion: 'Crea tu perfil profesional en ZASS! y prepárate para conectar con clientes de tu ciudad. Plan Fundador para trabajadores independientes de La Araucanía.',
   })
-  useFuentesLanding()
   const raiz = useRef<HTMLDivElement>(null)
   useProgresoScroll(raiz)
 

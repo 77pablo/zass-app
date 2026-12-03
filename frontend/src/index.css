@@ -1,73 +1,121 @@
-/* ZASS! — estilo iPhone (prototipo pedido por Pablo el 18-nov-2026). La ESTRUCTURA es la de iOS:
-   fondo agrupado gris (#F2F2F7), celdas blancas redondeadas en listas agrupadas, titulos grandes,
-   barras de vidrio arriba y abajo con el contenido pasando por debajo, y la letra del sistema.
-   La MARCA va solo de acento: celeste en el icono activo de la barra; ambar en el boton principal,
-   los precios y los cupos. Nada de azul de Apple. Detalle en zass-tareas/DISENO-ESTILO-IPHONE.md.
-   Siguen las reglas de contraste de la guia v3 (medidas con WCAG): pizarra sobre blanco 17,7:1 ·
-   sobre #F2F2F7 15,9:1 · pizarra sobre celeste 6,7:1 · pizarra sobre ambar 10,2:1 · #4B5563 sobre
-   #F2F2F7 6,8:1 · #B42318 sobre blanco 6,6:1 · #047857 sobre blanco 5,5:1.
-   NUNCA: texto blanco o ambar sobre celeste, texto ambar o esmeralda sobre blanco, degradados, naranja. */
+/* ZASS! — el estilo de la portada nueva en todo el sitio (dic-2026). La ESTRUCTURA sigue siendo la
+   de iOS (listas agrupadas, titulos grandes, la capsula de pestañas de vidrio que flota); los COLORES
+   y la LETRA son los de la portada: fondo azul petroleo muy oscuro con una grilla de cuadrados,
+   superficies un poco mas claras, el amarillo de ZASS! de acento, Montserrat en los titulos e Inter
+   en el texto. Venia del «tema industrial» de prueba (?tema=industrial); ya no hay interruptor.
+
+   PARA CAMBIAR UN COLOR, cambialo SOLO en el bloque 1 (la paleta). El bloque 2 la reparte en las
+   variables que usa el resto de este archivo (y legal.css); sus nombres son los de antes del cambio
+   («--blanco» es ahora la superficie de las tarjetas, «--pizarra» el color de la letra).
+
+   Contraste medido (WCAG, en sRGB) con la paleta de abajo:
+     texto sobre fondo 15,8:1 · sobre superficie 14,0:1 · sobre superficie alta 11,6:1
+     texto suave sobre fondo 9,5:1 · sobre superficie 8,5:1 · sobre superficie alta 7,0:1
+     texto terciario sobre fondo 6,7:1 · sobre superficie 5,9:1
+     borde de campo sobre superficie 4,4:1 (minimo 3:1 para un borde que informa)
+     fondo hondo sobre amarillo 10,6:1 (botones) · amarillo sobre fondo 9,9:1 · sobre superficie 8,8:1
+     verde sobre superficie 8,9:1 · sobre su velo 6,5:1 · rojo sobre superficie 6,3:1 · sobre su velo 5,1:1
+   Si cambias un color, vuelve a medir: 4,5:1 para texto y 3:1 para bordes que informan.
+   NUNCA: texto claro sobre el amarillo (va el fondo hondo encima), degradados. */
 
 :root {
-  /* Base: la de iOS, con el pizarra de ZASS! como color de la letra (en vez del negro de Apple) */
-  --blanco: #ffffff;
-  --fondo-agrupado: #f2f2f7;  /* systemGroupedBackground: el fondo de toda pantalla */
-  --pizarra: #111827;
-  --suave: #4b5563;          /* secondaryLabel: texto de apoyo. 7,6:1 sobre blanco, 6,8:1 sobre --fondo-agrupado */
-  /* tertiaryLabel: notas al pie, recuentos y el ejemplo dentro de un campo. La de Apple (#3C3C43 al
-     30 %) no llega a 4,5:1; esta da 5,4:1 sobre blanco y 4,8:1 sobre --fondo-agrupado. */
-  --terciaria: #646b77;
-  --gris: #f3f4f6;           /* paneles y filas al pasar */
-  --gris-claro: #f9fafb;
-  --relleno: #e9e9ee;        /* rellenos de iOS (botones secundarios, etiquetas, segmentado): --suave da 6,2:1 */
-  --separador: #c6c6c8;      /* opaqueSeparator de iOS: la linea fina entre celdas (no informa por si sola) */
-  --chevron: #c4c4c6;        /* el «›» de las celdas: adorno, la celda entera es el enlace */
-  --linea: #e5e7eb;          /* separadores (no informan nada por si solos) */
-  --linea-fuerte: #d1d5db;   /* bordes de tarjetas y chips */
-  --borde-campo: #6b7280;    /* bordes de campos: 4,8:1 sobre blanco, 4,3:1 sobre gris (WCAG 1.4.11) */
+  /* --- 1. La paleta (la de la portada nueva, src/paginas/landing) --- */
+  --paleta-fondo: oklch(.21 .025 235);            /* el fondo de la portada (--background-900) */
+  --paleta-fondo-hondo: oklch(.18 .02 235);       /* el pie y la letra sobre amarillo (--background-950) */
+  --paleta-superficie: oklch(.255 .03 230);       /* tarjetas, celdas, campos */
+  --paleta-superficie-hoja: oklch(.28 .033 226);  /* la hoja «Más», un escalon sobre las tarjetas */
+  --paleta-superficie-alta: oklch(.31 .035 222);  /* botones secundarios, rellenos, filas al pasar */
+  --paleta-superficie-pasar: oklch(.36 .038 218); /* un boton secundario con el mouse encima */
+  --paleta-texto: oklch(.96 .005 190);            /* la letra principal */
+  --paleta-texto-suave: oklch(.80 .02 210);       /* la letra de apoyo */
+  --paleta-texto-terciario: oklch(.70 .025 210);  /* notas al pie y ejemplos dentro de un campo */
+  --paleta-linea: oklch(1 0 0 / .10);             /* separadores (no informan nada por si solos) */
+  --paleta-linea-fuerte: oklch(1 0 0 / .18);      /* bordes de tarjetas */
+  --paleta-borde-campo: oklch(.62 .03 215);       /* bordes de campos (informan: 3:1 o mas) */
+  --paleta-amarillo: oklch(.82 .17 80);           /* el amarillo de ZASS! (--primary-500) */
+  --paleta-amarillo-claro: oklch(.85 .17 81);     /* el amarillo al pasar el mouse (--primary-400) */
+  --paleta-amarillo-velo: oklch(.82 .17 80 / .14);/* fondos suaves: seleccion, avisos */
+  --paleta-amarillo-anillo: oklch(.82 .17 80 / .5);/* el halo de un campo con el foco */
+  --paleta-verde: oklch(.80 .14 160);
+  --paleta-verde-hondo: oklch(.74 .14 160);       /* el boton verde (WhatsApp) con el mouse encima */
+  --paleta-verde-velo: oklch(.80 .14 160 / .14);
+  --paleta-rojo: oklch(.74 .16 25);
+  --paleta-rojo-velo: oklch(.74 .16 25 / .14);
+  --paleta-velo-claro: oklch(1 0 0 / .06);        /* una fila o pestaña con el mouse encima */
+  --paleta-cuadricula: oklch(1 0 0 / .05);        /* la grilla de cuadrados del fondo */
+  --paleta-cuadricula-paso: 56px;
+  --paleta-sombra: oklch(0 0 0 / .45);
+  --paleta-vidrio: oklch(.26 .032 228 / .85);     /* la capsula de pestañas */
+  --paleta-vidrio-denso: oklch(.21 .025 235 / .96); /* el titulo compacto */
+  --paleta-vidrio-borde: oklch(1 0 0 / .08);
+  --paleta-vidrio-tarjeta: oklch(.255 .03 230 / .9); /* el formulario y los planes: la superficie al 90 % */
+  --paleta-vidrio-equipo: oklch(.235 .028 232 / .9); /* el plan «Proximamente», un escalon mas apagado */
+  --paleta-seleccion: oklch(.82 .17 80 / .35);    /* el texto seleccionado */
+  --paleta-punto-mapa: oklch(1 0 0 / .25);        /* los puntos del mapa de comunas */
+  --paleta-fuente-titulos: 'Montserrat', system-ui, sans-serif;
+  --paleta-fuente-texto: 'Inter', system-ui, sans-serif;
 
-  /* Identidad: solo acento */
-  --celeste: #00a6ff;
-  --celeste-suave: #e5f6ff;
+  /* --- 2. La paleta repartida en las variables del sitio --- */
+  --fondo-agrupado: var(--paleta-fondo);     /* el fondo de toda pantalla */
+  --fondo-hondo: var(--paleta-fondo-hondo);  /* el pie y la letra sobre amarillo */
+  --blanco: var(--paleta-superficie);        /* tarjetas, celdas y campos (el nombre es de antes) */
+  --pizarra: var(--paleta-texto);            /* la letra (el nombre es de antes) */
+  --suave: var(--paleta-texto-suave);
+  --terciaria: var(--paleta-texto-terciario);
+  --gris: var(--paleta-superficie-alta);     /* paneles y filas al pasar */
+  --gris-claro: var(--paleta-superficie);
+  --relleno: var(--paleta-superficie-alta);  /* botones secundarios, etiquetas, segmentado */
+  --relleno-pasar: var(--paleta-superficie-pasar);
+  --velo-pasar: var(--paleta-velo-claro);
+  --separador: var(--paleta-linea);
+  --chevron: var(--paleta-texto-terciario);  /* el «›» de las celdas: adorno, la celda entera es el enlace */
+  --linea: var(--paleta-linea);
+  --linea-fuerte: var(--paleta-linea-fuerte);
+  --borde-campo: var(--paleta-borde-campo);
 
-  /* Acento */
-  --ambar: #ffb800;
+  /* El acento: el amarillo. «Celeste» y «ambar» son nombres de antes: hoy los dos son el amarillo. */
+  --celeste: var(--paleta-amarillo);
+  --celeste-suave: var(--paleta-amarillo-velo);
+  --ambar: var(--paleta-amarillo);
+  --ambar-hondo: var(--paleta-amarillo-claro);
+  --ambar-suave: var(--paleta-amarillo-velo);
   /* El amarillo del logo (Pablo, 26-nov-2026): solo para el logo, nunca texto ni fondos. */
   --logo: #f6c81e;
-  --ambar-hondo: #f0ab00;
-  --ambar-suave: #fff6dc;
+  --sobre-amarillo: var(--paleta-fondo-hondo);  /* la letra encima del amarillo */
+  --brillo: 0 12px 32px -12px oklch(.82 .17 80 / .6); /* el resplandor del boton principal */
+  /* El foco de un campo: el borde en amarillo y un halo de 3 px que se ve sobre el fondo oscuro
+     (el velo al 14 % de antes casi no se veia). */
+  --anillo-campo: 0 0 0 3px var(--paleta-amarillo-anillo);
 
   /* Uso especial */
-  --esmeralda: #10b981;
-  --esmeralda-texto: #047857;
-  --esmeralda-suave: #e8f8f1;
+  --esmeralda: var(--paleta-verde);
+  --esmeralda-hondo: var(--paleta-verde-hondo);
+  --esmeralda-texto: var(--paleta-verde);
+  --esmeralda-suave: var(--paleta-verde-velo);
 
   /* Error (excepcion decidida por Pablo) */
-  --malo: #b42318;
-  --malo-suave: #fef3f2;
+  --malo: var(--paleta-rojo);
+  --malo-suave: var(--paleta-rojo-velo);
 
-  /* Radios (iOS): celda agrupada, boton, hoja y campo */
+  /* Radios: los de la portada nueva (botones y campos de .75rem, hojas mas redondas) */
   --radio-celda: 12px;
-  --radio-boton: 14px;
+  --radio-boton: 12px;
   --radio-hoja: 16px;
   --radio-campo: 12px;
 
-  /* Sombras: cortas, del color pizarra, solo para separar una capa */
-  --sombra-1: 0 1px 2px rgba(17, 24, 39, 0.06), 0 1px 3px rgba(17, 24, 39, 0.08);
-  --sombra-2: 0 4px 12px rgba(17, 24, 39, 0.08), 0 1px 3px rgba(17, 24, 39, 0.06);
-  --sombra-3: 0 12px 32px rgba(17, 24, 39, 0.12);
+  /* Sombras: sobre el fondo oscuro, negras y mas marcadas, solo para separar una capa */
+  --sombra-1: 0 1px 2px var(--paleta-sombra);
+  --sombra-2: 0 8px 24px -8px var(--paleta-sombra);
+  --sombra-3: 0 16px 40px -8px var(--paleta-sombra);
 
   /* Materiales: el vidrio de las barras. Fondo casi opaco (lo que pasa por debajo se adivina, no se
      lee) y desenfoque fuerte; con «reducir transparencia» o «mas contraste», solido (al final). */
-  --vidrio: rgba(249, 249, 251, 0.9);
+  --vidrio: var(--paleta-vidrio);
   --vidrio-filtro: blur(20px) saturate(180%);
-  /* La barra de pestañas flota (iOS 26): un borde claro donde la luz pega en el material y una
-     sombra corta y suave debajo. */
-  --vidrio-borde: rgba(255, 255, 255, 0.7);
-  /* El titulo compacto lleva letra encima de lo que pasa por debajo: casi opaco (96 %), para que se
-     lea limpio aunque el navegador no desenfoque (el 90 % dejaba leer «Contabi…» bajo «corredora»). */
-  --vidrio-denso: rgba(249, 249, 251, 0.96);
-  --sombra-flotante: 0 8px 24px rgba(17, 24, 39, 0.12), 0 0 0 0.5px rgba(17, 24, 39, 0.1);
+  --vidrio-borde: var(--paleta-vidrio-borde);
+  /* El titulo compacto lleva letra encima de lo que pasa por debajo: casi opaco (96 %). */
+  --vidrio-denso: var(--paleta-vidrio-denso);
+  --sombra-flotante: 0 12px 32px -8px var(--paleta-sombra), 0 0 0 .5px var(--paleta-vidrio-borde);
 
   /* Nombres de antes: los usa legal.css y codigo que aun no se mueve. Apuntan a los nuevos. */
   --fondo: var(--fondo-agrupado);
@@ -82,24 +130,30 @@
   /* Lo que el dedo suelta: al apoyar, al instante (0 s); al soltar, se apaga despacio, como la
      fila de iOS que se ilumina al tocarla. */
   --soltar: 0.35s ease-out;
-  /* La letra del sistema: SF en el iPhone y en el Mac, la del telefono en Android. No se descarga nada. */
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-  color-scheme: light;
+  /* Inter, como la portada. Se descarga de Google Fonts al montar la app (marco/useFuentes.ts);
+     mientras llega, la del sistema. */
+  font-family: var(--paleta-fuente-texto);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--fondo-agrupado); -webkit-text-size-adjust: 100%; }
+/* Lo que queda bajo el pie (paginas cortas y el rebote del scroll) sigue el color del pie. */
+html { scroll-behavior: smooth; background: var(--fondo-hondo); -webkit-text-size-adjust: 100%; }
 
-/* Cuerpo de iOS: 17 px, regular, interlineado 1,4 y tracking levemente negativo (la tabla de Apple
-   da -0,43 pt a 17 pt). Los titulos llevan el suyo, mas negativo cuanto mas grandes (ver .titular). */
+/* Cuerpo: 17 px, regular, interlineado 1,4. Detras de todo, la grilla de cuadrados de la portada. */
 body {
   margin: 0;
-  background: var(--fondo-agrupado);
+  background-color: var(--fondo-agrupado);
+  background-image:
+    linear-gradient(var(--paleta-cuadricula) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paleta-cuadricula) 1px, transparent 1px);
+  background-size: var(--paleta-cuadricula-paso) var(--paleta-cuadricula-paso);
   color: var(--pizarra);
+  font-family: var(--paleta-fuente-texto);
   font-size: 1.0625rem;
   font-weight: 400;
   line-height: 1.41;
-  letter-spacing: -0.022em;
+  letter-spacing: normal;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -112,6 +166,11 @@ img, svg { display: block; }
 h1, h2, h3, p, ul, ol { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Los titulos en Montserrat, como la portada. La portada (.landing) trae su propia letra y no se toca. */
+:is(h1, .titulo, .pagina-titulo, .titular):not(.landing *) {
+  font-family: var(--paleta-fuente-titulos); font-weight: 900; letter-spacing: -.02em; color: var(--pizarra);
+}
+:is(h2, h3):not(.landing *) { font-family: var(--paleta-fuente-titulos); font-weight: 700; letter-spacing: -.01em; }
 /* Que el toque responda al instante (sin la espera del doble toque) y que mantener el dedo sobre un
    control no seleccione su texto ni abra el menu de copiar. El texto de contenido sigue seleccionable. */
 a, button, summary, [role='button'], label, select { touch-action: manipulation; }
@@ -119,10 +178,11 @@ button, .boton, .chip, .pestana, .menu-enlace, .volver {
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 main:focus { outline: none; }
-::selection { background: var(--celeste-suave); color: var(--pizarra); }
+::selection { background: var(--paleta-seleccion); color: var(--pizarra); }
 
-/* El foco se ve sobre blanco, gris y celeste (pizarra) y sobre el pie oscuro (blanco, abajo). */
-:focus-visible { outline: 3px solid var(--pizarra); outline-offset: 3px; border-radius: 6px; }
+/* El foco, en amarillo: se ve sobre el fondo, las superficies y el pie. Sobre un boton amarillo el
+   anillo va separado 3 px, sobre el fondo oscuro. */
+:focus-visible { outline: 3px solid var(--celeste); outline-offset: 3px; border-radius: 6px; }
 
 .solo-lector {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -131,7 +191,7 @@ main:focus { outline: none; }
 
 .saltar {
   position: absolute; left: 12px; top: -80px; z-index: 100; padding: 12px 18px;
-  background: var(--pizarra); color: var(--blanco); font-weight: 800; border-radius: 999px;
+  background: var(--ambar); color: var(--sobre-amarillo); font-weight: 800; border-radius: 999px;
 }
 .saltar:focus { top: 12px; }
 
@@ -157,7 +217,7 @@ main:focus { outline: none; }
 .menu-movil {
   pointer-events: auto; display: grid; gap: 0; margin: 10px auto 0;
   width: min(calc(100% - 24px), var(--ancho)); padding: 6px 0;
-  background: var(--blanco); border-radius: var(--radio-hoja);
+  background: var(--paleta-superficie-hoja); border: 1px solid var(--vidrio-borde); border-radius: var(--radio-hoja);
   box-shadow: var(--sombra-3);
 }
 .menu-enlace {
@@ -210,28 +270,28 @@ main:focus { outline: none; }
 }
 
 /* ------------------------------------------------------------------- Botones
-   Los de iOS: el principal relleno (ambar, con letra pizarra) y el secundario en el gris de relleno,
-   sin borde. Responden al APOYAR el dedo (:active), no al soltarlo: se hunden un 3 %. */
+   El principal relleno en amarillo, con la letra del fondo hondo y el resplandor de la portada; el
+   secundario en la superficie alta, sin borde. Responden al APOYAR el dedo (:active), no al soltarlo: se hunden un 3 %. */
 .boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px;
   padding: 0 22px; border-radius: var(--radio-boton); border: 1px solid transparent; background: var(--relleno);
   color: var(--pizarra); font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.022em; text-decoration: none; cursor: pointer;
   transition: background 0.15s, border-color 0.15s, transform 0.1s ease-out;
 }
-@media (hover: hover) and (pointer: fine) { .boton:hover { background: var(--linea); } }
+@media (hover: hover) and (pointer: fine) { .boton:hover { background: var(--relleno-pasar); } }
 .boton:active { transform: scale(0.97); }
-.boton--tinta, .boton--amarillo { background: var(--ambar); color: var(--pizarra); border-color: var(--ambar); }
-@media (hover: hover) and (pointer: fine) { .boton--tinta:hover, .boton--amarillo:hover { background: var(--ambar-hondo); border-color: var(--ambar-hondo); color: var(--pizarra); } }
+.boton--tinta, .boton--amarillo { background: var(--ambar); color: var(--sobre-amarillo); border-color: var(--ambar); box-shadow: var(--brillo); }
+@media (hover: hover) and (pointer: fine) { .boton--tinta:hover, .boton--amarillo:hover { background: var(--ambar-hondo); border-color: var(--ambar-hondo); color: var(--sobre-amarillo); } }
 .boton--lleno { width: 100%; }
 .boton--chico { min-height: 44px; padding: 0 16px; font-size: 0.9375rem; border-radius: 999px; }
-.boton[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; }
+.boton[disabled] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
 
 .enlace {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none;
-  font-weight: 600; color: var(--pizarra); text-decoration: underline; text-decoration-color: currentColor;
+  font-weight: 600; color: var(--celeste); text-decoration: underline; text-decoration-color: currentColor;
   text-decoration-thickness: 1px; text-underline-offset: 5px; cursor: pointer;
 }
-@media (hover: hover) and (pointer: fine) { .enlace:hover { text-decoration-color: var(--pizarra); } }
+@media (hover: hover) and (pointer: fine) { .enlace:hover { color: var(--ambar-hondo); } }
 
 .aviso-linea {
   margin: 16px 0; padding: 12px 16px; background: var(--blanco); border: 0;
@@ -254,13 +314,13 @@ main:focus { outline: none; }
 .hero-fondo { display: none; }
 
 .hero-contenido { position: relative; }
-/* El encabezado de seccion de una lista agrupada de iOS: chico, gris y en mayusculas. */
+/* El antetitulo de la portada: chico, en mayusculas espaciadas y en amarillo. */
 .sobretitulo {
   display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px;
-  font-size: 0.8125rem; font-weight: 500; letter-spacing: 0.01em; text-transform: uppercase;
-  color: var(--suave);
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--celeste);
 }
-.sobretitulo--tinta { color: var(--suave); }
+.sobretitulo--tinta { color: var(--celeste); }
 /* TITULO GRANDE de iOS (Large Title: 34 pt, negrita, interlineado 41). El tracking se cierra a
    medida que crece la letra: a 34 px, -0,022 em; en escritorio la letra crece y el tracking se queda. */
 .titular {
@@ -283,7 +343,7 @@ main:focus { outline: none; }
 }
 @media (hover: hover) and (pointer: fine) { .chip:hover { background: var(--gris); } }
 .chip:active { transform: scale(0.96); }
-.chip[aria-pressed='true'] { background: var(--pizarra); color: var(--blanco); font-weight: 600; }
+.chip[aria-pressed='true'] { background: var(--ambar); color: var(--sobre-amarillo); font-weight: 600; }
 .chip[disabled] { opacity: 0.6; cursor: progress; }
 
 /* Gente que se sumo: una LISTA AGRUPADA (celdas blancas con linea fina y «›»), como Contactos. */
@@ -329,7 +389,7 @@ main:focus { outline: none; }
   background: var(--blanco); border: 1px solid var(--borde-campo); border-radius: var(--radio-boton);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.barra-forma:focus-within { border-color: var(--pizarra); box-shadow: 0 0 0 3px var(--relleno); }
+.barra-forma:focus-within { border-color: var(--celeste); box-shadow: var(--anillo-campo); }
 .barra--pagina .barra-forma { min-height: 56px; }
 .barra-icono { width: 1.25rem; height: 1.25rem; color: var(--suave); }
 .barra-campo {
@@ -346,7 +406,7 @@ main:focus { outline: none; }
 @media (hover: hover) and (pointer: fine) { .barra-limpiar:hover { color: var(--pizarra); } }
 .barra-boton {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; flex: none; border: 0;
-  border-radius: 10px; background: var(--ambar); color: var(--pizarra); font-size: 1rem; font-weight: 600; cursor: pointer;
+  border-radius: 10px; background: var(--ambar); color: var(--sobre-amarillo); font-size: 1rem; font-weight: 600; cursor: pointer;
   transition: background 0.15s, transform 0.1s ease-out;
 }
 @media (hover: hover) and (pointer: fine) { .barra-boton:hover { background: var(--ambar-hondo); } }
@@ -439,7 +499,7 @@ main:focus { outline: none; }
 .tarjeta-ver { grid-column: 2; align-self: end; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; font-weight: 500; font-size: 0.9375rem; }
 .tarjeta-precio { font-size: 0.875rem; font-weight: 400; color: var(--terciaria); font-variant-numeric: tabular-nums; }
 /* El precio es uno de los pocos lugares del ambar: una pildora ambar con la cifra en pizarra. */
-.tarjeta-precio strong { display: inline-block; margin-left: 2px; padding: 1px 7px; border-radius: 6px; background: var(--ambar); color: var(--pizarra); font-size: 0.9375rem; font-weight: 600; }
+.tarjeta-precio strong { display: inline-block; margin-left: 2px; padding: 1px 7px; border-radius: 6px; background: var(--ambar); color: var(--sobre-amarillo); font-size: 0.9375rem; font-weight: 600; }
 .tarjeta-precio--vacio { font-weight: 400; }
 .tarjeta-ir { display: inline-flex; align-items: center; gap: 2px; color: var(--suave); }
 .tarjeta-ir .icono { color: var(--chevron); stroke-width: 2.4; width: 1.1em; height: 1.1em; }
@@ -483,7 +543,7 @@ main:focus { outline: none; }
 .pasos > li > .aparece { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 14px; }
 .paso-numero {
   grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-  background: var(--pizarra); color: var(--blanco); border: 0;
+  background: var(--ambar); color: var(--sobre-amarillo); border: 0;
   font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .pasos h3 { margin-top: 4px; font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.022em; line-height: 1.3; }
@@ -496,7 +556,7 @@ main:focus { outline: none; }
   position: relative; z-index: 5; padding: 20px 0 8px; overflow-x: clip; isolation: isolate;
   background: transparent; color: var(--pizarra);
 }
-.pagina-cabeza .sobretitulo, .pagina-cabeza .sobretitulo--tinta { color: var(--suave); }
+.pagina-cabeza .sobretitulo, .pagina-cabeza .sobretitulo--tinta { color: var(--celeste); }
 .pagina-cabeza--amarillo { background: transparent; color: var(--pizarra); }
 .pagina-cabeza .bajada { color: var(--suave); opacity: 1; }
 .pagina-titulo { font-size: clamp(2.125rem, 5vw, 3.5rem); font-weight: 700; letter-spacing: -0.022em; line-height: 1.12; max-width: 20ch; text-wrap: balance; }
@@ -552,8 +612,9 @@ main:focus { outline: none; }
   flex: 1 1 auto; justify-content: center; min-height: 44px; padding: 0 8px; border-radius: 8px; background: transparent; box-shadow: none;
   color: var(--pizarra); font-size: 0.875rem; font-weight: 500; white-space: nowrap;
 }
-@media (hover: hover) and (pointer: fine) { .segmentado .chip--radio:hover { background: rgba(255, 255, 255, 0.5); } }
-.segmentado .chip--radio[aria-pressed='true'] { background: var(--blanco); color: var(--pizarra); font-weight: 600; box-shadow: var(--sombra-1); }
+@media (hover: hover) and (pointer: fine) { .segmentado .chip--radio:hover { background: var(--velo-pasar); } }
+.segmentado .chip--radio[aria-pressed='true'] { background: var(--ambar); color: var(--sobre-amarillo); font-weight: 600; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .segmentado .chip--radio[aria-pressed='true']:hover { background: var(--ambar-hondo); } }
 /* El recuento sobre la lista: el encabezado de seccion de iOS, chico y gris. */
 .resultados-cuenta { margin-top: 24px; padding-inline: 16px; font-size: 0.8125rem; font-weight: 400; color: var(--terciaria); letter-spacing: -0.005em; }
 .resultados-cuenta strong { color: var(--pizarra); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -638,7 +699,7 @@ main:focus { outline: none; }
 }
 .zona .icono { color: var(--suave); }
 /* La principal se distingue por el relleno pizarra Y por ir primero con el icono lleno de color. */
-.zona--principal { background: var(--pizarra); color: var(--blanco); }
+.zona--principal { background: var(--ambar); color: var(--sobre-amarillo); }
 .zona--principal .icono { color: var(--blanco); }
 
 .nota { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
@@ -659,8 +720,8 @@ main:focus { outline: none; }
 .contacto { display: grid; gap: 8px; margin-top: 12px; }
 .lateral-caja .boton { justify-content: flex-start; overflow-wrap: anywhere; background: var(--fondo-agrupado); border-color: transparent; color: var(--pizarra); font-weight: 500; }
 @media (hover: hover) and (pointer: fine) { .lateral-caja .boton:hover { background: var(--relleno); } }
-.lateral-caja .boton--amarillo { background: var(--esmeralda); color: var(--pizarra); border-color: var(--esmeralda); font-weight: 600; }
-@media (hover: hover) and (pointer: fine) { .lateral-caja .boton--amarillo:hover { background: #0ea371; border-color: #0ea371; } }
+.lateral-caja .boton--amarillo { background: var(--esmeralda); color: var(--sobre-amarillo); border-color: var(--esmeralda); font-weight: 600; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .lateral-caja .boton--amarillo:hover { background: var(--esmeralda-hondo); border-color: var(--esmeralda-hondo); color: var(--sobre-amarillo); } }
 .lateral-caja .bloque-vacio { color: var(--suave); }
 .letra-chica { margin-top: 12px; font-size: 0.8125rem; color: var(--suave); font-weight: 400; letter-spacing: -0.005em; }
 
@@ -708,7 +769,7 @@ main:focus { outline: none; }
 .editor-barrios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 4px 20px; }
 .editor-barrio { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .casilla { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
-.casilla input { width: 22px; height: 22px; accent-color: var(--pizarra); }
+.casilla input { width: 22px; height: 22px; accent-color: var(--celeste); }
 .casilla--principal { font-size: 0.875rem; color: var(--suave); }
 
 /* Credenciales: en la ficha publica y en Mi ficha */
@@ -737,16 +798,17 @@ main:focus { outline: none; }
 /* ------------------------------------------------------------- Formularios */
 .pagina-formulario { padding-block: 56px 120px; }
 .tarjeta {
-  padding: 32px; display: grid; gap: 18px; background: var(--blanco); border: 1px solid var(--linea-fuerte); border-radius: 28px;
+  padding: 32px; display: grid; gap: 18px; border: 1px solid var(--linea-fuerte); border-radius: 24px;
+  background: var(--paleta-vidrio-tarjeta); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   box-shadow: var(--sombra-2);
 }
 .titulo { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.02; }
 .tarjeta .bajada { margin: -6px 0 0; font-size: 1rem; }
-.tarjeta .boton[type='submit'] { background: var(--ambar); color: var(--pizarra); border-color: var(--ambar); width: 100%; }
-@media (hover: hover) and (pointer: fine) { .tarjeta .boton[type='submit']:hover { background: var(--ambar-hondo); border-color: var(--ambar-hondo); } }
+.tarjeta .boton[type='submit'] { background: var(--ambar); color: var(--sobre-amarillo); border-color: var(--ambar); width: 100%; box-shadow: var(--brillo); }
+@media (hover: hover) and (pointer: fine) { .tarjeta .boton[type='submit']:hover { background: var(--ambar-hondo); border-color: var(--ambar-hondo); color: var(--sobre-amarillo); } }
 .formulario-pie { margin-top: 28px; text-align: center; font-weight: 700; color: var(--suave); }
 .formulario-pie a {
-  display: inline-flex; align-items: center; min-height: 44px; color: var(--pizarra);
+  display: inline-flex; align-items: center; min-height: 44px; color: var(--celeste);
   text-decoration-color: currentColor; text-decoration-thickness: 1px; text-underline-offset: 5px;
 }
 
@@ -755,13 +817,13 @@ main:focus { outline: none; }
 /* 16 px o mas: con menos, Safari del iPhone acerca la pantalla al tocar el campo. */
 .campo-entrada {
   width: 100%; min-height: 52px; padding: 12px 16px; background: var(--blanco); border: 1px solid var(--borde-campo);
-  border-radius: 14px; font-size: max(1rem, 16px); font-weight: 600; color: var(--pizarra);
+  border-radius: var(--radio-campo); font-size: max(1rem, 16px); font-weight: 600; color: var(--pizarra);
 }
 .campo-entrada::placeholder { color: var(--suave); opacity: 1; }
 textarea.campo-entrada { resize: vertical; line-height: 1.5; }
 select.campo-entrada { cursor: pointer; }
 option { background: var(--blanco); color: var(--pizarra); }
-.campo-entrada:focus-visible { outline: none; border-color: var(--pizarra); box-shadow: 0 0 0 4px var(--celeste-suave); }
+.campo-entrada:focus-visible { outline: none; border-color: var(--celeste); box-shadow: var(--anillo-campo); }
 .campo-entrada--mal { border-color: var(--malo); background: var(--malo-suave); }
 .campo-ayuda { font-size: 0.8125rem; color: var(--suave); font-weight: 600; }
 .campo-error { font-size: 0.8125rem; color: var(--malo); font-weight: 800; }
@@ -771,16 +833,16 @@ option { background: var(--blanco); color: var(--pizarra); }
 
 .eleccion { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; }
 .opcion { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--linea-fuerte); border-radius: 16px; cursor: pointer; background: var(--blanco); }
-.opcion--puesta { border-color: var(--pizarra); background: var(--celeste-suave); }
-.opcion input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--pizarra); }
+.opcion--puesta { border-color: var(--celeste); background: var(--celeste-suave); }
+.opcion input { margin-top: 4px; width: 20px; height: 20px; accent-color: var(--celeste); }
 .opcion strong { display: block; font-size: 1rem; }
 .opcion small { color: var(--suave); font-size: 0.8125rem; font-weight: 600; }
-.opcion:focus-within { outline: 3px solid var(--pizarra); outline-offset: 1px; }
+.opcion:focus-within { outline: 3px solid var(--celeste); outline-offset: 1px; }
 
 /* ---------------------------------------------------------------------- Pie
-   Como el pie de una pantalla de Ajustes: sobre el mismo fondo gris, letra chica y gris, compacto
-   y sin logo (19-nov-2026). Ya no es una escena oscura: en iOS nada cambia de fondo al final. */
-.pie-sitio { background: var(--fondo-agrupado); color: var(--suave); padding: 16px 0 20px; }
+   Compacto y sin logo (19-nov-2026), letra chica y suave, sobre el fondo hondo de la portada y con
+   una linea fina arriba. */
+.pie-sitio { background: var(--fondo-hondo); border-top: 1px solid var(--linea); color: var(--suave); padding: 16px 0 20px; }
 /* Todo seguido: el lema chico y, debajo, los enlaces en una o dos lineas (sin columnas ni logo). */
 /* JQ-23: 16 px entre grupos, no 4. Cada `ul` se corre 6 px hacia afuera (abajo), así que con 4 px
    «Oficios» y «Para profesionales» quedaban pegados en escritorio; con 16 px el espacio entre
@@ -795,7 +857,7 @@ option { background: var(--blanco); color: var(--pizarra); }
   transition: opacity var(--soltar);
 }
 .pie-fila li a:active { opacity: 0.5; transition-duration: 0s; }
-@media (hover: hover) and (pointer: fine) { .pie-fila li a:hover { color: var(--pizarra); text-decoration: underline; text-underline-offset: 3px; } }
+@media (hover: hover) and (pointer: fine) { .pie-fila li a:hover { color: var(--celeste); text-decoration: underline; text-underline-offset: 3px; } }
 /* El credito de OpenStreetMap es obligacion de la licencia: queda a la vista, subrayado. */
 .pie-final { margin-top: 2px; font-size: 0.75rem; font-weight: 400; color: var(--terciaria); }
 .pie-final a { display: inline-flex; align-items: center; min-height: 44px; color: var(--suave); text-underline-offset: 3px; }
@@ -867,7 +929,7 @@ option { background: var(--blanco); color: var(--pizarra); }
 /* En una tarjeta blanca, como un mapa dentro de una app. */
 .mapa { position: relative; margin: 0; padding: 16px; display: grid; justify-items: center; gap: 10px; background: var(--blanco); border-radius: var(--radio-hoja); }
 .mapa svg { width: auto; height: min(70vh, 560px); max-width: 100%; overflow: visible; }
-.mapa-punto { fill: rgba(17, 24, 39, 0.28); }
+.mapa-punto { fill: var(--paleta-punto-mapa); }
 .mapa-vivo { cursor: pointer; outline: none; }
 .mapa-toque { fill: transparent; }
 .mapa-nucleo { fill: var(--pizarra); stroke: var(--blanco); stroke-width: 1.5; transition: fill 0.15s; }
@@ -953,7 +1015,7 @@ option { background: var(--blanco); color: var(--pizarra); }
 }
 @media (hover: hover) and (pointer: fine) { .hora:hover { border-color: var(--pizarra); } }
 .hora:active { transform: scale(0.96); }
-.hora--activa { background: var(--pizarra); color: var(--blanco); border-color: var(--pizarra); }
+.hora--activa { background: var(--ambar); color: var(--sobre-amarillo); border-color: var(--ambar); }
 .agenda-resumen { margin-top: 20px; padding: 18px; border: 1px solid var(--linea-fuerte); border-radius: 16px; background: var(--gris-claro); }
 .agenda-resumen h3 { margin: 0 0 8px; font-size: 1rem; }
 .campo-nota { display: grid; gap: 6px; margin: 14px 0; }
@@ -1119,8 +1181,8 @@ option { background: var(--blanco); color: var(--pizarra); }
 /* =============================================================== Barra inferior (celular)
    La barra de pestañas de iOS 26: una CAPSULA de vidrio que flota sobre el contenido, separada de
    los bordes, con un brillo claro en el borde y una sombra corta. Lo mas usado, al alcance del
-   pulgar; en escritorio no existe. La pestaña puesta lleva el UNICO celeste de la pantalla: una
-   pildora celeste con el icono en pizarra (6,7:1; nunca blanco encima). */
+   pulgar; en escritorio, la misma capsula arriba. La pestaña puesta va en amarillo: la etiqueta en
+   amarillo y una pildora amarilla con el icono en el fondo hondo (nunca letra clara encima). */
 .barra-inferior { display: none; }
 .pestana {
   display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 52px; padding: 4px 2px;
@@ -1133,8 +1195,8 @@ option { background: var(--blanco); color: var(--pizarra); }
   transition: background-color 0.2s ease-out, transform var(--soltar);
 }
 .pestana-icono .icono { width: 23px; height: 23px; }
-.pestana.active, .pestana[aria-expanded='true'] { color: var(--pizarra); font-weight: 600; }
-.pestana.active .pestana-icono { background: var(--celeste); color: var(--pizarra); }
+.pestana.active, .pestana[aria-expanded='true'] { color: var(--celeste); font-weight: 600; }
+.pestana.active .pestana-icono { background: var(--celeste); color: var(--sobre-amarillo); }
 .pestana[aria-expanded='true'] .pestana-icono { background: var(--relleno); }
 .pestana.active .pestana-icono .icono { stroke-width: 2.3; }
 /* Respuesta al APOYAR el dedo (al instante), y al soltar vuelve despacio. */
@@ -1161,8 +1223,9 @@ option { background: var(--blanco); color: var(--pizarra); }
   /* JQ-22: con sesion, cinco pestañas («Guardados»). Medido: a 360 px caben en una linea;
      a 320 px «Guardados» llega justo al borde de su pestaña, sin cortarse. */
   .barra-inferior--cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  /* Que el final de cada pagina (el pie) no quede tapado por la capsula. */
-  body { padding-bottom: calc(var(--barra-alto) + var(--barra-abajo) + 16px); }
+  /* Que el final de cada pagina (el pie) no quede tapado por la capsula: el espacio va dentro del
+     pie, asi no queda una franja del fondo de la pagina bajo el pie. */
+  .pie-sitio { padding-bottom: calc(20px + var(--barra-alto) + var(--barra-abajo) + 16px); }
   /* El menu «Mas» es una HOJA de iOS: sube desde la pestaña que la abre (abajo a la derecha) hasta
      justo encima de la capsula, con la curva de resorte sin rebote. No oscurece lo de atras: no
      bloquea, y se cierra con la misma pestaña o al elegir. Su contenido no arrastra la pagina. */
@@ -1171,7 +1234,7 @@ option { background: var(--blanco); color: var(--pizarra); }
     bottom: calc(var(--barra-abajo) + var(--barra-alto) + 10px); z-index: 70;
     width: auto; max-width: 520px; margin: 0 auto; max-height: calc(100dvh - var(--barra-alto) - var(--barra-abajo) - 40px);
     overflow: auto; overscroll-behavior: contain; border-radius: 24px;
-    box-shadow: 0 8px 40px rgba(17, 24, 39, 0.18), 0 0 0 0.5px rgba(17, 24, 39, 0.08);
+    box-shadow: var(--sombra-3);
     transform-origin: 88% 100%;
     animation: sube 0.36s var(--resorte);
   }
@@ -1221,11 +1284,11 @@ option { background: var(--blanco); color: var(--pizarra); }
     left: auto; right: calc(50% - var(--capsula-ancho) / 2); width: 320px; margin: 0;
     max-height: calc(100dvh - var(--capsula-alto) - 48px); overflow: auto; overscroll-behavior: contain;
     border-radius: 20px; padding: 6px 0;
-    box-shadow: 0 12px 40px rgba(17, 24, 39, 0.16), 0 0 0 0.5px rgba(17, 24, 39, 0.08);
+    box-shadow: var(--sombra-3);
     transform-origin: 88% 0;
     animation: cae 0.28s var(--resorte);
   }
-  @media (hover: hover) and (pointer: fine) { .pestana:hover { background: rgba(17, 24, 39, 0.05); } }
+  @media (hover: hover) and (pointer: fine) { .pestana:hover { background: var(--velo-pasar); } }
 }
 @keyframes cae { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes sube { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
@@ -1323,10 +1386,11 @@ html { scroll-padding-top: 96px; }
    «Reducir transparencia» (iOS y macOS): las barras de vidrio pasan a solidas. «Mas contraste»:
    solidas y con una linea que se ve. Las preferencias del sistema mandan sobre el estilo. */
 @media (prefers-reduced-transparency: reduce) {
-  .barra-inferior, .titulo-compacto { background: var(--blanco); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .barra-inferior, .titulo-compacto, .tarjeta, .plan-columna { background: var(--blanco); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (prefers-contrast: more) {
   .barra-inferior, .titulo-compacto { background: var(--blanco); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--borde-campo); }
+  .tarjeta, .plan-columna { background: var(--blanco); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .tarjetas-rejilla > li + li::before, .flotante + .flotante::before, .cita + .cita::before, .menu-enlace + .menu-enlace::before { border-top-color: var(--borde-campo); }
 }
 
@@ -1375,7 +1439,7 @@ html { scroll-padding-top: 96px; }
 .plan-tarjeta--destacada { border-color: var(--ambar); box-shadow: var(--sombra-2); }
 .plan-tarjeta h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
 .plan-precio { color: var(--suave); }
-.plan-precio strong { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--pizarra); margin-right: 4px; }
+.plan-precio strong { font-family: var(--paleta-fuente-titulos); font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; color: var(--pizarra); margin-right: 4px; }
 .plan-descripcion { color: var(--suave); }
 .plan-incluye { display: grid; gap: 6px; padding-left: 1.2em; list-style: disc; color: var(--pizarra); }
 .plan-incluye li::marker { color: var(--esmeralda); }
@@ -1390,7 +1454,7 @@ html { scroll-padding-top: 96px; }
   flex: 1 1 200px; min-height: 48px; padding: 0 14px; font: inherit; text-transform: uppercase;
   border: 1px solid var(--borde-campo); border-radius: var(--radio-campo); background: var(--blanco);
 }
-.planes-cupon input:focus-visible { outline: none; border-color: var(--pizarra); box-shadow: 0 0 0 4px var(--celeste-suave); }
+.planes-cupon input:focus-visible { outline: none; border-color: var(--celeste); box-shadow: var(--anillo-campo); }
 .cupon-desglose { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-variant-numeric: tabular-nums; }
 .cupon-desglose dt { color: var(--suave); }
 .cupon-desglose dd { text-align: right; font-weight: 600; }
@@ -1438,6 +1502,9 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
 .etiqueta-imprimible dd { margin: 0 0 8px; }
 .codigo-activacion { font-family: ui-monospace, monospace; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.08em; }
 @media print {
+  :root { color-scheme: light; }
+  body { background: #fff; }
+  .etiqueta-imprimible, .etiqueta-imprimible * { color: #000; background: #fff; }
   body * { visibility: hidden; }
   .etiqueta-imprimible, .etiqueta-imprimible * { visibility: visible; }
   .etiqueta-imprimible { position: absolute; inset: 0 auto auto 0; }
@@ -1475,20 +1542,20 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
 .planes-fundador .planes-cupos--cerrado { color: var(--suave); }
 .planes-rejilla { grid-template-columns: 1fr; align-items: stretch; }
 .plan-columna {
-  display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--blanco);
+  display: flex; flex-direction: column; gap: 10px; padding: 20px; background: var(--paleta-vidrio-tarjeta);
   border: 1px solid var(--linea-fuerte); border-radius: var(--radio-hoja); box-shadow: var(--sombra-1);
 }
 .plan-columna .plan-incluye { flex: 1; }
 .plan-columna--profesional { order: 1; }
 .plan-columna--mensual { order: 2; }
 .plan-columna--equipo { order: 3; }
-.plan-columna--destacada { border: 2px solid var(--celeste); box-shadow: var(--sombra-2); }
+.plan-columna--destacada { border: 2px solid var(--celeste); box-shadow: var(--brillo); }
 .plan-etiqueta {
   align-self: flex-start; padding: 4px 12px; border-radius: 999px; font-size: 0.8125rem;
-  font-weight: 700; background: var(--pizarra); color: var(--blanco);
+  font-weight: 700; background: var(--ambar); color: var(--sobre-amarillo);
 }
 .plan-etiqueta--suave { background: var(--relleno); color: var(--suave); }
-.plan-columna--equipo { background: var(--gris-claro); }
+.plan-columna--equipo { background: var(--paleta-vidrio-equipo); }
 .plan-columna .plan-incluye { list-style: none; padding-left: 0; }
 .plan-item { display: flex; gap: 8px; align-items: flex-start; }
 .plan-item .icono { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--esmeralda-texto); }
@@ -1498,7 +1565,7 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
 .cupon-plan { flex-basis: 100%; border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .cupon-plan legend { font-size: 0.875rem; font-weight: 800; margin-bottom: 6px; }
 .cupon-plan label { flex-basis: auto; display: flex; gap: 8px; align-items: center; font-weight: 600; }
-.cupon-plan input { flex: none; min-height: 0; width: 20px; height: 20px; text-transform: none; }
+.cupon-plan input { flex: none; min-height: 0; width: 20px; height: 20px; text-transform: none; accent-color: var(--celeste); }
 @media (min-width: 900px) {
   .planes-rejilla { grid-template-columns: repeat(3, 1fr); align-items: stretch; padding-block: 12px; }
   .plan-columna--mensual, .plan-columna--profesional, .plan-columna--equipo { order: 0; }

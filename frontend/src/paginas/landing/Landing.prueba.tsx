@@ -77,16 +77,6 @@ describe('Landing (portada nueva, fase 1)', () => {
     expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
   })
 
-  it('carga Montserrat e Inter solo mientras esta montada', () => {
-    const { unmount } = montar()
-    const hoja = () => document.head.querySelector('link[rel="stylesheet"][href*="fonts.googleapis.com"]')
-
-    expect(hoja()?.getAttribute('href')).toMatch(/Montserrat/)
-    expect(hoja()?.getAttribute('href')).toMatch(/Inter/)
-    unmount()
-    expect(hoja()).toBeNull()
-  })
-
   it('el ecosistema trae las etiquetas de cada oficio y su boton pausa y reanuda', async () => {
     montar()
     const eco = seccion('ecosistema')
