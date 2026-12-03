@@ -1,32 +1,42 @@
-# Plan de trabajo de Joaquín — al 28 de noviembre de 2026
+# Plan de trabajo de Joaquín — al 2 de diciembre de 2026
 
 El plan del equipo entero está en `PLAN-TERMINAR-LA-WEB.md`. Este archivo es tu cola y tu permiso para avanzar. Manda sobre
 cualquier lista anterior (`TRASPASO.md`, `TRASPASO-12-NOV.md`, la versión vieja de este archivo en
 la rama `plan-joaquin`): esas tienen cosas que ya están hechas.
 
 **Si retomas desde cero, dile a Claude: «sigue con plan-joaquin de zass».** Él lee esto,
-`ESTADO.md` y `CONTRIBUIR.md`, y sigue por la primera tanda sin terminar.
+`ESTADO.md` y `CONTRIBUIR.md`, y sigue por la primera tarea sin terminar.
 
 ---
 
-## ⚡ Actualización del 28-nov — TU COLA NUEVA (lee esta sección primero)
+## ⚡ Actualización del 2-dic — TU COLA (lee esta sección primero)
 
-**Casi todo lo que tenías está fusionado.** JQ-1 a JQ-17, todos los borradores heredados (#171, #130, #106, #107, #98, #103, #128) y JQ-6 están en `main`. **Buen trabajo.** Lo que sigue es terminar lo que queda y las tareas nuevas.
+**JQ-22 y JQ-25 fusionados hoy (2-dic).** La portada nueva (#247) está como borrador, Pablo la vio. Buen trabajo.
+
+### Libre albedrío en la interfaz (Pablo, 2-dic)
+
+**Tienes libertad total para decidir el diseño y el estilo de las pantallas.** Las tareas JQ-19a a JQ-19d
+(«estilo iPhone») quedan **eliminadas** del plan. No estás obligado a seguir la guía `DISENO-ESTILO-IPHONE.md`:
+puedes aplicar el estilo que tú consideres mejor, siempre que se vea profesional, funcione en celular (390 px)
+y en escritorio (1280 px), y pase accesibilidad (`axe` en 0, teclado en orden).
+
+La portada nueva que hiciste en #247 demuestra que puedes tomar decisiones de diseño propias. Sigue así.
 
 **Tu cola, en este orden** (lo de arriba bloquea a lo de abajo):
 
 | Orden | ID | Qué | Urgencia |
 |---|---|---|---|
-| 1 | **JQ-22** | Guardados en la navegación + **defecto D1** (botones tapados en el celular) | **Alta**: D1 es un defecto real que impide tocar los botones bajo las tarjetas |
-| 2 | **JQ-18** | Fotos de trabajos, **la pantalla** (T69 ya está en `main`, así que arranca) | Alta: sin ella el prestador no puede subir fotos |
-| 3 | **JQ-19a** | Estilo iPhone: las pantallas de la cuenta (Entrar, Crear cuenta, Recuperar, Verificar, No fui yo, Quitar MFA) | Alta: primera impresión del usuario |
-| 4 | **JQ-23** ⭐ NUEVA | **Revisar en navegador las pantallas del panel interno** (JQ-11 a JQ-14, que las construyeron agentes). A 390 px y a 1280 px. Reportar defectos y arreglarlos. Ver detalle abajo | Media: en este proyecto, mirar por primera vez encuentra defectos siempre |
-| 5 | **JQ-19b** | Estilo iPhone: el prestador (Ofrecer servicios, Mi ficha, Mi agenda, Mis tarjetas, Mis reseñas, Mis credenciales) | Media |
-| 6 | **JQ-19c** | Estilo iPhone: reseñas, tarjetas y legal | Media |
-| 7 | **JQ-24** ⭐ NUEVA | **Esqueletos de carga** en las pantallas que traen datos (Buscar, Ficha, Mis citas, Planes, Panel interno). Ver detalle abajo | Media: se nota mucho en el celular |
-| 8 | **JQ-19d** | Estilo iPhone: el panel interno (escritorio, estilo iPad) | Media |
-| 9 | **JQ-25** ⭐ NUEVA | **Lazy loading de rutas**: partir el bundle por ruta con `React.lazy`. Hoy pesa 545 kB; el panel interno, el MFA y las páginas de administración no tienen por qué cargar en la portada. Ver detalle abajo | Baja: mejora de rendimiento, no bloquea abrir |
-| 10 | **JQ-21** | Correr `verificacion-interna.mjs` del #159 y dejar el resultado en un PR | Baja |
+| 1 | **JQ-18** | Fotos de trabajos, **la pantalla** (T69 ya está en `main`, así que arranca) | Alta: sin ella el prestador no puede subir fotos |
+| 2 | **JQ-23** | **Revisar en navegador las pantallas del panel interno** (JQ-11 a JQ-14, que las construyeron agentes). A 390 px y a 1280 px. Reportar defectos y arreglarlos. Ver detalle abajo | Media |
+| 3 | **JQ-24** | **Esqueletos de carga** en las pantallas que traen datos (Buscar, Ficha, Mis citas, Planes, Panel interno). Ver detalle abajo | Media: se nota mucho en el celular |
+| 4 | **JQ-21** | Correr `verificacion-interna.mjs` del #159 y dejar el resultado en un PR | Baja |
+| 5 | — | **Mejorar el estilo** de las pantallas que lo necesiten, a tu criterio | A tu ritmo |
+
+**Lo que ya está hecho (no repetir):**
+- ✅ JQ-1 a JQ-17 — todos fusionados
+- ✅ JQ-20 — borradores heredados fusionados
+- ✅ JQ-22 — guardados en la navegación + defecto D1 (fusionado 2-dic)
+- ✅ JQ-25 — lazy loading de rutas (fusionado 2-dic)
 
 **Lo que NO es tuyo (no lo toques):**
 - Pablo: seguridad (ya cerrada), producción (migraciones, Render, Cloudflare), el secreto X-Origen (P-11), la prueba final (P-8)
@@ -80,18 +90,18 @@ en la raíz del repositorio. **Tu carril es la interfaz**, y desde hoy hay una r
 
 **Tu cola, en este orden** (lo de arriba bloquea a lo de abajo):
 
-| Orden | ID | Qué | Por qué en ese lugar |
+| Orden | ID | Qué | Estado |
 |---|---|---|---|
-| 1 | **#171** | Las pantallas del pago con estilo (sección 0a) | JQ-17 se apoya en él |
-| 2 | **JQ-17** | La pantalla de los tres planes (sección 0b) | **Bloquea la publicación**: sin ella Pablo no puede desplegar los planes nuevos |
-| 3 | **#167** | Mis estadísticas (JQ-8), solo con `permiteEstadisticas` | Le faltan 4 choques con `main` |
-| 4 | **#163** | Indicadores del panel (JQ-14, API-60) | Le faltan 6 choques con `main` |
-| 5 | **JQ-18** | Fotos de trabajos, la pantalla | Espera que el servidor (la T69 de Claude) esté en `main` |
-| 6 | **#168 · #169** | La foto en la portada (JQ-15) · borradores abandonados (JQ-16) | Ya están hechos en borrador |
-| 7 | **JQ-19a → d** | El estilo iPhone en todas las pantallas que faltan | La tanda más larga |
-| 8 | **JQ-20** | Los borradores heredados que quedan | |
-| 9 | **JQ-21** | Correr `verificacion-interna.mjs` del #159 | Chica |
-| 10 | **JQ-22** | «Guardados» en la cabecera y la barra inferior, y el corazón (22-nov) | Chica, pero sin ella nadie encuentra sus guardados |
+| ~~1~~ | ~~#171~~ | ~~Las pantallas del pago con estilo~~ | ✅ Hecho |
+| ~~2~~ | ~~JQ-17~~ | ~~La pantalla de los tres planes~~ | ✅ Hecho |
+| ~~3~~ | ~~#167~~ | ~~Mis estadísticas (JQ-8)~~ | ✅ Hecho |
+| ~~4~~ | ~~#163~~ | ~~Indicadores del panel (JQ-14)~~ | ✅ Hecho |
+| 5 | **JQ-18** | Fotos de trabajos, la pantalla | Pendiente |
+| ~~6~~ | ~~#168 · #169~~ | ~~La foto en la portada · borradores abandonados~~ | ✅ Hecho |
+| ~~7~~ | ~~JQ-19a → d~~ | ~~Estilo iPhone~~ | ❌ Eliminada (2-dic): libre albedrío |
+| ~~8~~ | ~~JQ-20~~ | ~~Los borradores heredados~~ | ✅ Hecho |
+| 9 | **JQ-21** | Correr `verificacion-interna.mjs` del #159 | Pendiente |
+| ~~10~~ | ~~JQ-22~~ | ~~Guardados en la navegación~~ | ✅ Hecho (2-dic) |
 
 **El #76 (eliminar mi cuenta) ya no es tuyo:** pasa a Esteban como ES-5, junto con la nueva pantalla «Mi cuenta».
 
@@ -105,45 +115,14 @@ El servidor lo hace Claude (rama `archivos/fotos-trabajos`). Cuando esté en `ma
 - Reutiliza lo de la foto de perfil (`FotoDePerfil.tsx`): mismas validaciones y mismos mensajes.
 - **Mutación:** subir una foto más allá del tope tiene que fallar en la API, no solo esconderse en la pantalla.
 
-### JQ-19 — El estilo iPhone en todas las pantallas · N2 · cuatro PR
+### ~~JQ-19 — ELIMINADA (2-dic)~~ Libre albedrío en la interfaz
 
-Hoy solo lo tienen Inicio, Buscar, Ficha y Mis citas (#131). La guía es `DISENO-ESTILO-IPHONE.md` (te la pasa
-Pablo): fondo agrupado `#F2F2F7`, tarjetas blancas en listas agrupadas, letra del sistema, el celeste y el ámbar
-solo como acento, título grande que se compacta al bajar. **Un PR por grupo**, con capturas antes y después a
-390 px y a 1280 px:
+Pablo decidió que Joaquín tiene libertad total para el diseño. Las 4 tandas de estilo iPhone (JQ-19a a JQ-19d)
+quedan eliminadas. Joaquín puede mejorar las pantallas con el estilo que considere mejor, a su ritmo,
+sin seguir la guía `DISENO-ESTILO-IPHONE.md`. Requisitos mínimos: que se vea profesional, funcione en
+celular (390 px) y escritorio (1280 px), y pase accesibilidad (`axe` en 0, teclado en orden).
 
-| PR | Pantallas |
-|---|---|
-| **JQ-19a** · la cuenta | Entrar, crear cuenta, recuperar y restablecer contraseña, verificar correo |
-| **JQ-19b** · el prestador | Ofrecer servicios, Mi ficha, Mi agenda, Mis tarjetas, Mis reseñas, Mis credenciales |
-| **JQ-19c** · reseñas, tarjetas y legal | Escribir reseña, todas las reseñas, `t/:segmento` y los tres estados de tarjeta, términos, privacidad, profesionales |
-| **JQ-19d** · el panel interno | Verificador, reportes, tarjetas, auditoría, indicadores (en el escritorio, estilo iPad) |
-
-Accesibilidad igual que en el #131: `axe` en 0 y el teclado en orden (la navegación no puede quedar al final del Tab).
-
-### JQ-20 — Los borradores heredados que quedan · N2
-
-Actualizar con `main` y fusionar **#130, #106, #107 y #98**. **Rehacer o cerrar** el #103 (choca con `index.css`)
-y el #128 (la página de mantenimiento sigue en el estilo v3). Al terminar no queda ningún borrador tuyo abierto.
-
-### JQ-22 — «Guardados» en la navegación · N2 · chica (agregada el 22-nov)
-
-Los favoritos ya están en `main` (#195): botón «Guardar» en la ficha y en `/buscar`, y la pantalla
-`/mis-guardados`. Pero **solo se llega a ella desde la ficha («Ver tus guardados») y desde la
-portada («Cambiar»)**. Falta:
-
-- El enlace «Guardados» en la `Cabecera` y en la barra inferior (son tuyas: `marco/`).
-- El ícono de corazón en `marco/Icono.tsx` (hoy el botón usa `estrella` porque no había corazón).
-- **Defecto D1, visto en un navegador real el 21-nov (gravedad alta en el celular): los botones bajo
-  las tarjetas quedan TAPADOS por la tarjeta siguiente y no se pueden tocar.** En `/buscar` con sesión, a
-  390 px, de 4 «Guardar» solo el último se puede tocar (`elementFromPoint` devuelve el monograma de la
-  otra persona); en escritorio pasa con el primero de la fila de arriba cuando hay segunda fila; en
-  `/mis-guardados` a 390 px queda tapado el «Quitar» del primero. **Causa probable:** en `index.css`
-  (~406-408) `.tarjeta-persona { height: 100% }` llena el `li` y el botón, hermano de la tarjeta dentro del
-  mismo `li`, se sale por abajo; en el celular empeora con `.tarjetas-rejilla { gap: 0; overflow: hidden }`
-  (~1257). Los botones están en `PaginaBuscar.tsx` (~374) y en el `li` de `ListaDeGuardados` en
-  `MisGuardados.tsx`. Capturas en `zass-tareas/navegador-noche/capturas` (las tiene Pablo).
-- De paso, mirar en el celular la pantalla nueva de **activar la tarjeta** (`/tarjeta/sin-activar/{segmento}`, #199), que se hizo con las clases existentes.
+### ~~JQ-20~~ — HECHA · ~~JQ-22~~ — HECHA (fusionada 2-dic) · ~~JQ-25~~ — HECHA (fusionada 2-dic)
 
 ### JQ-21 — Verificar el panel interno · N1
 
