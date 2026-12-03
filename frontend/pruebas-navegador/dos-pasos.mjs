@@ -102,20 +102,57 @@ export class DosPasos {
   /**
    * Después de «Entrar» en /entrar: si la pantalla pide el código, lo escribe. Sin secreto (la cuenta
    * quedó con la verificación activa de una corrida que se cortó), se detiene con qué hacer.
+   *
+   * Si la API no pide el código, la sesión queda abierta y la pantalla se va de /entrar: eso es lo
+   * normal antes de activar la verificación. Cualquier otra pantalla (datos pendientes, un aviso, nada)
+   * se informa por su nombre en vez de esperar 30 s a una navegación que no va a llegar.
    */
   async segundoPasoSiLoPide(pagina) {
-    const pide = pagina.getByRole('heading', { name: 'Verificación en dos pasos' })
-    const resultado = await Promise.race([
-      pagina.waitForURL((u) => !u.pathname.startsWith('/entrar'), { timeout: 30_000 }).then(() => 'dentro'),
-      pide.waitFor({ timeout: 30_000 }).then(() => 'codigo'),
-    ])
-    if (resultado === 'dentro') return
+    const primero = await enQueQuedo(pagina, { conCodigo: true })
+    if (primero.tipo === 'dentro') return
+    if (primero.tipo !== 'codigo') throw new Error(await explicar(primero, pagina))
     if (!this.activa) throw new Error(CUENTA_CON_MFA_HUERFANO)
     await pagina.getByLabel('Código').fill(await this.codigoNuevo())
     await pagina.getByRole('button', { name: 'Verificar y entrar' }).click()
-    await pagina.waitForURL((u) => !u.pathname.startsWith('/entrar'))
+    const despues = await enQueQuedo(pagina, { conCodigo: false })
+    if (despues.tipo !== 'dentro') throw new Error(await explicar(despues, pagina))
   }
 }
+
+/**
+ * Lo primero que pasa en /entrar después de enviar: se fue de /entrar, pide el código, pide completar
+ * los datos de la cuenta (ES-2: la URL no cambia, `Marco` pone esa pantalla en lugar de la página) o
+ * muestra un aviso (contraseña, límite de intentos, «no pudimos cargar tu cuenta», código malo).
+ */
+async function enQueQuedo(pagina, { conCodigo, timeout = 30_000 }) {
+  const principal = pagina.locator('main')
+  const aviso = principal.getByRole('alert').first()
+  const senales = [
+    pagina.waitForURL((u) => !u.pathname.startsWith('/entrar'), { timeout }).then(() => ({ tipo: 'dentro' })),
+    principal.getByRole('heading', { name: 'Completa los datos de tu cuenta' }).waitFor({ timeout })
+      .then(() => ({ tipo: 'datos' })),
+    aviso.waitFor({ timeout }).then(async () => ({ tipo: 'aviso', texto: (await aviso.textContent())?.trim() })),
+  ]
+  if (conCodigo) {
+    senales.push(principal.getByRole('heading', { name: 'Verificación en dos pasos' }).waitFor({ timeout })
+      .then(() => ({ tipo: 'codigo' })))
+  }
+  // Las señales que pierden siguen esperando hasta su plazo y terminan rechazadas: Promise.any las atiende.
+  try { return await Promise.any(senales) } catch { return { tipo: 'nada' } }
+}
+
+async function explicar(estado, pagina) {
+  if (estado.tipo === 'datos') return CUENTA_CON_DATOS_PENDIENTES
+  if (estado.tipo === 'aviso') return `La pantalla de entrar se quedó con el aviso «${estado.texto}».`
+  const titulo = (await pagina.locator('main h1').first().textContent({ timeout: 2_000 }).catch(() => null))?.trim()
+  return `Después de enviar, en 30 s la página no se fue de ${new URL(pagina.url()).pathname} `
+    + `ni mostró nada reconocible (título: «${titulo ?? 'sin título'}»).`
+}
+
+export const CUENTA_CON_DATOS_PENDIENTES =
+  'La contraseña entró, pero a la cuenta le faltan datos (ES-2: RUT, teléfono o mayoría de edad) y la '
+  + 'pantalla pide completarlos en vez de seguir. Revísala con la consulta de '
+  + 'frontend/pruebas-navegador/informes/JQ-21-guiones-dos-pasos.md, «Si la cuenta pide completar datos».'
 
 export const CUENTA_CON_MFA_HUERFANO =
   'La cuenta de demostración ya tiene la verificación en dos pasos activa (seguramente de una corrida '

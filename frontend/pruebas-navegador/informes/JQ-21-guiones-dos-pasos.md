@@ -46,6 +46,28 @@ en la cola de correos (con `Zass__Correo__Proveedor=Ninguno` no sale) y su regis
 - `node --check` y `oxlint` en verde sobre los seis archivos.
 - **Los cuatro guiones con base NO se corrieron**: los corre Joaquín (ver abajo).
 
+### Primera corrida real (3-dic) y arreglo
+
+Joaquín corrió `verificacion-interna.mjs` y `moderacion-interna.mjs`, y los dos cayeron igual: en la
+**primera** entrada de Andrea, antes de activar nada, con `page.waitForURL: Timeout 30000ms`. En
+el registro de la API: la sesión se abre directo y después `/api/mi/cuenta`. Que no pida el código
+ahí es lo esperado, porque la verificación se activa *después* de esa entrada (el alta necesita
+sesión). Lo que fallaba era el guion: solo reconocía dos salidas de `/entrar`, «se fue de la
+página» o «pide el código». Con la API simulada se reprodujeron dos casos con ese mismo error,
+después del mismo POST y GET:
+
+- la cuenta con **datos pendientes** (ES-2): `Marco` pone «Completa los datos de tu cuenta» en lugar
+  de la página y la URL sigue en `/entrar`;
+- la cuenta que **no se pudo leer**: `/entrar` muestra «Tu contraseña era correcta, pero no pudimos
+  cargar tu cuenta».
+
+Cuál de los dos pasó en la corrida real **no está comprobado**. Ahora `segundoPasoSiLoPide` también
+reconoce esas pantallas y cualquier aviso, y dice cuál es al momento en vez de esperar 30 s. Si no
+reconoce nada, dice la URL y el título. `dos-pasos-simulado.mjs` suma los dos casos y deja explícito
+el de la API que no pide el código (entra directo, en menos de 5 s). Todo OK. **Mutación:** con el
+título de «Completa los datos» mal escrito en `dos-pasos.mjs`, ese caso cae a los 31 s. Se deshizo a
+mano y el hash volvió al original.
+
 ## Comandos para correrlos (Joaquín, PowerShell)
 
 La API y la interfaz se levantan desde el checkout principal (`C:\Users\joaqu\zass-app`, en `main`).
@@ -125,3 +147,30 @@ DELETE FROM usuario_roles
 
 Son las mismas columnas que limpia `Usuario.QuitarMfa()` en el dominio. Esto **no** lo corrí; es
 para ti.
+
+## Si la cuenta pide completar datos
+
+Si el guion dice que a la cuenta le faltan datos (ES-2), mira cuáles faltan. La consulta solo lee y
+no muestra los datos, solo si están:
+
+```sql
+SELECT correo, rut IS NULL AS sin_rut, telefono IS NULL AS sin_telefono,
+       mayor_de_edad_confirmado_en IS NULL AS sin_mayoria
+  FROM usuarios
+ WHERE correo::text LIKE 'demo-%@zass.local'
+   AND (rut IS NULL OR telefono IS NULL OR mayor_de_edad_confirmado_en IS NULL);
+```
+
+- Si falta el **RUT**: vuelve a correr el sembrado de demo (`datos/sembrar-demo.sql`). Les pone RUT,
+  teléfono y mayoría de edad a las cuentas demo sin RUT.
+- Si el RUT está pero falta otra cosa, el sembrado **no** la completa (solo toca las que no tienen
+  RUT). Lo mismo que hace el sembrado, solo para esas:
+
+```sql
+UPDATE usuarios
+   SET telefono = coalesce(telefono, '+56 9 1234 5678'),
+       mayor_de_edad_confirmado_en = coalesce(mayor_de_edad_confirmado_en, now())
+ WHERE correo::text LIKE 'demo-%@zass.local' AND rut IS NOT NULL;
+```
+
+Tampoco lo corrí; es para ti.
