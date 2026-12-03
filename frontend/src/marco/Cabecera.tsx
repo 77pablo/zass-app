@@ -51,6 +51,13 @@ export function Cabecera() {
               Mis reseñas<Icono nombre="chevron" />
             </NavLink>
           )}
+          {/* JQ-22: tambien es pestaña en el celular, pero en escritorio la capsula tiene cuatro
+              (con cinco, las etiquetas se cortan a 472 px): ahi solo se llega por aqui. */}
+          {estado === 'dentro' && (
+            <NavLink to="/mis-guardados" className="menu-enlace">
+              Mis guardados<Icono nombre="chevron" />
+            </NavLink>
+          )}
           {estado === 'dentro' && esPrestador && (
             <NavLink to="/mi-ficha" className="menu-enlace">
               Mi ficha<Icono nombre="chevron" />

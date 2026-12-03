@@ -96,3 +96,13 @@ describe('Cabecera: sin la marca arriba (estilo iPhone, 18-nov-2026)', () => {
     expect(hoja.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
   })
 })
+
+describe('Cabecera: Mis guardados (JQ-22)', () => {
+  // En escritorio la capsula no tiene la pestaña «Guardados»: este enlace es el unico camino ahi.
+  it('con sesion esta en la hoja «Más» y lleva a /mis-guardados', async () => {
+    pintar(['buscador'])
+    await userEvent.click(screen.getByRole('button', { name: 'Más' }))
+    const hoja = within(screen.getByRole('navigation', { name: 'Principal' }))
+    expect(hoja.getByRole('link', { name: 'Mis guardados' })).toHaveAttribute('href', '/mis-guardados')
+  })
+})

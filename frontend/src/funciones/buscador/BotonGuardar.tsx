@@ -7,7 +7,7 @@ import type { Favoritos } from './useFavoritos'
  * CS-08. El boton para guardar a una persona. Es un `chip` con `aria-pressed`, el mismo control
  * de dos estados que los filtros de la busqueda: quien lo usa ya sabe leerlo.
  *
- * El icono es la estrella: el marco todavia no tiene corazon (ver el PR, nota para Joaquin).
+ * El icono es el corazon (JQ-22), el mismo de la pestaña «Guardados»: se reconocen como una cosa.
  *
  * Sin sesion no es un boton que falla: es un enlace a crear la cuenta, que vuelve a `despues`
  * igual que el contacto de la ficha. La parte «necesitas una cuenta» va para el lector de
@@ -30,7 +30,7 @@ export function BotonGuardar({ perfilId, nombre, despues, favoritos }: {
   if (estado === 'fuera') {
     return (
       <Link className="chip" to="/crear-cuenta" state={{ despues }}>
-        <Icono nombre="estrella" />Guardar{' '}
+        <Icono nombre="corazon" />Guardar{' '}
         <span className="solo-lector">(crea tu cuenta gratis)</span>
       </Link>
     )
@@ -47,7 +47,7 @@ export function BotonGuardar({ perfilId, nombre, despues, favoritos }: {
       disabled={favoritos.enCurso(perfilId)}
       onClick={() => void favoritos.alternar(perfilId)}
     >
-      <Icono nombre="estrella" />{guardado ? 'Guardado' : 'Guardar'}{' '}
+      <Icono nombre="corazon" />{guardado ? 'Guardado' : 'Guardar'}{' '}
       <span className="solo-lector">a {nombre}</span>
     </button>
   )

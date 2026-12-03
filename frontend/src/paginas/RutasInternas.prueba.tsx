@@ -29,6 +29,10 @@ function pintar(ruta: string, roles: string[]) {
 }
 
 const NO_EXISTE = 'Esta página no existe.'
+// JQ-25: las páginas de /interno se cargan con `lazy`, así que la primera vez hay que esperar a que
+// llegue su archivo. Solo, este archivo pasa en 1 s; con la suite entera en paralelo, el primer
+// `import()` pasó de 1,2 s y el segundo de serie de `waitFor` lo cortaba. No cambia QUÉ se prueba.
+const ESPERA = { timeout: 5_000 }
 
 describe('JQ-11/12/13: cada ruta de /interno con el rol que pide su API', () => {
   it.each([
@@ -39,7 +43,7 @@ describe('JQ-11/12/13: cada ruta de /interno con el rol que pide su API', () => 
   ])('%s abre con el rol %s', async (ruta, rol, titulo) => {
     pintar(ruta, ['buscador', rol])
     // waitFor y no findBy: la pantalla de carga pone un h1 con el mismo título y luego lo reemplaza.
-    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: titulo })).toBeInTheDocument(), ESPERA)
     expect(screen.queryByRole('heading', { level: 1, name: NO_EXISTE })).toBeNull()
   })
 
@@ -51,6 +55,6 @@ describe('JQ-11/12/13: cada ruta de /interno con el rol que pide su API', () => 
     ['/interno/lo-que-sea', ['verificador', 'moderador', 'administrador']],
   ])('%s, sin su rol (con %j), es una página que no existe', async (ruta, roles) => {
     pintar(ruta, ['buscador', ...roles])
-    expect(await screen.findByRole('heading', { level: 1, name: NO_EXISTE })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: NO_EXISTE }, ESPERA)).toBeInTheDocument()
   })
 })

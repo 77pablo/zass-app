@@ -417,6 +417,13 @@ main:focus { outline: none; }
   background: var(--blanco); border: 0; border-radius: var(--radio-celda);
   transition: background-color var(--soltar);
 }
+/* D1 (JQ-22): el `li` trae a veces, junto a la tarjeta, un boton hermano («Guardar» en /buscar, «Quitar»
+   en /mis-guardados). Con la tarjeta a `height: 100%` el boton se salia del `li` por abajo y la fila
+   siguiente lo tapaba: no se podia tocar. El `li` es una columna: la tarjeta crece para igualar la
+   fila y el boton queda dentro, debajo de ella. */
+.tarjetas-rejilla > li { display: flex; flex-direction: column; gap: 8px; }
+.tarjetas-rejilla > li > .tarjeta-persona { flex: 1 0 auto; height: auto; }
+.tarjetas-rejilla > li > :is(button, .chip) { align-self: flex-start; }
 @media (hover: hover) and (pointer: fine) { .tarjeta-persona:hover { background: var(--gris-claro); } }
 .tarjeta-persona:active { background: var(--relleno); transition-duration: 0s; }
 .tarjeta-cabeza { display: contents; }
@@ -1148,6 +1155,9 @@ option { background: var(--blanco); color: var(--pizarra); }
     box-shadow: var(--sombra-flotante);
     -webkit-backdrop-filter: var(--vidrio-filtro); backdrop-filter: var(--vidrio-filtro);
   }
+  /* JQ-22: con sesion, cinco pestañas («Guardados»). Medido: a 360 px caben en una linea;
+     a 320 px «Guardados» llega justo al borde de su pestaña, sin cortarse. */
+  .barra-inferior--cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   /* Que el final de cada pagina (el pie) no quede tapado por la capsula. */
   body { padding-bottom: calc(var(--barra-alto) + var(--barra-abajo) + 16px); }
   /* El menu «Mas» es una HOJA de iOS: sube desde la pestaña que la abre (abajo a la derecha) hasta
@@ -1194,6 +1204,12 @@ option { background: var(--blanco); color: var(--pizarra); }
   .pestana-icono { width: 40px; height: 32px; }
   .pestana-icono .icono { width: 20px; height: 20px; }
   .pestana { transition: background-color 0.15s ease-out; }
+  /* Visto con JQ-22 (ya pasaba en main): con el icono y el texto en fila, «Mis citas» bajaba a dos
+     lineas en su pestaña de 114 px. En una linea mide 57 px y cabe. */
+  .pestana-texto { white-space: nowrap; }
+  /* JQ-22: en la capsula de 472 px cinco etiquetas no caben («Guardados» necesita unos 132 px y cada
+     pestaña tendria 91). Aqui siguen cuatro; «Mis guardados» esta en la hoja «Mas». */
+  .pestana--solo-movil { display: none; }
   /* La capsula no tapa el titulo grande ni lo que recibe el foco. */
   main { padding-top: calc(var(--capsula-alto) + 28px); }
   html { scroll-padding-top: calc(var(--capsula-alto) + 32px); }
@@ -1285,6 +1301,9 @@ html { scroll-padding-top: 96px; }
     content: ''; position: absolute; z-index: 1; top: 0; left: 72px; right: 0; border-top: 0.5px solid var(--separador);
   }
   .tarjeta-persona { border-radius: 0; padding: 12px 16px; }
+  /* D1: en la celda, el boton va bajo el texto (donde empieza la linea fina) y no pegado a la siguiente. */
+  .tarjetas-rejilla > li { gap: 0; }
+  .tarjetas-rejilla > li > :is(button, .chip) { margin: -4px 16px 12px 72px; }
   /* El lugar de los esqueletos tambien: celdas, no tarjetas sueltas. */
   .tarjeta-persona--esqueleto { background: transparent; }
 }
