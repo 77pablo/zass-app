@@ -11,16 +11,18 @@ la rama `plan-joaquin`): esas tienen cosas que ya están hechas.
 
 ## ⚡ Actualización del 2-dic — TU COLA (lee esta sección primero)
 
-**JQ-22 y JQ-25 fusionados hoy (2-dic).** La portada nueva (#247) está como borrador, Pablo la vio. Buen trabajo.
+**JQ-22 y JQ-25 fusionados (2-dic).** Tu portada nueva (#247) **es ahora la portada principal** (`/`).
+Pablo la aprobó y la puso en la ruta raíz. `/nueva-portada` redirige a `/`.
 
-### Libre albedrío en la interfaz (Pablo, 2-dic)
+### Tu diseño es el estándar del sitio (Pablo, 2-dic)
 
-**Tienes libertad total para decidir el diseño y el estilo de las pantallas.** Las tareas JQ-19a a JQ-19d
-(«estilo iPhone») quedan **eliminadas** del plan. No estás obligado a seguir la guía `DISENO-ESTILO-IPHONE.md`:
-puedes aplicar el estilo que tú consideres mejor, siempre que se vea profesional, funcione en celular (390 px)
-y en escritorio (1280 px), y pase accesibilidad (`axe` en 0, teclado en orden).
+**Tienes libertad total para decidir el diseño y el estilo de TODAS las pantallas.** Las tareas JQ-19a a JQ-19d
+(«estilo iPhone») quedan **eliminadas** del plan. La guía `DISENO-ESTILO-IPHONE.md` ya no rige.
+El lenguaje visual de tu portada nueva (oscuro pizarra, tipografía grande, ámbar de acento) es la dirección
+que seguimos. Aplícalo a las demás pantallas cuando las toques, a tu criterio.
 
-La portada nueva que hiciste en #247 demuestra que puedes tomar decisiones de diseño propias. Sigue así.
+Requisitos mínimos: que se vea profesional, funcione en celular (390 px) y en escritorio (1280 px),
+y pase accesibilidad (`axe` en 0, teclado en orden).
 
 **Tu cola, en este orden** (lo de arriba bloquea a lo de abajo):
 
