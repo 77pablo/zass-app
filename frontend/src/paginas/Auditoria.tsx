@@ -110,7 +110,9 @@ export function Auditoria() {
 
       {filtro && filas.length === 0 && <p className="bloque-texto bloque-vacio" role="status">{T.SIN_RESULTADOS}</p>}
       {filas.length > 0 && (
-        <div className="tabla-auditoria">
+        // JQ-23: en el celular la tabla se desliza de lado; con tabIndex la región se alcanza con Tab
+        // y se mueve con las flechas (axe: scrollable-region-focusable).
+        <div className="tabla-auditoria" role="region" aria-label={T.TITULO_AUDITORIA} tabIndex={0}>
           <table>
             <caption className="solo-lector">{T.TITULO_AUDITORIA}</caption>
             <thead>

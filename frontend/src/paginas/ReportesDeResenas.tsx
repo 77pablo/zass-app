@@ -106,8 +106,8 @@ function Reporte({ reporte: r, alResolver }: {
         <span>{T.estrellas(r.calificacion)}</span>
         {r.estadoResena === 'OcultaEnModeracion' && <> · <span>{T.RESENA_OCULTA}</span></>}
       </p>
-      <blockquote className="bloque-texto">{r.comentario}</blockquote>
-      <dl className="bloque-texto">
+      <blockquote className="bloque-texto cita-resena">{r.comentario}</blockquote>
+      <dl className="bloque-texto datos-reporte">
         <dt>{T.ETIQUETA_MOTIVO_REPORTE}</dt>
         <dd>{T.etiquetaDeMotivoDeReporte(r.motivo)}</dd>
         {r.detalle && <><dt>{T.ETIQUETA_DETALLE_REPORTE}</dt><dd>{r.detalle}</dd></>}

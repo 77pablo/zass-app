@@ -782,7 +782,10 @@ option { background: var(--blanco); color: var(--pizarra); }
    y sin logo (19-nov-2026). Ya no es una escena oscura: en iOS nada cambia de fondo al final. */
 .pie-sitio { background: var(--fondo-agrupado); color: var(--suave); padding: 16px 0 20px; }
 /* Todo seguido: el lema chico y, debajo, los enlaces en una o dos lineas (sin columnas ni logo). */
-.pie-fila { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
+/* JQ-23: 16 px entre grupos, no 4. Cada `ul` se corre 6 px hacia afuera (abajo), así que con 4 px
+   «Oficios» y «Para profesionales» quedaban pegados en escritorio; con 16 px el espacio entre
+   grupos es el mismo que entre enlaces (6 + 4 + 6). */
+.pie-fila { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; }
 .pie-lema { flex-basis: 100%; margin-bottom: 2px; font-size: 0.8125rem; font-weight: 400; color: var(--suave); }
 .pie-fila ul { display: flex; flex-wrap: wrap; column-gap: 4px; margin-inline: -6px; } /* el texto alineado al borde, en toda fila */
 /* 44 px de alto para el dedo aunque la letra sea chica; el subrayado aparece con el mouse. */
@@ -1397,15 +1400,31 @@ dl.cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px
 .panel-interno-secciones, .cola-verificacion, .documentos-respaldo { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 12px; }
 .etiquetas-credencial { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .etiqueta { font-size: 0.8125rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--linea-fuerte); }
-.etiqueta--alerta { border-color: currentColor; }
 .mesa-verificacion fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 
-/* JQ-14 · Indicadores: cifras, no gráficos. Va con `dl.` porque la portada usa `section.cifras`
-   («ZASS! en cifras») y una regla `.cifras` suelta la aplasta en una columna. */
-dl.cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 12px 0 0; }
-.cifra dt { font-size: 0.875rem; color: var(--suave); }
-.cifra dd { margin: 0; }
-.cifra-valor { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* JQ-14 · Indicadores: cifras, no gráficos (las reglas base son las de JQ-8, justo arriba).
+   JQ-23: la regla `.cifras` de la portada le dejaba 24 px de sangría al `dl`, y la grilla estiraba
+   cada cifra al alto de su fila, así que los números quedaban a distinta altura. Con subgrid, la
+   etiqueta, el número y la nota de cada cifra se alinean con los de al lado. */
+dl.cifras { padding: 0; column-gap: 24px; row-gap: 20px; }
+dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; align-content: start; }
+.cifra-valor { line-height: 1.15; }
+.cifra-valor--texto { font-size: 1.125rem; text-wrap: balance; }
+
+/* JQ-23 · Panel interno, lo que se vio en el navegador. */
+/* Una alerta (sin documentos, vencida, entidad no reconocida) se distingue de una etiqueta neutra. */
+.etiqueta--alerta { border-color: var(--malo); background: var(--malo-suave); color: var(--malo); }
+/* A 1280 px los campos ocupaban 1100 px: una línea de lectura cómoda basta. */
+.mesa-verificacion .editor .campo, .mesa-verificacion .editor fieldset { max-width: 640px; }
+/* Los datos de un reporte: sin la sangría de 40 px que el navegador le pone a dd y blockquote. */
+.datos-reporte { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 12px 0; }
+.datos-reporte dt { color: var(--suave); }
+.datos-reporte dd { margin: 0; }
+@media (max-width: 560px) {
+  .datos-reporte { grid-template-columns: 1fr; gap: 0; }
+  .datos-reporte dd { margin-bottom: 8px; }
+}
+.cita-resena { margin: 8px 0 0; padding-left: 12px; border-left: 3px solid var(--linea-fuerte); }
 /* JQ-13 · Emitir tarjetas: el código grande y legible, y al imprimir SOLO la etiqueta del sobre. */
 .etiqueta-imprimible { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin: 16px 0; }
 .etiqueta-imprimible dd { margin: 0 0 8px; }
@@ -1417,10 +1436,14 @@ dl.cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px
 }
 
 /* JQ-13 · Auditoría. */
-.tabla-auditoria { overflow-x: auto; margin: 16px 0; }
-.tabla-auditoria table { border-collapse: collapse; width: 100%; font-size: 0.875rem; }
+.tabla-auditoria { overflow-x: auto; margin: 16px 0; border-radius: var(--radio-celda); }
+/* JQ-23: a 390 px la tabla se apretaba al ancho de la pantalla y cada identificador se partía en
+   seis líneas. Con un ancho mínimo se desliza de lado (la región se alcanza con Tab) y los
+   identificadores se leen enteros; solo el contexto, que es largo, se corta. */
+.tabla-auditoria table { border-collapse: collapse; width: 100%; min-width: 900px; font-size: 0.875rem; }
 .tabla-auditoria th, .tabla-auditoria td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--linea-fuerte); }
-.tabla-auditoria code { font-size: 0.75rem; word-break: break-all; }
+.tabla-auditoria code { font-size: 0.75rem; white-space: nowrap; }
+.tabla-auditoria td:last-child code { white-space: normal; word-break: break-all; }
 
 /* Mi cuenta → Seguridad: los códigos de respaldo de la verificación en dos pasos. */
 .codigos-respaldo {

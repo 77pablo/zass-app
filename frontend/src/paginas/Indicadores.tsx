@@ -49,7 +49,7 @@ export function Indicadores() {
         <h2 id="ind-verificacion">{T.GRUPO_VERIFICACION}</h2>
         <dl className="cifras">
           <Cifra etiqueta={T.IND_EN_COLA} valor={String(v.enCola)} />
-          {v.masAntiguaDesde && <Cifra etiqueta={T.IND_MAS_ANTIGUA} valor={fechaYHora(v.masAntiguaDesde)} />}
+          {v.masAntiguaDesde && <Cifra etiqueta={T.IND_MAS_ANTIGUA} valor={fechaYHora(v.masAntiguaDesde)} texto />}
           <Cifra
             etiqueta={T.IND_TASA}
             valor={v.tasaDeRechazo === null ? T.SIN_DATOS_AUN : porcentaje(v.tasaDeRechazo)}
@@ -75,11 +75,12 @@ export function Indicadores() {
   )
 }
 
-function Cifra({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota?: string }) {
+/** `texto`: el valor es una frase (una fecha), no un número; va más chico para no partirse en tres líneas. */
+function Cifra({ etiqueta, valor, nota, texto = false }: { etiqueta: string; valor: string; nota?: string; texto?: boolean }) {
   return (
     <div className="cifra">
       <dt>{etiqueta}</dt>
-      <dd className="cifra-valor">{valor}</dd>
+      <dd className={texto ? 'cifra-valor cifra-valor--texto' : 'cifra-valor'}>{valor}</dd>
       {nota && <dd className="letra-chica">{nota}</dd>}
     </div>
   )
