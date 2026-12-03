@@ -5,6 +5,11 @@
 // fuera de la guia (el amarillo y la crema de antes, un naranja, un degradado), que lo que se lee
 // tenga contraste, y que la pagina no pida nada al propio sitio, porque con el sitio cerrado este
 // mismo middleware contesta cada recurso con un 503 en HTML.
+//
+// Dic-2026: el sitio paso al estilo de la portada (oscuro, src/index.css en oklch). La pagina de
+// mantenimiento vive en functions/_middleware.js (zona N3) y NO se cambio con el: sigue con la
+// guia v3, cuyos colores quedan congelados aqui abajo. Si se decide pasarla al estilo nuevo,
+// esta lista se cambia junto con la pagina.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -13,12 +18,18 @@ import { onRequest } from '../../functions/_middleware.js'
 const FRONTEND = resolve(import.meta.dirname, '..', '..')
 const sinComentarios = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '')
 
-/** Los tokens de la guia, tal como estan en src/index.css. */
-const tokensDelSitio = Object.fromEntries(
-  [...sinComentarios(readFileSync(resolve(FRONTEND, 'src', 'index.css'), 'utf8'))
-    .matchAll(/^\s*(--[a-z0-9-]+):\s*(#[0-9a-f]{6});/gim)]
-    .map((m) => [m[1], m[2].toLowerCase()]),
-)
+/** Los tokens de la guia v3, tal como estaban en src/index.css hasta el estilo de la portada. */
+const tokensDelSitio = {
+  '--blanco': '#ffffff', '--fondo-agrupado': '#f2f2f7', '--pizarra': '#111827', '--suave': '#4b5563',
+  '--terciaria': '#646b77', '--gris': '#f3f4f6', '--gris-claro': '#f9fafb', '--relleno': '#e9e9ee',
+  '--separador': '#c6c6c8', '--chevron': '#c4c4c6', '--linea': '#e5e7eb', '--linea-fuerte': '#d1d5db',
+  '--borde-campo': '#6b7280', '--celeste': '#00a6ff', '--celeste-suave': '#e5f6ff', '--ambar': '#ffb800',
+  '--logo': '#f6c81e', '--ambar-hondo': '#f0ab00', '--ambar-suave': '#fff6dc', '--esmeralda': '#10b981',
+  '--esmeralda-texto': '#047857', '--esmeralda-suave': '#e8f8f1', '--malo': '#b42318', '--malo-suave': '#fef3f2',
+}
+// El logo es el unico color que sigue igual en el sitio.
+const logoDelSitio = sinComentarios(readFileSync(resolve(FRONTEND, 'src', 'index.css'), 'utf8'))
+  .match(/--logo:\s*(#[0-9a-f]{6});/i)[1].toLowerCase()
 
 async function paginaHtml() {
   const respuesta = await onRequest({
@@ -49,6 +60,10 @@ function contraste(a, b) {
 }
 
 describe('mantenimiento: la guia v3', () => {
+  it('el amarillo del logo es el mismo que el del sitio', () => {
+    expect(tokensDelSitio['--logo']).toBe(logoDelSitio)
+  })
+
   it('solo usa colores de la guia (sin el rojo de error, que aqui no hay errores)', async () => {
     const html = await paginaHtml()
     const permitidos = new Set(Object.entries(tokensDelSitio)
@@ -70,12 +85,12 @@ describe('mantenimiento: la guia v3', () => {
     expect(css).not.toMatch(/:\s*(orange|red|yellow|gold|crimson|tomato|coral)\b/i)
   })
 
-  it('cada token de la pagina vale lo mismo que en src/index.css, y no usa variables que no define', async () => {
+  it('cada token de la pagina vale lo mismo que en la guia v3, y no usa variables que no define', async () => {
     const html = await paginaHtml()
     const propios = tokensDeLaPagina(html)
     for (const [nombre, valor] of Object.entries(propios)) {
       if (!nombre.startsWith('--')) continue
-      expect(valor, `${nombre} no coincide con index.css`).toBe(tokensDelSitio[nombre])
+      expect(valor, `${nombre} no coincide con la guia v3`).toBe(tokensDelSitio[nombre])
     }
     const usadas = new Set([...estilo(html).matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))
     expect([...usadas].filter((v) => !(v in propios))).toEqual([])
