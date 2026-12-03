@@ -1,27 +1,16 @@
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Marco } from './marco/Marco'
+import { PaginaCargando } from './marco/PaginaCargando'
 import { Comunas } from './paginas/Comunas'
 import { CrearCuenta } from './paginas/CrearCuenta'
 import { DejarResena } from './paginas/DejarResena'
 import { Entrar } from './paginas/Entrar'
 import { Ficha } from './paginas/Ficha'
-import { MiAgenda } from './paginas/MiAgenda'
-import { MiCuenta } from './paginas/MiCuenta'
-import { MiFicha } from './paginas/MiFicha'
 import { MisCitas } from './paginas/MisCitas'
 import { MisGuardados } from './paginas/MisGuardados'
 import { Avisos } from './paginas/Avisos'
-import { MisResenas } from './paginas/MisResenas'
-import { MisTarjetas } from './paginas/MisTarjetas'
-import { MiActividad } from './paginas/MiActividad'
-import { MesaDeVerificacion } from './paginas/MesaDeVerificacion'
-import { IndiceInterno, PuertaInterna, SoloSeccion } from './paginas/PanelInterno'
-import { ReportesDeResenas } from './paginas/ReportesDeResenas'
-import { Indicadores } from './paginas/Indicadores'
-import { EmitirTarjetas } from './paginas/EmitirTarjetas'
-import { Auditoria } from './paginas/Auditoria'
 import { NoEncontrada } from './paginas/NoEncontrada'
-import { OfrecerServicios } from './paginas/OfrecerServicios'
 import { Oficios } from './paginas/Oficios'
 import { PaginaBuscar } from './paginas/PaginaBuscar'
 import { Portada } from './paginas/Portada'
@@ -32,11 +21,44 @@ import { Planes, PlanesListo } from './paginas/Planes'
 import { ResenasDelPrestador } from './paginas/ResenasDelPrestador'
 import { Terminos } from './paginas/Terminos'
 import { RecuperarContrasena, RestablecerContrasena, VerificarCorreo } from './paginas/Recuperacion'
-import { NoFuiYo } from './paginas/NoFuiYo'
-import { QuitarVerificacion } from './paginas/QuitarVerificacion'
 import { AvisoDeTarjeta, TarjetaEnMayusculas } from './paginas/AvisoDeTarjeta'
-import { ActivarTarjeta } from './paginas/ActivarTarjeta'
-import { MiSeguridad } from './paginas/MiSeguridad'
+
+/*
+ * JQ-25. Lo que no necesita quien entra por primera vez se baja recién cuando se abre: el panel
+ * interno, la cuenta y la verificación en dos pasos, las tarjetas y el panel del prestador. Cada `lazy` es un archivo
+ * aparte en el build (`npm run build` lo lista), y el bundle principal deja de cargar con ellos.
+ *
+ * Las páginas exportan con nombre, no `default`: el `.then` lo adapta a lo que pide `lazy`.
+ */
+const PuertaInterna = lazy(() => import('./paginas/PanelInterno').then((m) => ({ default: m.PuertaInterna })))
+const IndiceInterno = lazy(() => import('./paginas/PanelInterno').then((m) => ({ default: m.IndiceInterno })))
+const SoloSeccion = lazy(() => import('./paginas/PanelInterno').then((m) => ({ default: m.SoloSeccion })))
+const MesaDeVerificacion = lazy(() => import('./paginas/MesaDeVerificacion').then((m) => ({ default: m.MesaDeVerificacion })))
+const ReportesDeResenas = lazy(() => import('./paginas/ReportesDeResenas').then((m) => ({ default: m.ReportesDeResenas })))
+const Indicadores = lazy(() => import('./paginas/Indicadores').then((m) => ({ default: m.Indicadores })))
+const EmitirTarjetas = lazy(() => import('./paginas/EmitirTarjetas').then((m) => ({ default: m.EmitirTarjetas })))
+const Auditoria = lazy(() => import('./paginas/Auditoria').then((m) => ({ default: m.Auditoria })))
+const QuitarVerificacion = lazy(() => import('./paginas/QuitarVerificacion').then((m) => ({ default: m.QuitarVerificacion })))
+const MiCuenta = lazy(() => import('./paginas/MiCuenta').then((m) => ({ default: m.MiCuenta })))
+const MiSeguridad = lazy(() => import('./paginas/MiSeguridad').then((m) => ({ default: m.MiSeguridad })))
+const NoFuiYo = lazy(() => import('./paginas/NoFuiYo').then((m) => ({ default: m.NoFuiYo })))
+const MisTarjetas = lazy(() => import('./paginas/MisTarjetas').then((m) => ({ default: m.MisTarjetas })))
+const ActivarTarjeta = lazy(() => import('./paginas/ActivarTarjeta').then((m) => ({ default: m.ActivarTarjeta })))
+const MiFicha = lazy(() => import('./paginas/MiFicha').then((m) => ({ default: m.MiFicha })))
+const MiAgenda = lazy(() => import('./paginas/MiAgenda').then((m) => ({ default: m.MiAgenda })))
+const MiActividad = lazy(() => import('./paginas/MiActividad').then((m) => ({ default: m.MiActividad })))
+const MisResenas = lazy(() => import('./paginas/MisResenas').then((m) => ({ default: m.MisResenas })))
+const OfrecerServicios = lazy(() => import('./paginas/OfrecerServicios').then((m) => ({ default: m.OfrecerServicios })))
+
+/*
+ * Mientras baja el archivo de la página, el mismo «Cargando…» con esqueleto de cualquier
+ * pantalla (cuando exista JQ-24, su esqueleto). El título es genérico a propósito: es el mismo que
+ * usa PuertaInterna, que no puede nombrar al panel antes de saber quién eres. Va POR RUTA, no
+ * alrededor de <Routes>, para que la cabecera del Marco no desaparezca mientras tanto.
+ */
+function Perezosa({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<PaginaCargando titulo="Cargando…" />}>{children}</Suspense>
+}
 
 /**
  * Un sitio de varias paginas, no una pagina larga: cada seccion vive en su propia ruta y se
@@ -64,42 +86,42 @@ export function App() {
         <Route path="privacidad" element={<Privacidad />} />
         <Route path="entrar" element={<Entrar />} />
         <Route path="crear-cuenta" element={<CrearCuenta />} />
-        <Route path="mi-ficha" element={<MiFicha />} />
-        <Route path="mi-agenda" element={<MiAgenda />} />
+        <Route path="mi-ficha" element={<Perezosa><MiFicha /></Perezosa>} />
+        <Route path="mi-agenda" element={<Perezosa><MiAgenda /></Perezosa>} />
         <Route path="mis-citas" element={<MisCitas />} />
         {/* CS-16: sin esta ruta, la ventana de 72 h para editar una reseña no se puede alcanzar. */}
-        <Route path="mis-resenas" element={<MisResenas />} />
-        <Route path="mis-tarjetas" element={<MisTarjetas />} />
-        <Route path="mi-actividad" element={<MiActividad />} />
+        <Route path="mis-resenas" element={<Perezosa><MisResenas /></Perezosa>} />
+        <Route path="mis-tarjetas" element={<Perezosa><MisTarjetas /></Perezosa>} />
+        <Route path="mi-actividad" element={<Perezosa><MiActividad /></Perezosa>} />
         {/* CS-04: eliminar la cuenta. La API existia; la pantalla no (Ley 21.719, derecho de supresion). */}
-        <Route path="mi-cuenta" element={<MiCuenta />} />
+        <Route path="mi-cuenta" element={<Perezosa><MiCuenta /></Perezosa>} />
         {/* CS-08 y CU-04: la gente guardada y lo que la persona suele buscar. */}
         <Route path="mis-guardados" element={<MisGuardados />} />
         {/* ES-3: activar los avisos push en este navegador. En ES-4 pasa a «Mi cuenta». */}
         <Route path="avisos" element={<Avisos />} />
-        <Route path="mi-cuenta/seguridad" element={<MiSeguridad />} />
-        <Route path="ofrecer-servicios" element={<OfrecerServicios />} />
+        <Route path="mi-cuenta/seguridad" element={<Perezosa><MiSeguridad /></Perezosa>} />
+        <Route path="ofrecer-servicios" element={<Perezosa><OfrecerServicios /></Perezosa>} />
         <Route path="verificar-correo" element={<VerificarCorreo />} />
         <Route path="recuperar-contrasena" element={<RecuperarContrasena />} />
         <Route path="restablecer-contrasena" element={<RestablecerContrasena />} />
         {/* API-85 (25-nov-2026): el enlace «No fui yo» del correo de activación de la verificación. */}
-        <Route path="no-fui-yo" element={<NoFuiYo />} />
+        <Route path="no-fui-yo" element={<Perezosa><NoFuiYo /></Perezosa>} />
         <Route path="tarjeta/no-valida" element={<AvisoDeTarjeta aviso="no-valida" />} />
         <Route path="tarjeta/no-disponible" element={<AvisoDeTarjeta aviso="no-disponible" />} />
         <Route path="tarjeta/sin-activar" element={<AvisoDeTarjeta aviso="sin-activar" />} />
         {/* CU-19: API-54 trae aqui una tarjeta emitida, con su segmento, para activarla. */}
-        <Route path="tarjeta/sin-activar/:segmento" element={<ActivarTarjeta />} />
+        <Route path="tarjeta/sin-activar/:segmento" element={<Perezosa><ActivarTarjeta /></Perezosa>} />
         <Route path="t/:segmento" element={<TarjetaEnMayusculas />} />
         {/* JQ-11/12: sin un rol interno, todo /interno responde como una página que no existe; y cada
             sección, sin el rol que pide su API. */}
-        <Route path="interno" element={<PuertaInterna />}>
-          <Route index element={<IndiceInterno />} />
-          <Route path="verificacion" element={<SoloSeccion seccion="verificacion"><MesaDeVerificacion /></SoloSeccion>} />
-          <Route path="reportes" element={<SoloSeccion seccion="moderacion"><ReportesDeResenas /></SoloSeccion>} />
-          <Route path="indicadores" element={<SoloSeccion seccion="administracion"><Indicadores /></SoloSeccion>} />
-          <Route path="tarjetas" element={<SoloSeccion seccion="administracion"><EmitirTarjetas /></SoloSeccion>} />
-          <Route path="auditoria" element={<SoloSeccion seccion="administracion"><Auditoria /></SoloSeccion>} />
-          <Route path="quitar-verificacion" element={<SoloSeccion seccion="administracion"><QuitarVerificacion /></SoloSeccion>} />
+        <Route path="interno" element={<Perezosa><PuertaInterna /></Perezosa>}>
+          <Route index element={<Perezosa><IndiceInterno /></Perezosa>} />
+          <Route path="verificacion" element={<Perezosa><SoloSeccion seccion="verificacion"><MesaDeVerificacion /></SoloSeccion></Perezosa>} />
+          <Route path="reportes" element={<Perezosa><SoloSeccion seccion="moderacion"><ReportesDeResenas /></SoloSeccion></Perezosa>} />
+          <Route path="indicadores" element={<Perezosa><SoloSeccion seccion="administracion"><Indicadores /></SoloSeccion></Perezosa>} />
+          <Route path="tarjetas" element={<Perezosa><SoloSeccion seccion="administracion"><EmitirTarjetas /></SoloSeccion></Perezosa>} />
+          <Route path="auditoria" element={<Perezosa><SoloSeccion seccion="administracion"><Auditoria /></SoloSeccion></Perezosa>} />
+          <Route path="quitar-verificacion" element={<Perezosa><SoloSeccion seccion="administracion"><QuitarVerificacion /></SoloSeccion></Perezosa>} />
           <Route path="*" element={<NoEncontrada />} />
         </Route>
         <Route path="*" element={<NoEncontrada />} />
