@@ -20,6 +20,7 @@ import { useSesion } from '../sesion/contexto'
 import { EditorDeZonas } from './EditorDeZonas'
 import { TarjetaDelFundador, debePedirTarjeta, estaEnGracia } from './TarjetaDelFundador'
 import { FotoDePerfil } from './FotoDePerfil'
+import { FotosDeTrabajo } from './FotosDeTrabajo'
 import { MisCredenciales } from './MisCredenciales'
 import { useMeta } from '../marco/useMeta'
 import { PaginaCargando } from '../marco/PaginaCargando'
@@ -294,6 +295,8 @@ export function MiFicha() {
           <Invitacion texto="Agrega al menos un servicio para poder publicar." accion="Agregar servicios" alPulsar={() => setEditando('servicios')} />
         )}
       </section>
+
+      <FotosDeTrabajo />
 
       <section className="bloque">
         <div className="bloque-cabeza">

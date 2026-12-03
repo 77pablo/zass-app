@@ -221,6 +221,45 @@ export async function quitarFoto(): Promise<void> {
   await enviar('/api/mi/foto', undefined, 'DELETE')
 }
 
+/** API-77-listar. Una foto de trabajos propia: el `id` sirve para ordenarla y quitarla. */
+export interface FotoDeTrabajo {
+  id: string
+  url: string
+  orden: number
+}
+
+/**
+ * API-77-listar. TODAS las fotos propias (aunque pasen del tope tras bajar de plan, para poder
+ * quitarlas) y `maximo`, cuantas permite el plan vigente. La ficha publica muestra solo hasta ahi.
+ */
+export interface MisFotosDeTrabajo {
+  maximo: number
+  fotos: FotoDeTrabajo[]
+}
+
+/** JQ-18 (API-77-listar). */
+export function misFotosDeTrabajo(): Promise<MisFotosDeTrabajo> {
+  return obtener<MisFotosDeTrabajo>('/api/mi/fotos-trabajo')
+}
+
+/**
+ * JQ-18 (API-77). Sube UNA foto. El tope del plan lo hace cumplir el servidor: si ya se llego, la
+ * API responde con su mensaje y la pantalla lo muestra tal cual.
+ */
+export function subirFotoDeTrabajo(archivo: File): Promise<FotoDeTrabajo> {
+  return subirArchivo<FotoDeTrabajo>('/api/mi/fotos-trabajo', archivo)
+}
+
+/** JQ-18 (API-77-ordenar). Lleva TODAS las propias, una vez cada una, en el orden nuevo. */
+export async function ordenarFotosDeTrabajo(ids: string[]): Promise<void> {
+  await enviar('/api/mi/fotos-trabajo/orden', { ids }, 'PUT')
+}
+
+/** JQ-18 (API-77-quitar). Una ajena responde 404, igual que una que no existe. */
+export async function quitarFotoDeTrabajo(id: string): Promise<void> {
+  await enviar(`/api/mi/fotos-trabajo/${encodeURIComponent(id)}`, undefined, 'DELETE')
+}
+
 /** JQ-9 (API-26). Adjunta un documento de respaldo a una credencial propia. */
 export function subirDocumento(credencialId: string, archivo: File): Promise<MiDocumento> {
   return subirArchivo<MiDocumento>(

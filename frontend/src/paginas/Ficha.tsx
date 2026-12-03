@@ -14,6 +14,7 @@ import { useMeta } from '../marco/useMeta'
 import { useTitulo } from '../marco/useTitulo'
 import { useSesion } from '../sesion/contexto'
 import { AgendarHora } from './AgendarHora'
+import { GaleriaDeTrabajos } from './GaleriaDeTrabajos'
 import { NoEncontrada } from './NoEncontrada'
 import { SinContactoPorAhora, SinHorasPorAhora } from './SinSuscripcion'
 
@@ -304,6 +305,12 @@ export function Ficha() {
               <p className="bloque-texto bloque-vacio">Todavía no publicó sus servicios.</p>
             )}
           </section>
+
+          {/* JQ-18: sin fotos (o con el Esencial, que no las incluye) la seccion no aparece. */}
+          <GaleriaDeTrabajos
+            nombre={ficha.nombrePublico} oficio={ficha.rubro?.nombre ? capitalizar(ficha.rubro.nombre) : null}
+            fotos={ficha.fotosTrabajo ?? []}
+          />
 
           {/*
             Las credenciales van ANTES de agendar, no despues: son la prueba de confianza, y se

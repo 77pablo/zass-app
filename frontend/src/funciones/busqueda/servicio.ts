@@ -117,6 +117,11 @@ export interface FichaPublica {
    * para poder DECIRLO, en vez de mostrar una ficha muda sin explicacion.
    */
   suscripcionVigente: boolean
+  /**
+   * API-77 / JQ-18. Las fotos de trabajos, ya ordenadas y cortadas en el tope del plan vigente por
+   * el servidor (con el Esencial viene vacia). Sin texto: el servidor no guarda uno por foto.
+   */
+  fotosTrabajo?: { url: string; orden: number }[]
   /** Verdadero si no hay sesion: buscar es publico, pero el contacto se ve solo con cuenta. */
   contactoRequiereCuenta?: boolean
   /** Hay sesion, pero la cuenta no ha verificado su correo: tampoco viaja el contacto. */

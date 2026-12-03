@@ -1454,3 +1454,30 @@ dl.cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px
   .plan-columna--mensual, .plan-columna--profesional, .plan-columna--equipo { order: 0; }
   .plan-columna--destacada { margin-block: -12px; padding-block: 32px; }
 }
+
+/* =============================================================== JQ-18: fotos de trabajos
+   En «Mi ficha», una rejilla con las acciones debajo de cada foto (antes, despues, quitar). En la
+   ficha publica, miniaturas cuadradas que abren la foto en grande en un <dialog>. */
+.fotos-trabajo { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+.foto-trabajo { display: grid; gap: 6px; align-content: start; }
+.foto-trabajo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radio-celda); background: var(--relleno); }
+.foto-trabajo--oculta img { opacity: 0.45; }
+.foto-trabajo-nota { font-size: 0.8125rem; color: var(--suave); }
+.foto-trabajo-acciones { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.foto-trabajo-acciones .editar { min-height: 44px; min-width: 44px; justify-content: center; }
+.fotos-trabajo-subir { margin-top: 12px; }
+.fotos-trabajo-subir .letra-chica { margin-top: 2px; }
+/* El enlace va dentro de una frase: con el alto de 44 px de .enlace, esa linea quedaba mas alta que
+   las demas. Un enlace dentro del texto puede tener el alto de la linea (WCAG 2.5.8, excepcion «en linea»). */
+.fotos-trabajo-tope .enlace { display: inline; min-height: 0; }
+.galeria-trabajos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.galeria-miniatura { display: block; width: 100%; padding: 0; border: 0; background: var(--relleno); border-radius: var(--radio-celda); overflow: hidden; cursor: zoom-in; }
+.galeria-miniatura img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.galeria-miniatura:focus-visible { outline: 3px solid var(--pizarra); outline-offset: 3px; }
+.galeria-visor {
+  width: min(100vw - 24px, 1000px); max-height: calc(100dvh - 24px); padding: 12px; border: 0;
+  border-radius: 20px; background: var(--blanco);
+}
+.galeria-visor::backdrop { background: rgba(17, 24, 39, 0.72); }
+.galeria-visor img { display: block; width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; border-radius: var(--radio-celda); }
+.galeria-visor-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 10px; }
