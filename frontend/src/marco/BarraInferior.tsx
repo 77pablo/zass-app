@@ -10,11 +10,15 @@ import { useMenuMovil } from './menuMovil'
  * (CSS, 19-nov-2026). Por eso no hay un ancho con dos barras ni sin ninguna.
  *
  *   fuera de la sesion:  Inicio · Buscar · Entrar    · Mas
- *   dentro:              Inicio · Buscar · Mis citas · Mas
+ *   dentro:              Inicio · Buscar · Mis citas · Guardados · Mas   (en escritorio, sin «Guardados»)
  *
  * «Mas» abre la hoja del menu (Cabecera.tsx, estado en menuMovil.ts): ahi esta todo
- * lo demas (comunas, oficios, la ficha del prestador, salir). Cuatro pestañas y no cinco: con
- * cinco, a 360 px las etiquetas se cortan.
+ * lo demas (comunas, oficios, la ficha del prestador, salir).
+ * JQ-22 (2-dic-2026): con sesion, «Guardados» es la quinta pestaña SOLO en el telefono. Medido
+ * en Chromium: a 360 px las cinco etiquetas caben en una linea («Guardados», 55 px en una pestaña
+ * de 63); en la capsula de escritorio (472 px) no: «Guardados» se metia en la pestaña vecina
+ * (con icono y texto en fila necesita unos 132 px, y cada una tendria 91). Ahi la capsula sigue
+ * con cuatro y «Mis guardados» esta en la hoja «Mas».
  */
 export function BarraInferior() {
   const { estado } = useSesion()
@@ -48,11 +52,12 @@ export function BarraInferior() {
     : { a: '/entrar', texto: 'Entrar', icono: 'usuario' }
 
   return (
-    <nav className="barra-inferior" aria-label="Accesos rápidos">
+    <nav className={estado === 'dentro' ? 'barra-inferior barra-inferior--cinco' : 'barra-inferior'} aria-label="Accesos rápidos">
       <Pestana a="/" texto="Inicio" icono="casa" />
       <Pestana a="/buscar" texto="Buscar" icono="lupa" />
       {/* Mientras la sesion se carga no se sabe cual va: se guarda el lugar para que nada salte. */}
       {estado === 'cargando' ? <span className="pestana pestana--hueco" aria-hidden="true" /> : <Pestana {...tercera} />}
+      {estado === 'dentro' && <Pestana a="/mis-guardados" texto="Guardados" icono="corazon" soloMovil />}
       <button
         ref={boton} type="button" className="pestana" aria-expanded={abierto} aria-controls="menu-movil"
         onClick={alternar}
@@ -65,9 +70,15 @@ export function BarraInferior() {
 }
 
 /** React Router no marca «/» como activa en otras rutas: «Inicio» solo se enciende en la portada. */
-function Pestana({ a, texto, icono }: { a: string; texto: string; icono: NombreDeIcono }) {
+function Pestana({ a, texto, icono, soloMovil = false }: {
+  a: string
+  texto: string
+  icono: NombreDeIcono
+  /** La esconde el estilo en la capsula de escritorio (ver arriba). */
+  soloMovil?: boolean
+}) {
   return (
-    <NavLink to={a} className="pestana">
+    <NavLink to={a} className={soloMovil ? 'pestana pestana--solo-movil' : 'pestana'}>
       <span className="pestana-icono"><Icono nombre={icono} /></span>
       <span className="pestana-texto">{texto}</span>
     </NavLink>

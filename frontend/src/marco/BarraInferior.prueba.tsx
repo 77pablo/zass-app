@@ -42,6 +42,23 @@ describe('la barra inferior del telefono', () => {
     expect(barra.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
   })
 
+  it('dentro: «Guardados» como quinta pestaña, solo del telefono (JQ-22)', () => {
+    const barra = pintar('/', 'dentro')
+
+    const guardados = barra.getByRole('link', { name: 'Guardados' })
+    expect(guardados).toHaveAttribute('href', '/mis-guardados')
+    // La capsula de escritorio la esconde por esta clase (ver BarraInferior.estilos.prueba.js).
+    expect(guardados).toHaveClass('pestana--solo-movil')
+    expect(screen.getByRole('navigation', { name: 'Accesos rápidos' })).toHaveClass('barra-inferior--cinco')
+  })
+
+  it('fuera de la sesion no hay «Guardados» y la barra sigue con cuatro', () => {
+    const barra = pintar()
+
+    expect(barra.queryByRole('link', { name: 'Guardados' })).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Accesos rápidos' })).not.toHaveClass('barra-inferior--cinco')
+  })
+
   it('mientras la sesion carga no muestra ni Entrar ni Mis citas: no salta al llegar', () => {
     const barra = pintar('/', 'cargando')
 
