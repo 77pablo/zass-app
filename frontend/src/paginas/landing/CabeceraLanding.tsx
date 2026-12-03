@@ -40,7 +40,7 @@ function useSeccionActiva(): string | null {
 export function Logotipo({ className }: { className: string }) {
   return (
     <span className={`landing-logo ${className}`}>
-      <img src={logotipo} alt="ZASS!" draggable={false} width={1200} height={430} />
+      <img src={logotipo} alt="ZASS!" draggable={false} width={640} height={229} />
     </span>
   )
 }

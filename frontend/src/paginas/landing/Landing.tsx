@@ -17,15 +17,14 @@ import { useProgresoScroll } from './useProgresoScroll'
 import './landing.css'
 
 /**
- * La portada nueva, para trabajadores independientes (fase 1). Vive en /nueva-portada, fuera de
- * Marco: trae su propia cabecera y su propio pie. No reemplaza a / todavia; por eso va con noindex,
- * para que los buscadores no vean dos portadas.
+ * La portada del sitio (/), para trabajadores independientes (fase 1). Va fuera de Marco: trae su
+ * propia cabecera y su propio pie. /nueva-portada, donde vivio mientras se revisaba, redirige aqui.
+ * Sin noindex: ahora es la pagina principal y los buscadores tienen que verla.
  */
 export function Landing() {
   useTitulo('Tu perfil profesional para ofrecer servicios')
   useMeta({
     descripcion: 'Crea tu perfil profesional en ZASS! y prepárate para conectar con clientes de tu ciudad. Plan Fundador para trabajadores independientes de La Araucanía.',
-    noindex: true,
   })
   useFuentesLanding()
   const raiz = useRef<HTMLDivElement>(null)

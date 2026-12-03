@@ -72,9 +72,9 @@ describe('Landing (portada nueva, fase 1)', () => {
     expect(within(pie).queryByText(/\bpendiente\b/i)).not.toBeInTheDocument()
   })
 
-  it('pide noindex mientras no reemplace a la portada', () => {
+  it('ya es la portada principal: no pide noindex, para que los buscadores la indexen', () => {
     montar()
-    expect(document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')?.content).toBe('noindex, nofollow')
+    expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
   })
 
   it('carga Montserrat e Inter solo mientras esta montada', () => {
