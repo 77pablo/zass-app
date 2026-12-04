@@ -1,16 +1,17 @@
 import { useEffect } from 'react'
 
-const HOJA = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;800;900&display=swap'
+const HOJA = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap'
 const ORIGENES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']
 
 /**
- * Montserrat (titulos) e Inter (texto), solo mientras se ve la portada nueva.
+ * Montserrat (titulos) e Inter (texto), las de la portada, para todo el sitio (estilo, parte 1).
  *
- * No va en index.html a proposito: el resto del sitio usa la letra del sistema y no descarga
- * ninguna fuente (ver el comentario de index.html). Asi, quien no abre /nueva-portada no paga
- * la descarga. La CSP de public/_headers ya permite fonts.googleapis.com y fonts.gstatic.com.
+ * Antes solo las cargaba la portada y el resto usaba la letra del sistema. Ahora las pide la app al
+ * montar (App.tsx): no van en index.html para no frenar el primer pintado; mientras llegan se ve
+ * la letra del sistema (`display=swap`). La CSP de public/_headers ya permite fonts.googleapis.com
+ * y fonts.gstatic.com.
  */
-export function useFuentesLanding(): void {
+export function useFuentes(): void {
   useEffect(() => {
     const puestos: HTMLLinkElement[] = []
     const poner = (atributos: Record<string, string>) => {

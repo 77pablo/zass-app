@@ -4,32 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0C1A22">
 <!-- Textos aprobados por Pablo el 18-nov-2026 (CONTRIBUIR.md, regla 12). -->
 <title>Sin conexión · ZASS!</title>
 <!-- Sin JavaScript a proposito: la CSP del sitio no permite scripts en linea. «Reintentar» es un
-     enlace vacio, que vuelve a pedir la MISMA direccion en la que estabas. Estilos de la guia v3. -->
+     enlace vacio, que vuelve a pedir la MISMA direccion en la que estabas. Colores del estilo de la
+     portada (src/index.css), en hex: sin conexion no hay Google Fonts, asi que va la letra del sistema. -->
 <style>
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
     padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
-    background: #ffffff; color: #111827; line-height: 1.6;
+    background: #0c1a22; color: #eef3f2; line-height: 1.6;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   main { width: 100%; max-width: 26rem; text-align: center; }
   /* El logo de ZASS! (Pablo, 26-nov-2026), en linea: sin conexion no se puede pedir ningun archivo. */
   .logo { display: block; height: 44px; width: auto; margin: 0 auto 28px; }
-  .senal { display: grid; place-items: center; width: 88px; height: 88px; margin: 0 auto 24px; border-radius: 50%; background: #e5f6ff; }
-  .senal svg { width: 44px; height: 44px; stroke: #111827; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .senal { display: grid; place-items: center; width: 88px; height: 88px; margin: 0 auto 24px; border-radius: 50%; background: #1b343d; }
+  .senal svg { width: 44px; height: 44px; stroke: #eef3f2; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   h1 { margin: 0 0 10px; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
-  p { margin: 0 0 28px; color: #4b5563; font-weight: 500; }
+  p { margin: 0 0 28px; color: #b0c2c5; font-weight: 500; }
   a {
     display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 32px;
-    border-radius: 999px; background: #ffb800; color: #111827; font-weight: 800; text-decoration: none;
+    border-radius: 12px; background: #fdb500; color: #091319; font-weight: 800; text-decoration: none;
   }
-  a:focus-visible { outline: 3px solid #111827; outline-offset: 3px; }
+  a:focus-visible { outline: 3px solid #fdb500; outline-offset: 3px; }
   a:active { transform: scale(0.97); }
 </style>
 </head>

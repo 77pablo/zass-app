@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Marco } from './marco/Marco'
 import { PaginaCargando } from './marco/PaginaCargando'
+import { useFuentes } from './marco/useFuentes'
 import { Comunas } from './paginas/Comunas'
 import { CrearCuenta } from './paginas/CrearCuenta'
 import { DejarResena } from './paginas/DejarResena'
@@ -70,6 +71,8 @@ function CargandoLanding() {
  * abre desde las demas. Las rutas son las direcciones que alguien puede compartir.
  */
 export function App() {
+  // Montserrat e Inter, las de la portada, en todo el sitio.
+  useFuentes()
   return (
     <Routes>
       <Route index element={<Suspense fallback={<CargandoLanding />}><Landing /></Suspense>} />

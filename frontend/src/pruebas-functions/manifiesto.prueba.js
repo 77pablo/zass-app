@@ -20,8 +20,11 @@ const texto = (ruta) => readFileSync(ruta, 'utf8')
 const LOGO = '#F6C81E'
 /** Lo que no puede quedar en ningun icono: la tinta de la marca de antes y la Z celeste de la v3. */
 const VIEJOS = ['#1A1A1A', '#00A6FF', '#FFB800']
-/** El fondo del sitio con la guia v3: la pantalla de arranque tiene que coincidir. */
+/** El fondo de los iconos: el logo amarillo sobre blanco. */
 const BLANCO = '#FFFFFF'
+/** El fondo del sitio desde el estilo de la portada (dic-2026), --paleta-fondo en hex: la pantalla
+ *  de arranque tiene que coincidir. */
+const FONDO = '#0C1A22'
 
 const RUTA_MANIFIESTO = '/manifest.webmanifest'
 const manifiesto = JSON.parse(texto(publico('manifest.webmanifest')))
@@ -53,12 +56,21 @@ describe('manifiesto web (PWA instalable)', () => {
     expect(manifiesto.lang).toBe('es-CL')
   })
 
-  // Desde la guia v3 (17-nov-2026) el sitio es claro: fondo blanco. La pantalla de arranque va del
-  // MISMO color que el sitio, para que al abrir desde el icono no haya un fogonazo de otro color
-  // antes de la aplicacion. (Antes el sitio era oscuro y las dos iban en tinta, por la misma razon.)
+  // Desde el estilo de la portada (dic-2026) el sitio vuelve a ser oscuro (la guia v3 del 17-nov lo
+  // habia hecho blanco). La pantalla de arranque va del MISMO color que el sitio, para que al abrir
+  // desde el icono no haya un fogonazo de otro color antes de la aplicacion.
   it('arranca del mismo color que el sitio, sin fogonazo', () => {
-    expect(manifiesto.theme_color.toUpperCase()).toBe(BLANCO)
-    expect(manifiesto.background_color.toUpperCase()).toBe(BLANCO)
+    expect(manifiesto.theme_color.toUpperCase()).toBe(FONDO)
+    expect(manifiesto.background_color.toUpperCase()).toBe(FONDO)
+  })
+
+  // Lo mismo para la pagina sin conexion: es la que se ve justo cuando la app no carga.
+  it('la pagina sin conexion arranca del mismo color', () => {
+    const pagina = texto(publico('sin-conexion.html'))
+    expect(pagina.toUpperCase()).toContain(`<META NAME="THEME-COLOR" CONTENT="${FONDO}">`)
+    const body = pagina.match(/\bbody\s*\{([^}]*)\}/)
+    expect(body, 'sin-conexion.html sin regla body').not.toBeNull()
+    expect(body[1].toUpperCase()).toContain(`BACKGROUND: ${FONDO}`)
   })
 
   it('declara 192, 512 y el maskable, y los archivos miden lo que dicen', () => {
