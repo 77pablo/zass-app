@@ -12,7 +12,10 @@
  * Necesita Vite arriba (sin la API):   npx vite --port 5195 --strictPort
  *   node pruebas-navegador/revision-estilo.mjs <carpeta-de-capturas> [filtro]     (desde frontend/)
  *
- * El filtro (opcional) es un texto: solo se revisan las rutas cuyo nombre lo contiene.
+ * Además de las rutas tal como abren, revisa ESTADOS (parte 2): errores de formulario, el segundo
+ * paso al entrar, Completar datos, los pasos de la verificación en dos pasos, etc.
+ *
+ * El filtro (opcional) es un texto: solo se revisan las rutas y estados cuyo nombre lo contiene.
  * Además de una captura por ruta y ancho, deja en <carpeta>/marco/ la cabecera, la hoja «Más» y el
  * pie, que son las que van en el PR.
  */
@@ -154,10 +157,13 @@ const TARJETAS = [
 const conteo = (n) => ({ nfc: n, qr: n * 2, total: n * 3 })
 const METRICAS = { contactos: { ultimos7Dias: 4, ultimos30Dias: 19, total: 211 }, contactosPorCanal30Dias: { whatsapp: 11, telefono: 5, correo: 2, formulario: 1 }, escaneos: { ultimos7Dias: 3, ultimos30Dias: 12, total: 98 }, calculadoEn: hace(2) }
 const PREFERENCIAS = { preferencias: [
-  { tipo: 'cita.solicitada', grupo: 'citas', correo: true, push: true, correoFijo: true },
-  { tipo: 'cita.recordatorio', grupo: 'citas', correo: true, push: false, correoFijo: false },
-  { tipo: 'resena.nueva', grupo: 'resenas', correo: false, push: true, correoFijo: false },
-  { tipo: 'cuenta.seguridad', grupo: 'seguridad', correo: true, push: false, correoFijo: true },
+  // Los grupos de verdad (backend: PreferenciasAviso.Grupos). Antes habia un grupo «seguridad»
+  // inventado aqui, que la API no manda: salia en pantalla con su clave en minuscula.
+  { tipo: 'CitaSolicitada', grupo: 'citas', correo: true, push: true, correoFijo: true },
+  { tipo: 'Recordatorio24h', grupo: 'recordatorios', correo: true, push: false, correoFijo: false },
+  { tipo: 'ResenaNueva', grupo: 'resenas', correo: false, push: true, correoFijo: false },
+  { tipo: 'CredencialResuelta', grupo: 'perfil', correo: true, push: false, correoFijo: false },
+  { tipo: 'CobroRechazado', grupo: 'cobros', correo: true, push: true, correoFijo: true },
 ] }
 const COLA = [
   { id: 'q-1', prestador: 'Camila Painemal', prestadorSlug: 'camila-painemal', tipo: 'Titulo', nombre: 'Técnico de Nivel Superior en Electricidad Industrial', entidad: 'Instituto Profesional INACAP', entidadReconocida: true, obtenidaEn: '2019-12-01', venceEn: null, vencimientoPasado: false, documentos: 2, sinDocumentos: false, enColaDesde: hace(60 * 50), reservadaPorMi: false, reservadaHasta: null },
@@ -208,7 +214,11 @@ function respuestaGet(p, u, roles) {
   return undefined
 }
 
-async function simular(contexto, perfil) {
+/**
+ * `extra` (de un estado): `cuenta` se mezcla con la cuenta de /api/mi/cuenta, y `api` responde
+ * peticiones puntuales: { 'POST /api/auth/sesion': [status, cuerpo] } (cuerpo null = sin cuerpo).
+ */
+async function simular(contexto, perfil, extra = {}) {
   const roles = perfil === 'anonimo' ? null : PERFILES[perfil]
   if (roles) await contexto.addInitScript(() => localStorage.setItem('zass-sesion', '1'))
   await contexto.route((url) => url.pathname.startsWith('/api/'), async (ruta) => {
@@ -217,6 +227,12 @@ async function simular(contexto, perfil) {
     const m = ruta.request().method()
     const json = (cuerpo, status = 200) => ruta.fulfill({ status, contentType: 'application/json', body: JSON.stringify(cuerpo) })
     if (p === '/api/auth/csrf') return json({ token: 'simulado' })
+    const puntual = extra.api?.[`${m} ${p}`]
+    if (puntual) {
+      const [status, cuerpo] = puntual
+      return cuerpo === null ? ruta.fulfill({ status }) : json(cuerpo, status)
+    }
+    if (m === 'GET' && p === '/api/mi/cuenta' && roles && extra.cuenta) return json({ ...usuario(roles), ...extra.cuenta })
     if (m === 'GET') {
       const r = respuestaGet(p, u, roles)
       if (r === null) return json({ title: 'No autorizado' }, 401)
@@ -276,6 +292,64 @@ const RUTAS = [
   ['interno-quitar-verificacion', '/interno/quitar-verificacion', 'interno'],
 ]
 
+// Estados que no se ven al abrir la ruta (estilo, parte 2): un error, un segundo paso, un paso de
+// un flujo. [nombre, ruta, perfil, extra para simular(), pasos para llegar]. Los mensajes de error
+// son los reales de la API (ServicioSesion, ServicioMfa, ServicioCuenta).
+const NO_CORRESPONDEN = 'El correo o la contraseña no corresponden.'
+const CODIGO_MALO = 'El código no es válido o el tiempo para ingresarlo terminó. Vuelve a intentarlo.'
+const SECRETO = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
+const CODIGOS = ['4F7K-9QX2', 'H3M8-PL6W', 'C2V9-RT4N', 'Z8B5-KD3J', 'W6E2-YH9M', 'N4Q7-SA8F', 'T9L3-GU5C', 'B5R8-XE2V', 'J7D4-MP6K', 'Q2H9-FW3T']
+const llenarEntrar = async (p) => {
+  await p.getByLabel('Correo').fill('andrea@ejemplo.cl')
+  await p.getByLabel('Contraseña', { exact: true }).fill('una contraseña larga')
+  await p.getByRole('button', { name: 'Entrar', exact: true }).last().click()
+}
+const ESTADOS = [
+  ['entrar-vacio', '/entrar', 'anonimo', {}, async (p) => { await p.getByRole('button', { name: 'Entrar', exact: true }).last().click() }],
+  ['entrar-error', '/entrar', 'anonimo', { api: { 'POST /api/auth/sesion': [401, { title: NO_CORRESPONDEN, status: 401 }] } }, llenarEntrar],
+  ['entrar-dos-pasos', '/entrar', 'anonimo', { api: { 'POST /api/auth/sesion': [200, { mfaRequerido: true, desafio: 'd-1' }] } }, llenarEntrar],
+  ['entrar-dos-pasos-error', '/entrar', 'anonimo', {
+    api: { 'POST /api/auth/sesion': [200, { mfaRequerido: true, desafio: 'd-1' }], 'POST /api/auth/sesion/mfa': [400, { title: CODIGO_MALO, status: 400 }] },
+  }, async (p) => {
+    await llenarEntrar(p)
+    await p.getByLabel('Código', { exact: true }).fill('123456')
+    await p.getByRole('button', { name: 'Verificar y entrar' }).click()
+  }],
+  ['crear-cuenta-vacio', '/crear-cuenta', 'anonimo', {}, async (p) => { await p.getByRole('button', { name: 'Crear cuenta' }).last().click() }],
+  ['completar-datos', '/mis-citas', 'cliente', { cuenta: { datosPendientes: ['rut', 'telefono', 'mayorDeEdad'] } }, null],
+  ['completar-datos-vacio', '/mis-citas', 'cliente', { cuenta: { datosPendientes: ['rut', 'telefono', 'mayorDeEdad'] } }, async (p) => {
+    await p.locator('main button[type="submit"]').first().click()
+  }],
+  ['verificar-correo-ok', '/verificar-correo?token=abc', 'anonimo', { api: { 'POST /api/auth/correo/verificar': [204, null] } }, null],
+  ['verificar-correo-malo', '/verificar-correo?token=abc', 'anonimo', {
+    api: { 'POST /api/auth/correo/verificar': [400, { title: 'Ese enlace de verificación no sirve. Pide uno nuevo.', status: 400 }] },
+  }, null],
+  ['recuperar-enviado', '/recuperar-contrasena', 'anonimo', { api: { 'POST /api/auth/contrasena/recuperar': [204, null] } }, async (p) => {
+    await p.getByLabel('Correo').fill('andrea@ejemplo.cl')
+    await p.locator('main button[type="submit"]').first().click()
+  }],
+  ['restablecer-con-enlace', '/restablecer-contrasena?token=abc', 'anonimo', {}, null],
+  ['mi-seguridad-alta', '/mi-cuenta/seguridad', 'cliente', {
+    api: { 'POST /api/mi/mfa/alta': [200, { secreto: SECRETO, uriOtpauth: `otpauth://totp/ZASS!:andrea?secret=${SECRETO}&issuer=ZASS!` }] },
+  }, async (p) => { await p.getByRole('button', { name: 'Activar la verificación en dos pasos' }).click() }],
+  ['mi-seguridad-codigos', '/mi-cuenta/seguridad', 'cliente', {
+    api: {
+      'POST /api/mi/mfa/alta': [200, { secreto: SECRETO, uriOtpauth: `otpauth://totp/ZASS!:andrea?secret=${SECRETO}&issuer=ZASS!` }],
+      'POST /api/mi/mfa/confirmar': [200, { codigos: CODIGOS }],
+    },
+  }, async (p) => {
+    await p.getByRole('button', { name: 'Activar la verificación en dos pasos' }).click()
+    await p.getByLabel('Contraseña', { exact: true }).fill('una contraseña larga')
+    await p.getByLabel('Código', { exact: true }).fill('123456')
+    await p.locator('main button[type="submit"]').first().click()
+  }],
+  ['mi-seguridad-activa', '/mi-cuenta/seguridad', 'interno', {}, null],
+  ['mi-seguridad-desactivar', '/mi-cuenta/seguridad', 'interno', {}, async (p) => {
+    await p.locator('main button.boton--tinta').first().click()
+  }],
+  ['mi-cuenta-escrita', '/mi-cuenta', 'cliente', {}, async (p) => { await p.getByLabel('Escribe tu contraseña para confirmar').fill('una contraseña larga') }],
+]
+
 // ------------------------------------------------------------------ comprobaciones
 
 async function axe(pagina, nombre) {
@@ -315,6 +389,13 @@ async function axe(pagina, nombre) {
 /** Recorre con Tab: «Saltar al contenido» primero, el foco avanza en el orden del documento y siempre se ve. */
 async function teclado(pagina, nombre) {
   await pagina.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0) })
+  // Despues de llenar un formulario (los estados), Chrome sigue el Tab desde el ultimo control
+  // tocado aunque se le quite el foco. Darle el foco un instante al body lo devuelve al inicio.
+  await pagina.evaluate(() => {
+    document.body.setAttribute('tabindex', '-1')
+    document.body.focus()
+    document.body.removeAttribute('tabindex')
+  })
   // El anillo puede dibujarlo el propio control o su contenedor (:focus-within, como la barra de
   // busqueda). Se guarda como se ve cada control y sus tres contenedores SIN foco, y en cada parada
   // se compara: si nada cambia, el foco no se ve.
@@ -381,9 +462,9 @@ async function desborde(pagina, nombre) {
 const navegador = await chromium.launch()
 const errores = []
 
-async function abrir(ruta, perfil, ancho) {
+async function abrir(ruta, perfil, ancho, extra) {
   const contexto = await navegador.newContext({ viewport: { width: ancho, height: ancho < 600 ? 844 : 900 }, reducedMotion: 'reduce' })
-  await simular(contexto, perfil)
+  await simular(contexto, perfil, extra)
   const pagina = await contexto.newPage()
   pagina.on('pageerror', (e) => errores.push(`${ruta}: ${e.message}`))
   await pagina.goto(`${BASE}${ruta}`, { waitUntil: 'networkidle' })
@@ -394,10 +475,30 @@ async function abrir(ruta, perfil, ancho) {
 }
 
 try {
-  for (const [nombre, ruta, perfil] of RUTAS.filter(([n]) => n.includes(filtro))) {
+  const todas = [...RUTAS.map(([n, r, p]) => [n, r, p, {}, null]), ...ESTADOS]
+  for (const [nombre, ruta, perfil, extra, pasos] of todas.filter(([n]) => n.includes(filtro))) {
     for (const ancho of ANCHOS) {
       const id = `${nombre}-${ancho}`
-      const pagina = await abrir(ruta, perfil, ancho)
+      let pagina
+      try {
+        pagina = await abrir(ruta, perfil, ancho, extra)
+      } catch (e) {
+        // Que una pagina que no abre cuente como falla y no corte el resto (antes, el error cortaba
+        // la corrida y el resumen salia como si hubiera terminado).
+        comprobar(`se abre ${id}: ${e.message.split('\n')[0]}`, false)
+        continue
+      }
+      if (pasos) {
+        try {
+          await pasos(pagina)
+          await pagina.waitForLoadState('networkidle')
+          await pagina.waitForTimeout(500)
+        } catch (e) {
+          comprobar(`se llega al estado ${id}: ${e.message.split('\n')[0]}`, false)
+          await pagina.context().close()
+          continue
+        }
+      }
       await pagina.screenshot({ path: resolve(carpeta, `${id}.png`), fullPage: true })
       await desborde(pagina, id)
       await axe(pagina, id)
