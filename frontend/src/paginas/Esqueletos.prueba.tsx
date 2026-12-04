@@ -86,6 +86,7 @@ describe('JQ-24: esqueletos de carga', () => {
     otras = (ruta) => {
       if (ruta === '/api/rubros' || ruta === '/api/zonas') return json([])
       if (ruta === '/api/comunidad') return json({ total: 1, porZona: [], porRegion: [], porRubro: [], recienLlegados: [] })
+      if (ruta.startsWith('/api/catalogo/buscar')) return json({ rubros: [], servicios: [] })
       return json({ title: 'No autorizado' }, 401)
     }
     const { container } = render(

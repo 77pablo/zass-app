@@ -42,3 +42,21 @@ export function listarZonas(): Promise<Zona[]> {
 export function serviciosDeRubro(rubroId: number): Promise<ServicioDeCatalogo[]> {
   return obtener<ServicioDeCatalogo[]>(`/api/rubros/${rubroId}/servicios`)
 }
+
+/** API-88. Un servicio encontrado en la busqueda de catalogo. */
+export interface ServicioBuscado {
+  id: number
+  nombre: string
+  rubroId: number
+  rubroNombre: string
+  rubroCodigo: string
+}
+
+export interface ResultadoBusquedaCatalogo {
+  rubros: Rubro[]
+  servicios: ServicioBuscado[]
+}
+
+export function buscarCatalogo(q: string): Promise<ResultadoBusquedaCatalogo> {
+  return obtener<ResultadoBusquedaCatalogo>(`/api/catalogo/buscar?q=${encodeURIComponent(q)}`)
+}

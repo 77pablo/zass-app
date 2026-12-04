@@ -16,6 +16,10 @@ public interface IServicioCatalogo
     Task<IReadOnlyList<RubroDto>> BuscarRubrosAsync(
         string? texto = null, CancellationToken ct = default);
 
+    /// <summary>Busca rubros y servicios de catalogo que coincidan con el texto.</summary>
+    Task<ResultadoBusquedaCatalogo> BuscarCatalogoAsync(
+        string texto, CancellationToken ct = default);
+
     /// <summary>
     /// Si ese rubro existe y esta activo. Lo necesita MOD-05 para la excepcion E-422 de
     /// CU-08 sin traerse los servicios del rubro solo para mirar si hay alguno.
@@ -70,6 +74,12 @@ public interface IServicioCatalogo
 }
 
 public sealed record RubroDto(short Id, string Codigo, string Nombre, string? Icono);
+
+public sealed record ServicioBuscadoDto(
+    int Id, string Nombre, short RubroId, string RubroNombre, string RubroCodigo);
+
+public sealed record ResultadoBusquedaCatalogo(
+    IReadOnlyList<RubroDto> Rubros, IReadOnlyList<ServicioBuscadoDto> Servicios);
 
 /// <summary>
 /// Un servicio en la ficha publica.

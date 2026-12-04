@@ -53,6 +53,19 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
             .OrderBy(s => s.Nombre)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Servicio>> BuscarServiciosAsync(
+        string texto, int limite, CancellationToken ct = default)
+    {
+        var buscado = texto.ToLower();
+        return await _ctx.Servicios
+            .Include(s => s.Rubro)
+            .Where(s => s.EsCatalogo && s.Rubro!.Activo &&
+                        s.Nombre.ToLower().Contains(buscado))
+            .OrderBy(s => s.Nombre)
+            .Take(limite)
+            .ToListAsync(ct);
+    }
+
     /// <summary>Un solo <c>WHERE id = ANY(...)</c>, no una consulta por servicio.</summary>
     public async Task<IReadOnlyList<Servicio>> ServiciosPorIdsAsync(
         IReadOnlyCollection<int> ids, CancellationToken ct = default) =>

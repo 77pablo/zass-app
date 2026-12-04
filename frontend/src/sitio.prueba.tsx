@@ -85,6 +85,7 @@ beforeEach(() => {
     if (ruta === '/api/prestadores/marcela-soto') return json(FICHA)
     if (ruta.startsWith('/api/prestadores/')) return json({ title: 'No encontrado' }, 404)
     if (ruta.startsWith('/api/busqueda')) return json(BUSQUEDA)
+    if (ruta.startsWith('/api/catalogo/buscar')) return json({ rubros: [], servicios: [] })
     if (ruta.startsWith('/api/buscar')) {
       // La API devuelve el orden que aplico: aqui, el pedido.
       const orden = new URLSearchParams(ruta.split('?')[1] ?? '').get('orden') ?? 'Recomendados'

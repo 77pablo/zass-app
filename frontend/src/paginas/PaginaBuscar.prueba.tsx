@@ -41,6 +41,7 @@ beforeEach(() => {
     if (ruta === '/api/rubros') return json([{ id: 1, codigo: 'corretaje', nombre: 'Corretaje de propiedades', icono: null }])
     if (ruta === '/api/zonas') return json([])
     if (ruta === '/api/comunidad') return json({ total: 1, porZona: [], porRegion: [], porRubro: [], recienLlegados: [] })
+    if (ruta.startsWith('/api/catalogo/buscar')) return json({ rubros: [], servicios: [] })
     if (ruta.startsWith('/api/buscar')) return json(TEXTO)
     return json({ title: 'No autorizado' }, 401)
   }))
