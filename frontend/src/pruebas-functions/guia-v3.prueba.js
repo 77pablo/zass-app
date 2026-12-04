@@ -153,6 +153,7 @@ describe('estilo de la portada: la paleta', () => {
     ['--sobre-amarillo', '--esmeralda-hondo'],
     ['--malo', '--fondo-agrupado'],
     ['--malo', '--blanco'],
+    ['--sobre-amarillo', '--malo'], // el boton de peligro con el mouse encima (parte 2)
     ['--esmeralda-texto', '--fondo-agrupado'],
     ['--esmeralda-texto', '--blanco'],
   ])('texto %s sobre %s llega a 4,5:1', (texto, fondo) => {
@@ -185,6 +186,36 @@ describe('estilo de la portada: la paleta', () => {
       .filter(({ cuerpo }) => cuerpo.match(COLOR)[1] !== '--sobre-amarillo')
       .map((r) => r.selector)
     expect(malas).toEqual([])
+  })
+})
+
+// Estilo, parte 2 (la cuenta).
+describe('estilo de la portada: la cuenta', () => {
+  const regla = (selector) => reglas.find((r) => r.selector === selector)?.cuerpo ?? ''
+
+  // La casilla nativa, con el esquema oscuro, es un gris que no es de la paleta: se dibuja. Vacia,
+  // su borde tiene que verse (3:1, como el de un campo); marcada, amarillo con el visto oscuro.
+  it('la casilla se dibuja con la paleta: borde de campo, y marcada en amarillo con el visto oscuro', () => {
+    const base = regla(".casilla input[type='checkbox']")
+    expect(base).toMatch(/appearance:\s*none/)
+    expect(base).toMatch(/border:\s*2px solid var\(--borde-campo\)/)
+    expect(base).toMatch(/background:\s*var\(--fondo-agrupado\)/)
+    expect(regla(".casilla input[type='checkbox']:checked")).toMatch(/background:\s*var\(--ambar\)/)
+    expect(regla(".casilla input[type='checkbox']::before")).toMatch(/background:\s*var\(--sobre-amarillo\)/)
+    // Marcada y fija: el visto suave sobre el relleno se ve (3:1, es un grafico que informa).
+    expect(regla(".casilla input[type='checkbox']:checked:disabled::before")).toMatch(/background:\s*var\(--suave\)/)
+    expect(entre('--suave', '--relleno')).toBeGreaterThanOrEqual(3)
+  })
+
+  // Eliminar la cuenta: el unico boton rojo. Letra roja sobre su velo, y al pasar el mouse, letra
+  // oscura sobre rojo lleno (los dos pares, medidos arriba).
+  it('el boton de peligro va en rojo, y con el mouse encima, rojo lleno con letra oscura', () => {
+    expect(regla('.boton--peligro')).toMatch(/background:\s*var\(--malo-suave\)[^}]*border-color:\s*var\(--malo\)[^}]*(?<![-\w])color:\s*var\(--malo\)/)
+    expect(regla('.boton--peligro:not([disabled]):hover')).toMatch(/background:\s*var\(--malo\);\s*color:\s*var\(--sobre-amarillo\)/)
+  })
+
+  it('un campo con error no cambia de superficie: borde y halo rojos', () => {
+    expect(regla('.campo-entrada--mal')).toMatch(/border-color:\s*var\(--malo\);\s*background:\s*var\(--blanco\);\s*box-shadow:\s*0 0 0 1px var\(--malo\)/)
   })
 })
 
