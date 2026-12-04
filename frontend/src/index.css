@@ -770,6 +770,27 @@ main:focus { outline: none; }
 .editor-barrio { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .casilla { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; cursor: pointer; }
 .casilla input { width: 22px; height: 22px; accent-color: var(--celeste); }
+/* Estilo, parte 2: la casilla dibujada con la paleta. La nativa, con el esquema oscuro, es un gris
+   que no es del sitio. Vacia: el fondo con el borde de campo (3:1 o mas); marcada: amarillo con el
+   visto en la letra oscura. Los radios siguen nativos, con accent-color. */
+.casilla input[type='checkbox'] {
+  -webkit-appearance: none; appearance: none; flex: none; display: grid; place-content: center; margin: 0;
+  border: 2px solid var(--borde-campo); border-radius: 6px; background: var(--fondo-agrupado); cursor: pointer;
+}
+.casilla input[type='checkbox']::before {
+  content: ''; width: 12px; height: 12px; background: var(--sobre-amarillo); transform: scale(0);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+}
+.casilla input[type='checkbox']:checked { background: var(--ambar); border-color: var(--ambar); }
+.casilla input[type='checkbox']:checked::before { transform: scale(1); }
+.casilla input[type='checkbox'][aria-invalid='true'] { border-color: var(--malo); }
+.casilla input[type='checkbox']:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Marcada y fija («siempre te llegan por correo»): gris con el visto suave, no un amarillo apagado. */
+.casilla input[type='checkbox']:checked:disabled { opacity: 1; background: var(--relleno); border-color: var(--borde-campo); }
+.casilla input[type='checkbox']:checked:disabled::before { background: var(--suave); }
+.casilla:has(input:disabled) { cursor: not-allowed; }
+/* Dos casillas en la misma linea (Avisos: «Correo» y «Push»): que no se lean como una sola. */
+.casilla + .casilla { margin-left: 20px; }
 .casilla--principal { font-size: 0.875rem; color: var(--suave); }
 
 /* Credenciales: en la ficha publica y en Mi ficha */
@@ -824,7 +845,9 @@ textarea.campo-entrada { resize: vertical; line-height: 1.5; }
 select.campo-entrada { cursor: pointer; }
 option { background: var(--blanco); color: var(--pizarra); }
 .campo-entrada:focus-visible { outline: none; border-color: var(--celeste); box-shadow: var(--anillo-campo); }
-.campo-entrada--mal { border-color: var(--malo); background: var(--malo-suave); }
+/* Un campo con error: el borde y un halo rojos, sobre la misma superficie (el velo rojo encima de la
+   tarjeta quedaba de un gris rojizo turbio). */
+.campo-entrada--mal { border-color: var(--malo); background: var(--blanco); box-shadow: 0 0 0 1px var(--malo); }
 .campo-ayuda { font-size: 0.8125rem; color: var(--suave); font-weight: 600; }
 .campo-error { font-size: 0.8125rem; color: var(--malo); font-weight: 800; }
 .aviso { padding: 12px 16px; border-radius: 14px; font-weight: 700; font-size: 0.9375rem; }
@@ -1499,6 +1522,50 @@ dl.cifras { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
+.codigos-respaldo li { padding: 8px 12px; border-radius: 8px; background: var(--relleno); text-align: center; }
+.codigos-respaldo code { font-size: 1rem; font-weight: 600; letter-spacing: 0.04em; }
+/* La clave para escribir a mano en la app: larga y sin espacios, que corte donde haga falta. */
+[data-testid='clave-mfa'] {
+  display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; background: var(--relleno);
+  font-size: 0.9375rem; letter-spacing: 0.04em; overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------ Estilo, parte 2: la cuenta */
+
+/* Un titulo dentro de una tarjeta (Entrar, Crear cuenta, Seguridad...): un escalon bajo el titulo de
+   pagina. A 390 px, «Verificación en dos pasos» a 2,4rem ocupaba media pantalla. */
+.tarjeta .titulo { font-size: clamp(1.75rem, 6.5vw, 2.25rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
+/* Un boton de texto largo («Activar la verificación en dos pasos») parte en lineas parejas. */
+.tarjeta .boton { text-wrap: balance; line-height: 1.25; padding-block: 10px; }
+
+/* Mi cuenta: los datos como filas de una lista agrupada (etiqueta suave a la izquierda, valor a la
+   derecha); en el telefono, la etiqueta arriba del valor. */
+.datos-cuenta { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
+.datos-cuenta dt { padding: 12px 24px 12px 0; color: var(--suave); font-size: 0.9375rem; font-weight: 500; }
+.datos-cuenta dd { margin: 0; padding: 12px 0; font-weight: 600; overflow-wrap: anywhere; }
+.datos-cuenta dd ~ dt, .datos-cuenta dd ~ dt + dd { border-top: 1px solid var(--separador); }
+@media (max-width: 480px) {
+  .datos-cuenta { grid-template-columns: minmax(0, 1fr); }
+  .datos-cuenta dt { padding: 12px 0 2px; }
+  .datos-cuenta dd { padding: 0 0 12px; }
+  .datos-cuenta dd ~ dt + dd { border-top: 0; }
+}
+
+/* Eliminar la cuenta: lo que pasa, con viñetas rojas; aire antes del campo; el boton de peligro. */
+.lista-consecuencias { display: grid; gap: 8px; margin-top: 12px; }
+.lista-consecuencias li { position: relative; padding-left: 20px; }
+.lista-consecuencias li::before {
+  content: ''; position: absolute; left: 4px; top: 0.6em; width: 6px; height: 6px; border-radius: 50%; background: var(--malo);
+}
+.eliminar-cuenta { display: grid; gap: 16px; max-width: 32rem; margin-top: 24px; }
+.eliminar-cuenta .boton { justify-self: start; }
+.boton--peligro { background: var(--malo-suave); border-color: var(--malo); color: var(--malo); }
+@media (hover: hover) and (pointer: fine) { .boton--peligro:not([disabled]):hover { background: var(--malo); color: var(--sobre-amarillo); } }
+
+/* Avisos: «Qué avisos quieres recibir» es una seccion de la pagina, no otro titulo de pagina: mas
+   chico que el h1 y con aire sobre el bloque de arriba. */
+.ficha-pagina > .seccion-titulo { margin-top: 40px; font-size: clamp(1.375rem, 2.4vw, 1.75rem); }
+.ficha-pagina > .seccion-titulo + .letra-chica { margin-top: 6px; }
 
 /* JQ-17 · /planes con tres columnas. El Profesional va al centro y destacado; en el celular va
    primero (con `order`, sin duplicar el DOM). El destacado no depende solo del color: lleva
