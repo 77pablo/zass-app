@@ -110,25 +110,12 @@ function en(ruta: string) {
   )
 }
 
+/** La barra de busqueda. En /buscar el selector de comunas (un <select>) tambien es un «combobox». */
+const laBarra = () => screen.findByRole('combobox', { name: 'Buscar un oficio, un servicio o a una persona' })
+
 describe('el sitio de varias paginas', () => {
-  it('la portada muestra a quien se sumo, y su tarjeta lleva a la ficha', async () => {
-    en('/')
-
-    const enlaces = await screen.findAllByRole('link', { name: /Marcela Soto/ })
-    expect(enlaces.some((a) => a.getAttribute('href') === '/prestadores/marcela-soto')).toBe(true)
-    expect(screen.getByText(/3 personas conectadas/)).toBeInTheDocument()
-  })
-
-  it('el titular invita a buscar a alguien de la ciudad, no del barrio', async () => {
-    en('/')
-
-    const h1 = await screen.findByRole('heading', { level: 1 })
-    expect(h1).toHaveTextContent('Busca a alguien de tu ciudad.')
-    expect(h1).not.toHaveTextContent(/barrio/i)
-  })
-
   it('un visitante que nunca entro no le pregunta a la API quien es', async () => {
-    en('/')
+    en('/buscar')
     await screen.findAllByRole('link', { name: /Marcela Soto/ })
 
     expect(llamadas).not.toContain('/api/mi/cuenta')
@@ -137,25 +124,18 @@ describe('el sitio de varias paginas', () => {
 
   it('escribir en la barra de la portada y pulsar Enter lleva a los resultados de ese texto', async () => {
     const u = userEvent.setup()
-    en('/')
+    en('/buscar')
 
-    await u.type(await screen.findByRole('combobox'), 'abogado{Enter}')
+    await u.type(await laBarra(), 'abogado{Enter}')
 
     await vi.waitFor(() => expect(llamadas.some((l) => l === '/api/buscar?q=abogado&orden=Recomendados')).toBe(true))
   })
 
-  it('un atajo de la portada busca ese oficio', async () => {
-    en('/')
-
-    const atajo = await screen.findByRole('link', { name: 'gasfiter' })
-    expect(atajo).toHaveAttribute('href', '/buscar?q=gasfiter')
-  })
-
   it('mientras se escribe aparecen personas y elegir una lleva a su ficha', async () => {
     const u = userEvent.setup()
-    en('/')
+    en('/buscar')
 
-    await u.type(await screen.findByRole('combobox'), 'marcela')
+    await u.type(await laBarra(), 'marcela')
     const opcion = await screen.findByRole('option', { name: /Marcela Soto/ }, { timeout: 3000 })
     await u.click(opcion)
 
@@ -164,8 +144,8 @@ describe('el sitio de varias paginas', () => {
 
   it('con el teclado: flecha abajo elige la primera sugerencia y Enter la abre', async () => {
     const u = userEvent.setup()
-    en('/')
-    const barra = await screen.findByRole('combobox')
+    en('/buscar')
+    const barra = await laBarra()
 
     await u.type(barra, 'marcela')
     await screen.findByRole('option', { name: /Marcela Soto/ }, { timeout: 3000 })
@@ -176,8 +156,8 @@ describe('el sitio de varias paginas', () => {
 
   it('Escape cierra las sugerencias', async () => {
     const u = userEvent.setup()
-    en('/')
-    const barra = await screen.findByRole('combobox')
+    en('/buscar')
+    const barra = await laBarra()
 
     await u.type(barra, 'marcela')
     await screen.findByRole('option', { name: /Marcela Soto/ }, { timeout: 3000 })
@@ -188,12 +168,13 @@ describe('el sitio de varias paginas', () => {
 
   it('con menos de dos letras no se le pregunta nada a la API', async () => {
     const u = userEvent.setup()
-    en('/')
+    en('/buscar')
 
-    await u.type(await screen.findByRole('combobox'), 'a')
+    await u.type(await laBarra(), 'a')
     await new Promise((r) => setTimeout(r, 500))
 
-    expect(llamadas.some((l) => l.startsWith('/api/buscar'))).toBe(false)
+    // /buscar ya pidio a toda la comunidad al abrir (sin «q»): lo que no puede salir es una pregunta por «a».
+    expect(llamadas.some((l) => l.startsWith('/api/buscar?q='))).toBe(false)
   })
 
   it('la busqueda sale de la direccion y muestra tarjetas que enlazan a la ficha, con su precio', async () => {
@@ -339,8 +320,8 @@ describe('el sitio de varias paginas', () => {
 
   it('escribir lo mismo dos veces en la barra pregunta una sola vez a la API', async () => {
     const u = userEvent.setup()
-    en('/')
-    const barra = await screen.findByRole('combobox')
+    en('/buscar')
+    const barra = await laBarra()
 
     await u.type(barra, 'marcela')
     await screen.findByRole('option', { name: /Marcela Soto/ }, { timeout: 3000 })
@@ -368,8 +349,8 @@ describe('el sitio de varias paginas', () => {
       if (ruta === '/api/buscar?q=abo') return json(persona('Persona Nueva'))
       return original(ruta)
     }))
-    en('/')
-    const barra = await screen.findByRole('combobox')
+    en('/buscar')
+    const barra = await laBarra()
 
     await u.type(barra, 'ab')
     await new Promise((r) => setTimeout(r, 400))          // ya salio la pregunta de «ab»
@@ -421,9 +402,9 @@ describe('el sitio de varias paginas', () => {
 
   it('con el campo vacio ofrece atajos y elegir uno busca ese oficio', async () => {
     const u = userEvent.setup()
-    en('/')
+    en('/buscar')
 
-    await u.click(await screen.findByRole('combobox'))
+    await u.click(await laBarra())
     await u.click(await screen.findByRole('option', { name: /contadora/ }))
 
     await vi.waitFor(() => expect(llamadas).toContain('/api/buscar?q=contadora&orden=Recomendados'))
@@ -434,9 +415,9 @@ describe('el sitio de varias paginas', () => {
     const original = fetch
     vi.stubGlobal('fetch', vi.fn(async (ruta: string) =>
       ruta.startsWith('/api/buscar') ? json({ ...TEXTO, resultados: [], total: 0 }) : original(ruta)))
-    en('/')
+    en('/buscar')
 
-    await u.type(await screen.findByRole('combobox'), 'zzzzz')
+    await u.type(await laBarra(), 'zzzzz')
     expect(await screen.findByRole('option', { name: 'Buscar «zzzzz»' }, { timeout: 3000 })).toBeInTheDocument()
     await u.keyboard('{Enter}')
 

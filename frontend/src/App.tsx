@@ -13,7 +13,6 @@ import { Avisos } from './paginas/Avisos'
 import { NoEncontrada } from './paginas/NoEncontrada'
 import { Oficios } from './paginas/Oficios'
 import { PaginaBuscar } from './paginas/PaginaBuscar'
-import { Portada } from './paginas/Portada'
 import { Privacidad } from './paginas/Privacidad'
 import { Profesionales } from './paginas/Profesionales'
 import { PagoSimulado } from './paginas/PagoSimulado'
@@ -60,6 +59,12 @@ function Perezosa({ children }: { children: ReactNode }) {
   return <Suspense fallback={<PaginaCargando titulo="Cargando…" />}>{children}</Suspense>
 }
 
+const Landing = lazy(() => import('./paginas/landing/Landing').then((m) => ({ default: m.Landing })))
+
+function CargandoLanding() {
+  return <div className="landing-cargando" aria-busy="true" style={{ position: 'fixed', inset: 0, background: 'oklch(.21 .025 235)' }} />
+}
+
 /**
  * Un sitio de varias paginas, no una pagina larga: cada seccion vive en su propia ruta y se
  * abre desde las demas. Las rutas son las direcciones que alguien puede compartir.
@@ -67,8 +72,9 @@ function Perezosa({ children }: { children: ReactNode }) {
 export function App() {
   return (
     <Routes>
+      <Route index element={<Suspense fallback={<CargandoLanding />}><Landing /></Suspense>} />
+      <Route path="nueva-portada" element={<Navigate to="/" replace />} />
       <Route element={<Marco />}>
-        <Route index element={<Portada />} />
         <Route path="buscar" element={<PaginaBuscar />} />
         <Route path="prestadores/:slug" element={<Ficha />} />
         {/* S5: leer lo que dicen es publico; escribir una reseña pide cuenta y elegibilidad (CU-16). */}

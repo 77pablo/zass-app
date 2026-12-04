@@ -2,10 +2,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { App } from '../App'
 import { olvidarCsrf } from '../api/cliente'
 import { olvidarCaches } from '../api/useCargado'
 import { olvidarSugerencias } from '../api/useSugerencias'
+import { Portada } from '../paginas/Portada'
 import { ProveedorDeSesion } from '../sesion/Sesion'
 import { BarraDeBusqueda } from './BarraDeBusqueda'
 
@@ -41,8 +41,10 @@ describe('JQ-15: la portada muestra la foto de los recién llegados', () => {
       })
       return json({ title: 'No autorizado' }, 401)
     }))
+    // La portada vieja ya no tiene ruta (en / esta la landing), pero Portada.tsx sigue en el repo y
+    // es la unica que muestra a los recien llegados: se prueba el componente directo.
     const { container } = render(
-      <MemoryRouter initialEntries={['/']}><ProveedorDeSesion><App /></ProveedorDeSesion></MemoryRouter>,
+      <MemoryRouter><ProveedorDeSesion><Portada /></ProveedorDeSesion></MemoryRouter>,
     )
 
     // La tarjeta flotante de «Gente que se sumó hace poco», que es la que lleva la cara.
