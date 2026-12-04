@@ -56,6 +56,13 @@ describe('JQ-13: auditoría (API-61)', () => {
     expect(filas[0]).toHaveTextContent('{"medio":"nfc"}')
   })
 
+  it('JQ-23: la tabla va en una región con nombre que se alcanza con Tab (en el celular se desliza de lado)', async () => {
+    const tabla = await buscarPorEntidad()
+    const region = screen.getByRole('region', { name: 'Auditoría' })
+    expect(region).toContainElement(tabla)
+    expect(region).toHaveAttribute('tabindex', '0')
+  })
+
   it('por actor: manda solo actorId', async () => {
     pintar()
     await userEvent.click(screen.getByRole('radio', { name: 'Persona que actuó' }))
