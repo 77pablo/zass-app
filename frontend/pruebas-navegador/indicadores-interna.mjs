@@ -8,14 +8,22 @@
  * recibe la pantalla, no la base. La captura lo dice en su nombre.
  *
  *   node pruebas-navegador/indicadores-interna.mjs [carpeta-de-capturas]     (desde frontend/)
+ *
+ * JQ-21: el panel exige la verificación en dos pasos desde el 22-nov-2026. El guion se la activa a
+ * la cuenta del panel al empezar y se la quita al terminar, aunque algo falle (dos-pasos.mjs). Si la
+ * cuenta ya la tiene activa de una corrida que se cortó, no empieza. Cada corrida hace unas diez
+ * peticiones del grupo de autenticación: levanta la API con `Zass__Tasa__A=100`.
  */
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { DosPasos, exigirSinDosPasos } from './dos-pasos.mjs'
 
 const BASE = 'https://localhost:5173'
-const raiz = resolve(import.meta.dirname, '..', '..')
+// JQ-21: ZASS_RAIZ es el checkout con herramientas\pgsql y la clave local (un worktree no los
+// tiene); sin ella, la raíz de este checkout. Ahí van también las capturas.
+const raiz = process.env.ZASS_RAIZ ?? resolve(import.meta.dirname, '..', '..')
 const carpeta = process.argv[2] ?? resolve(raiz, 'registros', 'capturas')
 mkdirSync(carpeta, { recursive: true })
 
@@ -28,7 +36,8 @@ function sql(consulta) {
   return execFileSync(
     resolve(raiz, 'herramientas/pgsql/bin/psql.exe'),
     ['-h', '127.0.0.1', '-p', '5433', '-U', 'zass', '-d', 'zass', '-At', '-c', consulta],
-    { env: { ...process.env, PGPASSWORD: readFileSync(resolve(raiz, '.clave-pg.txt'), 'utf8').trim() } },
+    // JQ-21: si la clave ya está en la ventana (PGPASSWORD), se usa esa y no se abre el archivo.
+    { env: { ...process.env, PGPASSWORD: process.env.PGPASSWORD ?? readFileSync(resolve(raiz, '.clave-pg.txt'), 'utf8').trim() } },
   ).toString().trim()
 }
 
@@ -62,6 +71,10 @@ function enLaBase() {
   }
 }
 
+// JQ-21: si la cuenta ya tiene la verificación en dos pasos (de una corrida cortada), no se empieza.
+exigirSinDosPasos(sql, administradora)
+const dosPasos = new DosPasos()
+
 const navegador = await chromium.launch()
 const errores = []
 
@@ -73,11 +86,19 @@ async function entrar(correo) {
   await pagina.getByLabel('Correo').fill(correo)
   await pagina.getByLabel('Contraseña').fill(CLAVE_DEMO)
   await pagina.getByRole('button', { name: /^entrar$/i }).click()
-  await pagina.waitForURL((u) => !u.pathname.startsWith('/entrar'))
+  await dosPasos.segundoPasoSiLoPide(pagina)   // JQ-21: con la verificación activa, escribe el código
   return pagina
 }
 
 try {
+  // JQ-21: activar la verificación en dos pasos (alta + confirmar). La API corta esa sesión al
+  // confirmar, así que desde aquí cada entrada de esta cuenta pasa por el segundo paso.
+  const alta = await entrar(ADMINISTRADORA)
+  await dosPasos.activar(alta, CLAVE_DEMO)
+  await alta.context().close()
+  comprobar('la cuenta del panel tiene la verificación en dos pasos activa',
+    sql(`SELECT mfa_activado_en IS NOT NULL FROM usuarios WHERE id = '${administradora}'`) === 't')
+
   sql(`INSERT INTO usuario_roles (usuario_id, rol_id, asignado_en) VALUES ('${administradora}', ${ROL_ADMINISTRADOR}, now())
        ON CONFLICT DO NOTHING`)
   const pagina = await entrar(ADMINISTRADORA)
@@ -132,6 +153,19 @@ try {
   await pagina.screenshot({ path: resolve(carpeta, 'jq14-sin-resoluciones-SIMULADO.png'), fullPage: true })
   await pagina.context().close()
 } finally {
+  // JQ-21: la verificación en dos pasos se quita siempre, también si algo de arriba falló.
+  if (dosPasos.activa) {
+    try {
+      const salida = await entrar(ADMINISTRADORA)
+      await dosPasos.quitar(salida, CLAVE_DEMO)
+      await salida.context().close()
+    } catch (e) {
+      console.log(`MAL  no se pudo quitar la verificación en dos pasos: ${e.message}`)
+      process.exitCode = 1
+    }
+  }
+  comprobar('la cuenta del panel quedó sin la verificación en dos pasos',
+    sql(`SELECT mfa_activado_en IS NULL FROM usuarios WHERE id = '${administradora}'`) === 't')
   sql(`DELETE FROM usuario_roles WHERE usuario_id = '${administradora}' AND rol_id = ${ROL_ADMINISTRADOR}`)
   console.log('INFO rol de administrador quitado')
   await navegador.close()
