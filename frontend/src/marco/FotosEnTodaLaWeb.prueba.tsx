@@ -76,6 +76,7 @@ describe('JQ-15: las sugerencias de la barra muestran la foto', () => {
 
   it('con foto, la foto; sin foto, las iniciales', async () => {
     vi.stubGlobal('fetch', vi.fn(async (ruta: string) => {
+      if (ruta.startsWith('/api/catalogo/buscar')) return json({ rubros: [], servicios: [] })
       if (ruta.startsWith('/api/buscar')) return json({
         resultados: [persona('rosa-millan', 'Rosa Millán', FOTO), persona('raul-ruiz', 'Raúl Ruiz', null)],
         total: 2, pagina: 1, hayMas: false, ordenAplicado: 'Relevancia',

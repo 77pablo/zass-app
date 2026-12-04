@@ -512,6 +512,10 @@ public interface IRepositorioCatalogo
     Task<IReadOnlyList<Servicio>> ServiciosDeCatalogoAsync(
         short rubroId, CancellationToken ct = default);
 
+    /// <summary>Servicios de catalogo cuyo nombre contiene el texto, de cualquier rubro.</summary>
+    Task<IReadOnlyList<Servicio>> BuscarServiciosAsync(
+        string texto, int limite, CancellationToken ct = default);
+
     /// <summary>
     /// Los servicios de esos identificadores, en UNA consulta.
     ///

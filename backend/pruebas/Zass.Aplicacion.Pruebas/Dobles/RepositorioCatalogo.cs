@@ -53,6 +53,19 @@ public sealed class RepositorioCatalogoEnMemoria : IRepositorioCatalogo
         return Task.FromResult(r);
     }
 
+    public Task<IReadOnlyList<Servicio>> BuscarServiciosAsync(
+        string texto, int limite, CancellationToken ct = default)
+    {
+        IReadOnlyList<Servicio> r = _base.Servicios
+            .Where(x => x.EsCatalogo &&
+                        x.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x.Nombre)
+            .Take(limite)
+            .ToList();
+        foreach (var s in r) s.Rubro ??= _base.Rubros.FirstOrDefault(rb => rb.Id == s.RubroId);
+        return Task.FromResult(r);
+    }
+
     public Task<IReadOnlyList<Servicio>> ServiciosPorIdsAsync(
         IReadOnlyCollection<int> ids, CancellationToken ct = default)
     {
