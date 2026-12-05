@@ -22,7 +22,7 @@ namespace Zass.Aplicacion.Pruebas.Suscripciones;
 public class ConciliacionDeCobrosPruebas
 {
     private static readonly DateTime Lanzamiento = new(2026, 11, 23, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime FinDelMesGratis = new(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FinDelMesGratis = new(2027, 2, 21, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly BaseEnMemoria _base = new();
     private readonly RelojFijo _reloj = new(Lanzamiento);
@@ -109,7 +109,7 @@ public class ConciliacionDeCobrosPruebas
         Assert.Equal(new ResumenDeConciliacion(1, 1, 0, 0), resumen);
         Assert.Equal(EstadoIntentoPago.Pagado, cobro.Estado);
         Assert.Equal(5990, Assert.Single(_base.Pagos).Monto);
-        Assert.Equal(new DateTime(2027, 1, 23, 12, 0, 0, DateTimeKind.Utc), SuscripcionDe(perfil.Id).VigenteHasta);
+        Assert.Equal(new DateTime(2027, 3, 21, 12, 0, 0, DateTimeKind.Utc), SuscripcionDe(perfil.Id).VigenteHasta);
         Assert.Contains(_auditoria.Registros, r => r.Accion == "cobro_conciliado" && r.EntidadId == cobro.Id);
 
         // Correr otra vez no vuelve a preguntar ni a extender: ya no esta Pendiente.

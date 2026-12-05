@@ -194,20 +194,20 @@ public class ZonaHorariaCobroPruebas
     /// La ventana de "7 días antes" en el límite exacto.
     ///
     /// El cobro se dispara cuando quedan <= 7 días. El límite exacto es:
-    /// - A las 00:30 de Chile del 24-dic (7 días antes a las 23:30 + 1 hora = día siguiente en Chile)
-    /// - A las 23:30 de Chile del 23-dic (exactamente 7 días antes)
+    /// - A las 00:30 de Chile del 22-feb (7 días antes a las 23:30 + 1 hora = día siguiente en Chile)
+    /// - A las 23:30 de Chile del 21-feb (exactamente 7 días antes)
     ///
     /// En UTC:
-    /// - 23:30 Chile 23-dic = 02:30 UTC 24-dic
-    /// - 00:30 Chile 24-dic = 03:30 UTC 24-dic
+    /// - 23:30 Chile 21-feb = 02:30 UTC 22-feb
+    /// - 00:30 Chile 22-feb = 03:30 UTC 22-feb
     ///
     /// Si el código compara solo fechas (DateTime.Date), ambos caen en el mismo día UTC
     /// y la prueba en entorno hostil puede comportarse distinto.
     /// </summary>
     [Theory]
-    [InlineData(2026, 12, 23, 23, 30, true, "Exactamente 7 días antes a las 23:30 Chile")]  // límite exacto
-    [InlineData(2026, 12, 24, 0, 30, true, "1 hora después del límite (00:30 Chile del 24)")] // dentro de la ventana
-    [InlineData(2026, 12, 23, 22, 30, false, "1 hora antes del límite (22:30 Chile del 23)")] // fuera de la ventana
+    [InlineData(2027, 2, 21, 23, 30, true, "Exactamente 7 días antes a las 23:30 Chile")]  // límite exacto
+    [InlineData(2027, 2, 22, 0, 30, true, "1 hora después del límite (00:30 Chile del 22)")] // dentro de la ventana
+    [InlineData(2027, 2, 21, 22, 30, false, "1 hora antes del límite (22:30 Chile del 21)")] // fuera de la ventana
     public async Task Ventana_de_7_dias_antes_en_limite_exacto(
         int ano, int mes, int dia, int hora, int minuto, bool debeCobrar, string descripcion)
     {
@@ -244,7 +244,7 @@ public class ZonaHorariaCobroPruebas
     ///
     /// Escenario hostil: el trabajo corre a las 20:30 de Chile (23:30 UTC) y vuelve a
     /// correr a las 23:30 de Chile (02:30 UTC del día SIGUIENTE). En Chile es el MISMO día
-    /// (24-dic), pero en UTC son días DISTINTOS (24-dic vs 25-dic).
+    /// (22-feb), pero en UTC son días DISTINTOS (22-feb vs 23-feb).
     ///
     /// La clave de cobro usa vigenteHasta:yyyy-MM-dd (fecha del vencimiento en UTC), no la
     /// fecha de hoy. Como vigenteHasta NO cambia entre las dos corridas (el cobro no se
@@ -267,8 +267,8 @@ public class ZonaHorariaCobroPruebas
         // Poner medio de pago inscrito (necesario para que el cobro intente cobrar)
         s.ReferenciaPasarela = "medio-inscrito";
 
-        // Primera corrida: 20:30 de Chile del 24-dic = 23:30 UTC del 24-dic
-        var primeraCorrida = ChileAUtc(2026, 12, 24, 20, 30);
+        // Primera corrida: 20:30 de Chile del 22-feb = 23:30 UTC del 22-feb
+        var primeraCorrida = ChileAUtc(2027, 2, 22, 20, 30);
         PonerReloj(reloj, primeraCorrida);
         _output.WriteLine($"Primera corrida: {primeraCorrida:o} UTC ({UtcAChile(primeraCorrida):o} Chile)");
 
@@ -286,9 +286,9 @@ public class ZonaHorariaCobroPruebas
         var clave1 = intento1.ClaveIdempotencia;
         _output.WriteLine($"Primera corrida - Clave: {clave1}, Estado: {intento1.Estado}, Intentos totales: {baseEnMemoria.IntentosDePago.Count(i => i.Tipo == TipoDeIntento.Cobro)}");
 
-        // Segunda corrida: 23:30 de Chile del 24-dic = 02:30 UTC del 25-dic
-        // En Chile es el MISMO día (24-dic), en UTC es el día SIGUIENTE (25-dic)
-        var segundaCorrida = ChileAUtc(2026, 12, 24, 23, 30);
+        // Segunda corrida: 23:30 de Chile del 22-feb = 02:30 UTC del 23-feb
+        // En Chile es el MISMO día (22-feb), en UTC es el día SIGUIENTE (23-feb)
+        var segundaCorrida = ChileAUtc(2027, 2, 22, 23, 30);
         PonerReloj(reloj, segundaCorrida);
         _output.WriteLine($"Segunda corrida: {segundaCorrida:o} UTC ({UtcAChile(segundaCorrida):o} Chile)");
 
