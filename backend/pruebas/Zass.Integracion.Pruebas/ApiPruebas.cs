@@ -2532,6 +2532,7 @@ public partial class ApiPruebas : IAsyncLifetime
             "API-63",
             "API-64",
             "API-65",
+            "API-88",
 
             // S7 suscripciones y pagos. API-69 y API-70 son los dos del cupo fundador: la
             // inscripcion del medio de pago y el aviso que la confirma.

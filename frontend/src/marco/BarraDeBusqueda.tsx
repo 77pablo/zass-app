@@ -65,6 +65,16 @@ export function BarraDeBusqueda({
 
   const opciones: Opcion[] = []
   if (limpio.length >= 2) {
+    // Servicios del catálogo primero: si busca "pasto" ve "Corte de pasto" arriba.
+    for (const s of sugerencias.servicios.slice(0, 5)) {
+      opciones.push({
+        clave: `svc-${s.id}`,
+        etiqueta: s.nombre,
+        detalle: s.rubroNombre,
+        icono: 'estrella',
+        alElegir: () => { setAbierto(false); navegar(`/buscar?q=${encodeURIComponent(s.nombre)}`) },
+      })
+    }
     for (const p of sugerencias.personas) {
       opciones.push({
         clave: p.slug,

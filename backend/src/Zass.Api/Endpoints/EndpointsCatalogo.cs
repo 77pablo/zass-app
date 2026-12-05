@@ -34,6 +34,17 @@ public static class EndpointsCatalogo
             .RequireRateLimiting(Tasa.Publico)
             .WithName("API-02");
 
+        // API-88 - Buscar rubros y servicios por texto libre (autocompletado de la barra).
+        grupo.MapGet("/catalogo/buscar", async (string? q, IServicioCatalogo catalogo) =>
+            {
+                var texto = q?.Trim() ?? "";
+                if (texto.Length < 2)
+                    return Results.Ok(new { rubros = Array.Empty<object>(), servicios = Array.Empty<object>() });
+                return Results.Ok(await catalogo.BuscarCatalogoAsync(texto));
+            })
+            .RequireRateLimiting(Tasa.Publico)
+            .WithName("API-88");
+
         // API-03 - Servicios sugeridos de un rubro.
         //
         // El identificador se declara `int` y no `short` a proposito: con `short`, un

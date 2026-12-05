@@ -14,8 +14,9 @@ namespace Zass.Aplicacion.Catalogo;
 /// </summary>
 public sealed class ServicioCatalogo : IServicioCatalogo
 {
-    /// <summary>Cuantos rubros devuelve el autocompletado. Hoy existen 5; el tope es por si crecen.</summary>
-    public const int MaxRubrosSugeridos = 20;
+    /// <summary>Cuantos rubros devuelve el autocompletado.</summary>
+    public const int MaxRubrosSugeridos = 50;
+    public const int MaxServiciosBuscados = 10;
 
     /// <summary>
     /// Limites de la duracion de una atencion. Diez minutos es lo mas corto que tiene
@@ -86,6 +87,20 @@ public sealed class ServicioCatalogo : IServicioCatalogo
 
     private static readonly StringComparer EnEspanol =
         StringComparer.Create(new System.Globalization.CultureInfo("es-CL"), ignoreCase: true);
+
+    public async Task<ResultadoBusquedaCatalogo> BuscarCatalogoAsync(
+        string texto, CancellationToken ct = default)
+    {
+        var limpio = texto.Trim();
+        var rubros = await BuscarRubrosAsync(limpio, ct);
+        var servicios = await _repo.BuscarServiciosAsync(limpio, MaxServiciosBuscados, ct);
+        var dto = servicios
+            .Where(s => s.Rubro is not null)
+            .Select(s => new ServicioBuscadoDto(
+                s.Id, s.Nombre, s.RubroId, s.Rubro!.Nombre, s.Rubro.Codigo))
+            .ToList();
+        return new ResultadoBusquedaCatalogo(rubros, dto);
+    }
 
     // ------------------------------------------------------------- API-03
 
