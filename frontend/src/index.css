@@ -45,6 +45,7 @@
   --paleta-cuadricula: oklch(1 0 0 / .05);        /* la grilla de cuadrados del fondo */
   --paleta-cuadricula-paso: 56px;
   --paleta-sombra: oklch(0 0 0 / .45);
+  --paleta-velo-oscuro: oklch(.18 .02 260 / .72);  /* el fondo detrás de un diálogo */
   --paleta-vidrio: oklch(.26 .032 228 / .85);     /* la capsula de pestañas */
   --paleta-vidrio-denso: oklch(.21 .025 235 / .96); /* el titulo compacto */
   --paleta-vidrio-borde: oklch(1 0 0 / .08);
@@ -1662,6 +1663,6 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
   width: min(100vw - 24px, 1000px); max-height: calc(100dvh - 24px); padding: 12px; border: 0;
   border-radius: 20px; background: var(--blanco);
 }
-.galeria-visor::backdrop { background: rgba(17, 24, 39, 0.72); }
+.galeria-visor::backdrop { background: var(--paleta-velo-oscuro); }
 .galeria-visor img { display: block; width: 100%; max-height: calc(100dvh - 120px); object-fit: contain; border-radius: var(--radio-celda); }
 .galeria-visor-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin-top: 10px; }
