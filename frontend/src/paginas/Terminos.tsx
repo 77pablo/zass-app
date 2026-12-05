@@ -35,7 +35,7 @@ export function Terminos() {
         <p>
           Buscar y contactar a alguien no te cuesta nada, y no hace falta tener cuenta. Quien ofrece un servicio
           paga una mensualidad por mantener su ficha visible en las búsquedas. Al publicar su ficha parte con un
-          <strong> primer mes gratis</strong>, y puede ver los planes y sus precios en{' '}
+          <strong> primeros 3 meses gratis</strong>, y puede ver los planes y sus precios en{' '}
           <Link to="/planes">Planes y precios</Link>.
         </p>
         <p>

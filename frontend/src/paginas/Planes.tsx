@@ -476,7 +476,7 @@ export function Planes() {
               <p>
                 <strong>Ya tienes tu cupo de fundador.</strong>
                 {suscripcion?.enPrueba && suscripcion.vigenteHasta
-                  ? <> Tu mes gratis dura hasta el {fechaLarga(suscripcion.vigenteHasta) ?? 'fin del mes'}.</>
+                  ? <> Tus 3 meses gratis duran hasta el {fechaLarga(suscripcion.vigenteHasta) ?? 'fin del período'}.</>
                   : <> Pagas {pesos(fundador.precioMensual)} al mes, para siempre.</>}
               </p>
             </div>
@@ -486,7 +486,7 @@ export function Planes() {
               <p>
                 <strong>Tu cupo N° {tomado.numero} está reservado hasta las {hora(tomado.reservadoHasta)}.</strong>
                 {' '}Para que quede tuyo, paga tu primer mes del plan fundador antes de esa hora.
-                Esta vez no hay mes gratis: el mes gratis es solo para quien empieza en ZASS!.
+                Esta vez no hay meses gratis: los meses gratis son solo para quien empieza en ZASS!.
               </p>
               <p>Si no pagas a tiempo, el cupo vuelve a quedar libre para otra persona.</p>
               <button
@@ -505,7 +505,7 @@ export function Planes() {
               <p>
                 <strong>Tu cupo N° {tomado.numero} está reservado hasta las {hora(tomado.reservadoHasta)}.</strong>
                 {' '}Para que quede tuyo, inscribe tu tarjeta en Flow antes de esa hora. Hoy no
-                se te cobra nada: tu mes gratis empieza cuando la tarjeta queda inscrita.
+                se te cobra nada: tus 3 meses gratis empiezan cuando la tarjeta queda inscrita.
               </p>
               <p>{AVISO_VERIFICACION}</p>
               <p>Si no la inscribes a tiempo, el cupo vuelve a quedar libre para otra persona.</p>

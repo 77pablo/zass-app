@@ -419,7 +419,7 @@ public sealed class ServicioCobros : IServicioCobros
             && !await _suscripciones.ElCupoTieneMesGratisAsync(perfilPrestadorId, ct))
             return Resultado.Falla<IntentoDePagoDto>(
                 Fallas.Conflicto,
-                "Tu cupo de fundador es sin mes gratis: el siguiente paso es pagar el plan.");
+                "Tu cupo de fundador es sin meses gratis: el siguiente paso es pagar el plan.");
 
         var intento = await _trabajo.EnTransaccionAsync(async t =>
         {
@@ -1140,7 +1140,7 @@ public sealed class ServicioCobros : IServicioCobros
 
                 return Resultado.Ok(new ConfirmacionDto(
                     intento.Id, Aprobado: true, intento.Estado.ToString(), cambio.Valor,
-                    "Tu cupo de fundador quedó confirmado y tu mes gratis empezó a correr.",
+                    "Tu cupo de fundador quedó confirmado y tus 3 meses gratis empezaron a correr.",
                     Nueva: true));
             }
 

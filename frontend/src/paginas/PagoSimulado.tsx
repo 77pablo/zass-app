@@ -86,7 +86,7 @@ export function PagoSimulado() {
 
       <h1>Inscribir el medio de pago</h1>
       <p className="bloque-texto">
-        Al inscribirlo, tu cupo de fundador queda asegurado para cuando termine tu mes gratis.
+        Al inscribirlo, tu cupo de fundador queda asegurado para cuando terminen tus 3 meses gratis.
         Hoy no se te cobra nada.
       </p>
 

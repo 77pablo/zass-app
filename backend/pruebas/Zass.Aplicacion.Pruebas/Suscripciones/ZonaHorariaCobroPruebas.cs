@@ -78,9 +78,9 @@ public class ZonaHorariaCobroPruebas
     }
 
     /// <summary>
-    /// Crea la fecha en que vence el mes gratis (30 días exactos después, misma hora).
+    /// Crea la fecha en que vencen los 3 meses gratis (90 días exactos después, misma hora).
     /// </summary>
-    private static DateTime VencimientoMesGratis(DateTime inscripcionUtc) => inscripcionUtc.AddDays(30);
+    private static DateTime VencimientoMesGratis(DateTime inscripcionUtc) => inscripcionUtc.AddDays(90);
 
     /// <summary>
     /// Avanza el reloj fijo al momento especificado.
@@ -96,15 +96,15 @@ public class ZonaHorariaCobroPruebas
     // de inscripción del fundador. En UTC eso es 02:30 del 1 de diciembre de 2026
     // (Chile está en horario de verano UTC-3 en noviembre).
     //
-    // El mes gratis vence 30 días exactos después a la MISMA HORA: 30 de diciembre
-    // a las 23:30 de Chile = 31 de diciembre a las 02:30 UTC.
+    // Los 3 meses gratis vencen 90 días exactos después a la MISMA HORA: 28 de febrero
+    // de 2027 a las 23:30 de Chile = 1 de marzo a las 02:30 UTC.
     //
-    // La ventana de cobro (7 días antes) es desde el 23 de diciembre a las 23:30
-    // de Chile = 24 de diciembre 02:30 UTC.
+    // La ventana de cobro (7 días antes) es desde el 21 de febrero a las 23:30
+    // de Chile = 22 de febrero 02:30 UTC.
 
     private static readonly DateTime InscripcionChile = ChileAUtc(2026, 11, 30, 23, 30); // 2026-12-01 02:30:00 UTC
-    private static readonly DateTime FinMesGratisChile = InscripcionChile.AddDays(30);   // 2027-01-01 02:30:00 UTC
-    private static readonly DateTime VentanaCobroInicioChile = FinMesGratisChile.AddDays(-7); // 2026-12-25 02:30:00 UTC
+    private static readonly DateTime FinMesGratisChile = InscripcionChile.AddDays(90);   // 2027-03-01 02:30:00 UTC
+    private static readonly DateTime VentanaCobroInicioChile = FinMesGratisChile.AddDays(-7); // 2027-02-22 02:30:00 UTC
 
     private BaseEnMemoria MontarBase(out RelojFijo reloj, out PasarelaFalsa pasarela,
         out ServicioSuscripciones suscripciones, out ServicioCobros cobros)
@@ -172,7 +172,7 @@ public class ZonaHorariaCobroPruebas
     /// se corta por día UTC y puede ganar/perder un día.
     /// </summary>
     [Fact]
-    public async Task Mes_gratis_vence_a_la_misma_hora_de_inscripcion_30_dias_exactos_despues()
+    public async Task Meses_gratis_vencen_a_la_misma_hora_de_inscripcion_90_dias_exactos_despues()
     {
         var baseEnMemoria = MontarBase(out var reloj, out var pasarela, out var suscripciones, out var cobros);
 
@@ -181,13 +181,13 @@ public class ZonaHorariaCobroPruebas
 
         var s = baseEnMemoria.Suscripciones.Single(x => x.PerfilPrestadorId == perfil.Id);
 
-        // La vigencia debe ser EXACTAMENTE 30 días después a la misma hora
+        // La vigencia debe ser EXACTAMENTE 90 días después a la misma hora
         var esperado = VencimientoMesGratis(InscripcionChile);
         Assert.Equal(esperado, s.VigenteHasta);
 
-        // Verificar en hora de Chile: debe ser 30-dic a las 23:30
+        // Verificar en hora de Chile: debe ser 28-feb a las 23:30
         var enChile = UtcAChile(s.VigenteHasta);
-        Assert.Equal(new DateTime(2026, 12, 30, 23, 30, 0), enChile);
+        Assert.Equal(new DateTime(2027, 2, 28, 23, 30, 0), enChile);
     }
 
     /// <summary>
@@ -380,19 +380,19 @@ public class ZonaHorariaCobroPruebas
 
         var s = baseEnMemoria.Suscripciones.Single(x => x.PerfilPrestadorId == perfil.Id);
 
-        // Verificar: mes gratis vence a la misma hora 30 días después
+        // Verificar: 3 meses gratis vencen a la misma hora 90 días después
         var finEsperado = VencimientoMesGratis(InscripcionChile);
         Assert.Equal(finEsperado, s.VigenteHasta);
 
         var finEnChile = UtcAChile(s.VigenteHasta);
-        Assert.Equal(new DateTime(2026, 12, 30, 23, 30, 0), finEnChile);
-        _output.WriteLine($"Mes gratis vence: {finEnChile:o} Chile ({s.VigenteHasta:o} UTC)");
+        Assert.Equal(new DateTime(2027, 2, 28, 23, 30, 0), finEnChile);
+        _output.WriteLine($"3 meses gratis vencen: {finEnChile:o} Chile ({s.VigenteHasta:o} UTC)");
 
         // Poner medio de pago
         s.ReferenciaPasarela = "medio-inscrito";
 
         // 2. Avanzar a 7 días antes del vencimiento: 23-dic 23:30 Chile = 24-dic 02:30 UTC
-        var momentoCobro = VentanaCobroInicioChile; // 2026-12-25 02:30:00 UTC = 23-dic 23:30 Chile
+        var momentoCobro = VentanaCobroInicioChile; // 2027-02-22 02:30:00 UTC = 21-feb 23:30 Chile
         PonerReloj(reloj, momentoCobro);
 
         _output.WriteLine($"Momento cobro: {momentoCobro:o} UTC ({UtcAChile(momentoCobro):o} Chile)");
@@ -425,24 +425,24 @@ public class ZonaHorariaCobroPruebas
 
         // 6. Verificar que la suscripción se extendió un mes desde el vencimiento original
         var sDespues = baseEnMemoria.Suscripciones.Single(x => x.PerfilPrestadorId == perfil.Id);
-        var vigenciaEsperada = finEsperado.AddMonths(1); // 2027-01-31 02:30 UTC = 30-ene 23:30 Chile
+        var vigenciaEsperada = finEsperado.AddMonths(1); // 2027-04-01 02:30 UTC = 31-mar 23:30 Chile
         Assert.Equal(vigenciaEsperada, sDespues.VigenteHasta);
 
         var vigenciaEnChile = UtcAChile(sDespues.VigenteHasta);
-        Assert.Equal(new DateTime(2027, 1, 30, 23, 30, 0), vigenciaEnChile);
+        Assert.Equal(new DateTime(2027, 3, 31, 23, 30, 0), vigenciaEnChile);
         _output.WriteLine($"Nueva vigencia: {vigenciaEnChile:o} Chile ({sDespues.VigenteHasta:o} UTC)");
     }
 
     /// <summary>
     /// Prueba directa de PasarAFundadorConMesGratisAsync (sin prueba previa).
-    /// Esta prueba detecta la mutación M1: cambiar _reloj.Ahora.AddDays(30) por
-    /// _reloj.Ahora.Date.AddDays(30) en PasarAFundadorConMesGratisAsync.
+    /// Esta prueba detecta la mutación M1: cambiar _reloj.Ahora.AddDays(90) por
+    /// _reloj.Ahora.Date.AddDays(90) en PasarAFundadorConMesGratisAsync.
     ///
-    /// Inscrito a las 23:30 de Chile (02:30 UTC) -> mes gratis debe vencer a las
-    /// 23:30 de Chile 30 días después (02:30 UTC), NO a medianoche UTC.
+    /// Inscrito a las 23:30 de Chile (02:30 UTC) -> 3 meses gratis deben vencer a las
+    /// 23:30 de Chile 90 días después (02:30 UTC), NO a medianoche UTC.
     /// </summary>
     [Fact]
-    public async Task Mes_gratis_fundador_vence_misma_hora_sin_prueba_previa()
+    public async Task Meses_gratis_fundador_vencen_misma_hora_sin_prueba_previa()
     {
         var baseEnMemoria = MontarBase(out var reloj, out var pasarela, out var suscripciones, out var cobros);
 
@@ -472,13 +472,13 @@ public class ZonaHorariaCobroPruebas
 
         var s = baseEnMemoria.Suscripciones.Single(x => x.Id == suscripcion.Id);
 
-        // El mes gratis debe vencer EXACTAMENTE 30 días después a la misma hora
-        var esperado = InscripcionChile.AddDays(30);
+        // Los 3 meses gratis deben vencer EXACTAMENTE 90 días después a la misma hora
+        var esperado = InscripcionChile.AddDays(90);
         Assert.Equal(esperado, s.VigenteHasta);
 
-        // Verificar en hora de Chile: 30-dic a las 23:30
+        // Verificar en hora de Chile: 28-feb a las 23:30
         var enChile = UtcAChile(s.VigenteHasta);
-        Assert.Equal(new DateTime(2026, 12, 30, 23, 30, 0), enChile);
-        _output.WriteLine($"Mes gratis fundador vence: {enChile:o} Chile ({s.VigenteHasta:o} UTC)");
+        Assert.Equal(new DateTime(2027, 2, 28, 23, 30, 0), enChile);
+        _output.WriteLine($"3 meses gratis fundador vencen: {enChile:o} Chile ({s.VigenteHasta:o} UTC)");
     }
 }

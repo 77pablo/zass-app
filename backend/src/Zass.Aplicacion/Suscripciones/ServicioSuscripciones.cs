@@ -44,12 +44,12 @@ public sealed class ServicioSuscripciones : IServicioSuscripciones
     public static readonly TimeSpan DuracionReservaPorDefecto = TimeSpan.FromMinutes(30);
 
     /// <summary>
-    /// RN-S7-03. El mes gratis del fundador, en dias.
+    /// RN-S7-03. Los meses gratis del fundador, en dias (3 meses = 90 dias).
     ///
     /// Vive aqui y NO en <c>dias_prueba</c> del plan, que es 0 explicito en los dos planes
-    /// de pago: el mes gratis es del camino del fundador, no una propiedad del plan.
+    /// de pago: los meses gratis son del camino del fundador, no una propiedad del plan.
     /// </summary>
-    public const int DiasDeMesGratis = 30;
+    public const int DiasDeMesGratis = 90;
 
     /// <summary>Tope de una reserva: evita que un llamado erroneo deje un cupo bloqueado dias.</summary>
     private static readonly TimeSpan DuracionReservaMaxima = TimeSpan.FromHours(24);
