@@ -1,6 +1,8 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 28 de noviembre de 2026: **tres PR fusionados (#241, #226, #242), producción al día, P-11 secreto de origen ACTIVADO y worktrees limpiados (35→1)**. Ver **«Sesión del 28-nov-2026»** justo debajo.
+**Última sesión:** 5 de diciembre de 2026: **PR #257 catálogo completo fusionado y desplegado, test preexistente de la paleta arreglado, PR #230 cerrado**. Ver **«Sesión del 5-dic-2026»** justo debajo.
+
+**Sesión anterior:** 28-nov: tres PR fusionados (#241, #226, #242), producción al día, P-11 secreto de origen ACTIVADO y worktrees limpiados (35→1).
 
 **Sesión anterior:** 27-nov (madrugada, Claude solo): tres PR en verde esperando a Pablo.
 
@@ -40,6 +42,44 @@ repositorio en GitHub).
 
 Este archivo existe para retomar sin reconstruir contexto. Dice **qué está hecho y
 comprobado**, **qué no**, y **el siguiente paso exacto**.
+
+---
+
+## Sesión del 5-dic-2026 — catálogo completo en producción
+
+**Dónde retomar («sigamos con zass»):** todo desplegado y comprobado. Main en `2182cd6`. No hay ramas a medias.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **PR #257 fusionado** (squash, `--admin`) | Catálogo completo: 36 rubros nuevos (IDs 6-41) y ~260 servicios cubriendo todos los oficios de Chile. API-88 `GET /api/catalogo/buscar?q=`. Barra de búsqueda sugiere servicios del catálogo mientras se escribe (arriba de personas), con `Promise.all` para API-63 y API-88 en paralelo |
+| **Fix inventario de endpoints** | La prueba `El_inventario_de_endpoints_es_el_que_esta_documentado` fallaba porque API-88 no estaba en la lista |
+| **Fix test paleta preexistente** | `.galeria-visor::backdrop` usaba `rgba(17, 24, 39, 0.72)` hardcodeado. Sacado a `--paleta-velo-oscuro` en oklch. Frontend CI ahora verde |
+| **Migración `CatalogoCompleto`** | Aplicada en Neon (Actions run 47576232728, success) |
+| **API desplegada** | Render deploy `dep-dca8tptg1s2s73aukk9g` → live (commit `2182cd6`). Verificado: `/api/salud` → 200, `/api/catalogo/buscar` directo → 403 (secreto de origen) |
+| **Frontend desplegado** | Cloudflare Pages (commit `2182cd6`) |
+| **PR #230 cerrado** | Dependabot Configuration 11.0.0: mezcla .NET 11 con .NET 10. Se sube todo junto cuando toque |
+
+### Contexto de Joaquín (entre el 28-nov y hoy)
+
+Joaquín fusionó 8 PR entre el 29-nov y el 4-dic: portada nueva (#247), guardados (#248), fotos de trabajos (#249), panel revisado (#250), esqueletos (#251), MFA en panel (#252), estilo parte 1 (#255) y estilo parte 2 (#256). Su portada es ahora la principal (`/`). Su diseño es el estándar del sitio (decisión de Pablo, 2-dic).
+
+### PR abiertos
+
+| PR | Qué | Estado |
+|---|---|---|
+| #246 | deps: nuget (dependabot) | Abierto, revisar |
+| #245 | deps: npm (dependabot) | Abierto, revisar |
+| #129 | Textos legales | Borrador, espera abogado |
+
+### Lo que sigue
+
+1. **Cupón de descuento** (decidido 12-nov, 20% primer mes pagado): no existe nada construido
+2. **Service worker / PWA**: requisito para el camino a app con Capacitor
+3. **Probar el catálogo en navegador** con el pase de mantenimiento
+4. **~18-dic**: primer cobro recurrente real de Flow ($5.990) a la suscripción de Pablo → vigilar
+5. **Para abrir zass.cl**: textos legales (#129, abogado), apagar mantenimiento, perfil de Pablo real
 
 ---
 
