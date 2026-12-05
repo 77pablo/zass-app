@@ -77,7 +77,7 @@ describe('Términos', () => {
 
     const texto = document.body.textContent ?? ''
     expect(texto).not.toMatch(/todav[ií]a no est[aá] activo/i)
-    expect(texto).toMatch(/primer mes gratis/i)
+    expect(texto).toMatch(/primeros 3 meses gratis/i)
     expect(screen.getByRole('link', { name: /planes y precios/i })).toBeInTheDocument()
   })
 

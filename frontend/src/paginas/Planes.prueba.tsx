@@ -51,7 +51,7 @@ const SUSCRIPCION_EN_PRUEBA = {
   vigenteHasta: '2026-12-20T12:00:00Z', diasRestantes: 25, renovacionAutomatica: false,
   esFundador: false, tarjetaInscrita: false,
 }
-/** Fundador con el cupo CONFIRMADO (tarjeta inscrita) y en su mes gratis. */
+/** Fundador con el cupo CONFIRMADO (tarjeta inscrita) y en sus 3 meses gratis. */
 const SUSCRIPCION_FUNDADOR = {
   ...SUSCRIPCION_EN_PRUEBA, plan: 'ZASS! Fundador', vigenteHasta: '2026-12-25T12:00:00Z',
   renovacionAutomatica: true, esFundador: true, tarjetaInscrita: true,
@@ -381,7 +381,7 @@ describe('Planes', () => {
     await userEvent.click(await screen.findByRole('button', { name: /quiero mi cupo/i }))
 
     expect(await screen.findByText(/paga tu primer mes del plan fundador/)).toBeInTheDocument()
-    expect(screen.getByText(/no hay mes gratis/)).toBeInTheDocument()
+    expect(screen.getByText(/no hay meses gratis/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /inscribir mi tarjeta/i })).toBeNull()
     expect(screen.getByRole('button', { name: /pagar \$5\.990/i })).toBeInTheDocument()
     // Nada se cobra ni se abre solo: el pago empieza cuando la persona lo pide.
@@ -556,7 +556,7 @@ describe('Planes', () => {
       pintar(sesion('dentro', ['prestador']))
 
       expect(await screen.findByText('Ya tienes tu cupo de fundador.')).toBeInTheDocument()
-      expect(screen.getByText(/Tu mes gratis dura hasta el/)).toBeInTheDocument()
+      expect(screen.getByText(/Tus 3 meses gratis duran hasta el/)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /quiero mi cupo/i })).toBeNull()
       expect(screen.queryByRole('button', { name: /contratar/i })).toBeNull()
       expect(screen.getAllByText('Ya tienes el plan fundador.')).toHaveLength(2)
@@ -567,7 +567,7 @@ describe('Planes', () => {
       pintar(sesion('dentro', ['prestador']))
 
       expect(await screen.findByText(/Pagas \$5\.990 al mes, para siempre/)).toBeInTheDocument()
-      expect(screen.queryByText(/mes gratis dura/)).toBeNull()
+      expect(screen.queryByText(/meses gratis duran/)).toBeNull()
     })
 
     it('con los 50 cupos tomados, al fundador no se le dice «Cerrado»: el suyo sigue', async () => {

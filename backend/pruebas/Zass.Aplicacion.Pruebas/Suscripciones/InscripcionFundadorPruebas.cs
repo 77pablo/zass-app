@@ -103,7 +103,7 @@ public class InscripcionFundadorPruebas
 
         Assert.False(r.Exito);
         Assert.Equal(Fallas.Conflicto, r.Codigo);
-        Assert.Contains("sin mes gratis", r.Mensaje!);
+        Assert.Contains("sin meses gratis", r.Mensaje!);
         Assert.Empty(_base.IntentosDePago);
         Assert.NotNull(CupoDe(perfil.Id)!.ReservadoHasta);      // sigue reservado, no confirmado
     }
@@ -315,7 +315,7 @@ public class InscripcionFundadorPruebas
         var s = SuscripcionDe(perfil.Id);
         Assert.Equal("fundador", _base.Planes.Single(p => p.Id == s.PlanId).Codigo);
         Assert.Equal(EstadoSuscripcion.Prueba, s.Estado);
-        Assert.Equal(Ahora.AddDays(30), s.VigenteHasta);   // el mes gratis empieza al CONFIRMAR (N3)
+        Assert.Equal(Ahora.AddDays(90), s.VigenteHasta);   // los 3 meses gratis empiezan al CONFIRMAR (N3)
         Assert.True(s.EstaVigente(Ahora));
         Assert.Equal("ref_1", s.ReferenciaPasarela);
     }
@@ -371,19 +371,19 @@ public class InscripcionFundadorPruebas
     }
 
     [Fact]
-    public async Task RN_S7_07_a_quien_le_quedaban_45_dias_no_se_le_quitan_15()
+    public async Task RN_S7_07_a_quien_le_quedaban_100_dias_no_se_le_quitan_10()
     {
-        var perfil = await UnFundadorConCupoReservado(vigenteHasta: Ahora.AddDays(45));
+        var perfil = await UnFundadorConCupoReservado(vigenteHasta: Ahora.AddDays(100));
         await _cobros.IniciarInscripcionFundadorAsync(perfil.Id, "k1");
         LaPasarelaResponde(ElIntento());
 
         await _cobros.ConfirmarAsync(UnAviso());
 
-        Assert.Equal(Ahora.AddDays(45), SuscripcionDe(perfil.Id).VigenteHasta);
+        Assert.Equal(Ahora.AddDays(100), SuscripcionDe(perfil.Id).VigenteHasta);
     }
 
     [Fact]
-    public async Task RN_S7_07_a_quien_le_quedaban_tres_dias_se_le_dan_los_30_y_no_33()
+    public async Task RN_S7_07_a_quien_le_quedaban_tres_dias_se_le_dan_los_90_y_no_93()
     {
         var perfil = await UnFundadorConCupoReservado(vigenteHasta: Ahora.AddDays(3));
         await _cobros.IniciarInscripcionFundadorAsync(perfil.Id, "k1");
@@ -391,7 +391,7 @@ public class InscripcionFundadorPruebas
 
         await _cobros.ConfirmarAsync(UnAviso());
 
-        Assert.Equal(Ahora.AddDays(30), SuscripcionDe(perfil.Id).VigenteHasta);
+        Assert.Equal(Ahora.AddDays(90), SuscripcionDe(perfil.Id).VigenteHasta);
     }
 
     [Fact]
@@ -604,7 +604,7 @@ public class InscripcionFundadorPruebas
 
         Assert.True(r.Valor!.Aprobado);
         Assert.Equal(EstadoIntentoPago.Pagado, intento.Estado);
-        Assert.Equal(Ahora.AddDays(30), SuscripcionDe(perfil.Id).VigenteHasta);
+        Assert.Equal(Ahora.AddDays(90), SuscripcionDe(perfil.Id).VigenteHasta);
         Assert.NotNull(CupoDe(perfil.Id));
     }
 
@@ -771,7 +771,7 @@ public class InscripcionFundadorPruebas
         LaPasarelaResponde(ElIntento());
         await _cobros.ConfirmarAsync(UnAviso());
 
-        _reloj.Avanzar(TimeSpan.FromDays(31));
+        _reloj.Avanzar(TimeSpan.FromDays(91));
         await _suscripciones.CorrerDiarioAsync();
 
         Assert.Null(CupoDe(perfil.Id));
@@ -781,13 +781,13 @@ public class InscripcionFundadorPruebas
     [Fact]
     public async Task El_aviso_de_que_termina_el_mes_gratis_le_pide_la_tarjeta_a_quien_no_la_tiene()
     {
-        var sinTarjeta = UnFundadorDeAntesSinTarjeta();   // de la regla del 20-nov
+        var sinTarjeta = UnFundadorDeAntesSinTarjeta(vigenteHasta: Ahora.AddDays(90));
         var conTarjeta = await UnFundadorConCupoReservado(vigenteHasta: Ahora.AddDays(3));
         await _cobros.IniciarInscripcionFundadorAsync(conTarjeta.Id, "k1");
         LaPasarelaResponde(ElIntento());
         await _cobros.ConfirmarAsync(UnAviso());
 
-        _reloj.Avanzar(TimeSpan.FromDays(25));   // le quedan 5 dias: toca el aviso de 7
+        _reloj.Avanzar(TimeSpan.FromDays(85));   // le quedan 5 dias: toca el aviso de 7
         await _suscripciones.CorrerDiarioAsync();
 
         var avisos = _cola.Encoladas.Where(n => n.Tipo == TipoNotificacion.SuscripcionPorVencer).ToList();
