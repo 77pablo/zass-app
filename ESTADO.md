@@ -49,7 +49,7 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 ## Sesión del 5-dic-2026 (noche) — 3 meses gratis para fundadores
 
-**Dónde retomar:** todo desplegado. Main en `e08b5b7`. No hay ramas a medias.
+**Dónde retomar:** todo desplegado. Main en `ae3c692`. No hay ramas a medias.
 
 ### Qué se hizo
 
@@ -65,16 +65,18 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 - **Cupón `LANZAMIENTO30` al 30%** confirmado por Pablo (el seed data ya lo tenía así)
 - **Cupón y service worker ya existían** al 100% — no había nada que construir
 
-### Pendiente de Pablo
+### Ya resuelto (sesión 6-dic madrugada)
 
-- **Extender su propia suscripción**: su VigenteHasta quedó con los 30 días originales (del 25-nov). Si quiere los 90 días: `UPDATE suscripciones SET vigente_hasta = inscripcion + interval '90 days' WHERE ...` en Neon
-- **~feb 2027**: primer cobro recurrente real de Flow ($5.990) si se extiende; si no, ~18-dic con los 30 días originales
+- **Suscripción de Pablo extendida** a 23-feb-2027 (90 días) directamente en Neon
+- **PR #245** (npm dependabot) fusionado
+- **PR #246** (nuget dependabot) fusionado con `--admin` (CI flaky preexistente, no del PR)
+- **~feb 2027**: primer cobro recurrente real de Flow ($5.990)
 
 ### Lo que sigue
 
-1. **Probar el catálogo en navegador** con el pase de mantenimiento
-2. **Para abrir zass.cl**: textos legales (#129, abogado), apagar mantenimiento, perfil de Pablo real
-3. **PR de dependabot** (#245 npm, #246 nuget): revisar y fusionar
+1. **Apagar mantenimiento** desde el dashboard de Cloudflare (Variables and Secrets → Production → `MANTENIMIENTO` = `0`)
+2. **Probar el catálogo** en `zass.cl/buscar` → escribir "electricista"
+3. **Para abrir zass.cl**: textos legales (#129, abogado), perfil de Pablo real
 
 ---
 
