@@ -117,7 +117,7 @@ describe('recuperar la contraseña (API-14)', () => {
     respuestas['/api/auth/contrasena/recuperar'] = new Response(null, { status: 204 })
     en('/recuperar-contrasena')
 
-    await u.type(screen.getByLabelText('Correo'), '  nadie@ejemplo.cl ')
+    await u.type(await screen.findByLabelText('Correo'), '  nadie@ejemplo.cl ')
     await u.click(screen.getByRole('button', { name: /mandarme el enlace/i }))
 
     expect(await screen.findByText(/Si hay una cuenta con ese correo/)).toBeInTheDocument()
@@ -128,7 +128,7 @@ describe('recuperar la contraseña (API-14)', () => {
     const u = userEvent.setup()
     en('/recuperar-contrasena')
 
-    await u.click(screen.getByRole('button', { name: /mandarme el enlace/i }))
+    await u.click(await screen.findByRole('button', { name: /mandarme el enlace/i }))
     expect(screen.getByText('Escribe tu correo.')).toBeInTheDocument()
     await u.type(screen.getByLabelText('Correo'), 'sin-arroba')
     await u.click(screen.getByRole('button', { name: /mandarme el enlace/i }))
@@ -143,7 +143,7 @@ describe('elegir una contraseña nueva (API-15)', () => {
     respuestas['/api/auth/contrasena/restablecer'] = new Response(null, { status: 204 })
     en('/restablecer-contrasena?token=tok')
 
-    await u.type(screen.getByLabelText('Contraseña nueva'), 'una-clave-bien-larga')
+    await u.type(await screen.findByLabelText('Contraseña nueva'), 'una-clave-bien-larga')
     await u.click(screen.getByRole('button', { name: /cambiar contraseña/i }))
 
     expect(await screen.findByRole('heading', { name: 'Contraseña cambiada' })).toBeInTheDocument()
@@ -158,7 +158,7 @@ describe('elegir una contraseña nueva (API-15)', () => {
     const u = userEvent.setup()
     en('/restablecer-contrasena?token=tok')
 
-    await u.type(screen.getByLabelText('Contraseña nueva'), 'corta')
+    await u.type(await screen.findByLabelText('Contraseña nueva'), 'corta')
     await u.click(screen.getByRole('button', { name: /cambiar contraseña/i }))
 
     expect(screen.getByText('Usa al menos 10 caracteres.')).toBeInTheDocument()
@@ -170,25 +170,25 @@ describe('elegir una contraseña nueva (API-15)', () => {
     respuestas['/api/auth/contrasena/restablecer'] = json({ title: 'x', detail: 'El enlace venció.' }, 400)
     en('/restablecer-contrasena?token=tok')
 
-    await u.type(screen.getByLabelText('Contraseña nueva'), 'una-clave-bien-larga')
+    await u.type(await screen.findByLabelText('Contraseña nueva'), 'una-clave-bien-larga')
     await u.click(screen.getByRole('button', { name: /cambiar contraseña/i }))
 
     expect(await screen.findByText('El enlace venció.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /cambiar contraseña/i })).toBeEnabled()
   })
 
-  it('sin token manda a pedir un enlace nuevo y no muestra el formulario', () => {
+  it('sin token manda a pedir un enlace nuevo y no muestra el formulario', async () => {
     en('/restablecer-contrasena')
 
-    expect(screen.getByRole('link', { name: /pedir un enlace nuevo/i })).toHaveAttribute('href', '/recuperar-contrasena')
+    expect(await screen.findByRole('link', { name: /pedir un enlace nuevo/i })).toHaveAttribute('href', '/recuperar-contrasena')
     expect(screen.queryByLabelText('Contraseña nueva')).not.toBeInTheDocument()
   })
 })
 
 describe('entrar', () => {
-  it('ofrece recuperar la contraseña', () => {
+  it('ofrece recuperar la contraseña', async () => {
     en('/entrar')
 
-    expect(screen.getByRole('link', { name: /olvidé mi contraseña/i })).toHaveAttribute('href', '/recuperar-contrasena')
+    expect(await screen.findByRole('link', { name: /olvidé mi contraseña/i })).toHaveAttribute('href', '/recuperar-contrasena')
   })
 })

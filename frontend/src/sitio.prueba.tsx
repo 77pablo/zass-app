@@ -679,7 +679,7 @@ describe('el sitio de varias paginas', () => {
   it('el titulo de la pestana cambia con la pagina', async () => {
     en('/profesionales')
 
-    await screen.findByRole('heading', { level: 1 })
+    await screen.findByRole('heading', { level: 1, name: /cuadras de ti/ })
     expect(document.title).toBe('Para profesionales · ZASS!')
   })
 })
