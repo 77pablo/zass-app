@@ -1,48 +1,86 @@
-# Plan de trabajo de Joaquín — al 2 de diciembre de 2026
+# Plan de trabajo de Joaquín — al 6 de diciembre de 2026
 
 El plan del equipo entero está en `PLAN-TERMINAR-LA-WEB.md`. Este archivo es tu cola y tu permiso para avanzar. Manda sobre
-cualquier lista anterior (`TRASPASO.md`, `TRASPASO-12-NOV.md`, la versión vieja de este archivo en
-la rama `plan-joaquin`): esas tienen cosas que ya están hechas.
+cualquier lista anterior (`TRASPASO.md`, `TRASPASO-12-NOV.md`, versiones viejas de este archivo):
+esas tienen cosas que ya están hechas.
 
 **Si retomas desde cero, dile a Claude: «sigue con plan-joaquin de zass».** Él lee esto,
 `ESTADO.md` y `CONTRIBUIR.md`, y sigue por la primera tarea sin terminar.
 
 ---
 
-## ⚡ Actualización del 2-dic — TU COLA (lee esta sección primero)
+## ⚡ Actualización del 6-dic — TU COLA (lee esta sección primero)
 
-**JQ-22 y JQ-25 fusionados (2-dic).** Tu portada nueva (#247) **es ahora la portada principal** (`/`).
-Pablo la aprobó y la puso en la ruta raíz. `/nueva-portada` redirige a `/`.
+**Todo lo del 2-dic está hecho.** JQ-18, JQ-21, JQ-22, JQ-23, JQ-24, JQ-25, portada nueva, estilo parte 1 y 2: todo fusionado. Buen trabajo.
 
-### Tu diseño es el estándar del sitio (Pablo, 2-dic)
+### Cambio importante: Esteban ya no trabaja en ZASS
 
-**Tienes libertad total para decidir el diseño y el estilo de TODAS las pantallas.** Las tareas JQ-19a a JQ-19d
-(«estilo iPhone») quedan **eliminadas** del plan. La guía `DISENO-ESTILO-IPHONE.md` ya no rige.
-El lenguaje visual de tu portada nueva (oscuro pizarra, tipografía grande, ámbar de acento) es la dirección
-que seguimos. Aplícalo a las demás pantallas cuando las toques, a tu criterio.
+Pablo decidió el 6-dic que **Esteban sale del proyecto**. Las tareas que eran de Esteban (ES-4, ES-5, ES-8) ahora son tuyas.
+ES-6 (Flow en producción) y ES-7 (boleta) siguen siendo de Pablo.
 
-Requisitos mínimos: que se vea profesional, funcione en celular (390 px) y en escritorio (1280 px),
-y pase accesibilidad (`axe` en 0, teclado en orden).
+### Tu diseño sigue siendo el estándar del sitio (Pablo, 2-dic)
 
-**Tu cola, en este orden** (lo de arriba bloquea a lo de abajo):
+Libertad total para el diseño de todas las pantallas. Requisitos mínimos: profesional, celular (390 px), escritorio (1280 px),
+accesibilidad (`axe` en 0, teclado en orden).
 
-| Orden | ID | Qué | Urgencia |
-|---|---|---|---|
-| 1 | **JQ-18** | Fotos de trabajos, **la pantalla** (T69 ya está en `main`, así que arranca) | Alta: sin ella el prestador no puede subir fotos |
-| 2 | **JQ-23** | **Revisar en navegador las pantallas del panel interno** (JQ-11 a JQ-14, que las construyeron agentes). A 390 px y a 1280 px. Reportar defectos y arreglarlos. Ver detalle abajo | Media |
-| 3 | **JQ-24** | **Esqueletos de carga** en las pantallas que traen datos (Buscar, Ficha, Mis citas, Planes, Panel interno). Ver detalle abajo | Media: se nota mucho en el celular |
-| 4 | **JQ-21** | Correr `verificacion-interna.mjs` del #159 y dejar el resultado en un PR | Baja |
-| 5 | — | **Mejorar el estilo** de las pantallas que lo necesiten, a tu criterio | A tu ritmo |
+### Tu cola nueva, en este orden
 
-**Lo que ya está hecho (no repetir):**
-- ✅ JQ-1 a JQ-17 — todos fusionados
-- ✅ JQ-20 — borradores heredados fusionados
-- ✅ JQ-22 — guardados en la navegación + defecto D1 (fusionado 2-dic)
-- ✅ JQ-25 — lazy loading de rutas (fusionado 2-dic)
+| Orden | ID | Qué | Urgencia | Origen |
+|---|---|---|---|---|
+| 1 | **JQ-26** | **«Mi cuenta»**: revisar y completar la pantalla (`MiCuenta.tsx`, `MiSeguridad.tsx`). Ver detalle abajo | **Alta** | Era ES-4 |
+| 2 | **JQ-27** | **Eliminar mi cuenta** (CS-04): flujo completo de borrado. Ver detalle abajo | **Alta** | Era ES-5 |
+| 3 | **JQ-5** | **Que contactar quede registrado**: la ficha tiene que llamar al endpoint de contacto. Ver sección 3 abajo | Alta | Pendiente |
+| 4 | **JQ-6** | **Datos de demostración creíbles**: prestadores chilenos reales, búsqueda que no se vea vacía. Ver sección 3 | Alta: bloquea abrir | Pendiente |
+| 5 | **JQ-28** | **Cupones desde el panel interno**: crear, listar, activar/desactivar cupones. Ver detalle abajo | Media | Era ES-8 |
+| 6 | **JQ-3** | **Recordatorios de cita** (24 h y 2 h): el planificador los encola, con plantilla. Ver sección 3 | Media | Pendiente |
+| 7 | **JQ-4** | **Tarjetas NFC el resto** (API-55 a API-59): crear, listar, dar de baja, registrar escaneo. Ver sección 3 | Media | Pendiente |
+| 8 | **JQ-7** | **El camino del pago en navegador**: ampliar el guion de Playwright. Ver sección 3 | Baja | Pendiente |
+| 9 | — | **Mejorar el estilo** de las pantallas que lo necesiten, a tu criterio | A tu ritmo | — |
 
-**Lo que NO es tuyo (no lo toques):**
-- Pablo: seguridad (ya cerrada), producción (migraciones, Render, Cloudflare), el secreto X-Origen (P-11), la prueba final (P-8)
-- Esteban: ES-4 «Mi cuenta» (ya existe `MiCuenta.tsx` y `MiSeguridad.tsx`), ES-5 eliminar la cuenta, ES-6 Flow en producción, ES-7 boleta, ES-8 cupones
+### Lo que ya está hecho (no repetir)
+
+- ✅ JQ-1 a JQ-18 — todos fusionados
+- ✅ JQ-20 a JQ-25 — todos fusionados (portada nueva incluida)
+- ✅ Estilo parte 1 y 2 — fusionados
+
+### Lo que NO es tuyo (no lo toques)
+
+- Pablo: seguridad (ya cerrada), producción (migraciones, Render, Cloudflare), el secreto X-Origen (P-11), la prueba final (P-8), Flow en producción (ES-6), boleta (ES-7)
+
+---
+
+### JQ-26 — «Mi cuenta» (era ES-4) · N2
+
+Ya existen `MiCuenta.tsx` y `MiSeguridad.tsx`. Lo que falta:
+
+- **Revisar en navegador** a 390 px y 1280 px. Aplicar tu lenguaje visual (oscuro pizarra, ámbar de acento).
+- Que funcione: cambiar correo (con verificación), cambiar contraseña, ver datos del plan activo.
+- **Enlace al plan**: desde «Mi cuenta» se ve qué plan tiene, cuándo vence, y un enlace a `/planes` para cambiarse.
+- Pruebas de interfaz. **Mutación:** cambiar la contraseña sin escribir la actual tiene que fallar.
+
+### JQ-27 — Eliminar mi cuenta (era ES-5, CS-04) · N2
+
+El usuario tiene derecho a borrar su cuenta y todos sus datos. Existía el PR #76 como borrador.
+
+Qué tiene que quedar:
+- Pantalla de confirmación: pide la contraseña y muestra qué se va a borrar (perfil, credenciales, archivos, reseñas propias, citas futuras).
+- **En el servidor**: borrar archivos de R2 con `IAlmacenDeArchivos.BorrarAsync`, borrar credenciales, cancelar suscripción activa, marcar la cuenta como eliminada (soft delete, no borrar la fila: por auditoría).
+- Las reseñas que **otros** le escribieron al prestador se anonimizan, no se borran (la reseña se queda, el autor dice «Usuario eliminado»).
+- Las citas futuras se cancelan con aviso al otro lado.
+- **Después de borrar**: cierra la sesión y redirige a la portada con un mensaje de despedida.
+- Pruebas de integración. **Mutación:** eliminar sin contraseña tiene que fallar.
+
+### JQ-28 — Cupones desde el panel interno (era ES-8) · N2
+
+El cupón `LANZAMIENTO30` ya existe en la base (seed). Lo que falta es que un administrador pueda gestionarlos.
+
+Qué tiene que quedar:
+- Pantalla `/interno/cupones` (solo rol `administrador`).
+- **Listar** cupones: código, porcentaje, usos/límite, activo/inactivo.
+- **Crear** un cupón: código, porcentaje (1-100), límite de usos (opcional), fecha de expiración (opcional).
+- **Activar/desactivar** un cupón existente.
+- No se borran cupones (por trazabilidad): solo se desactivan.
+- Pruebas. **Mutación:** crear un cupón con porcentaje 0 o mayor a 100 tiene que fallar en la API.
 
 ---
 
