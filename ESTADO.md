@@ -1,6 +1,8 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 5 de diciembre de 2026: **PR #257 catálogo completo fusionado y desplegado, test preexistente de la paleta arreglado, PR #230 cerrado**. Ver **«Sesión del 5-dic-2026»** justo debajo.
+**Última sesión:** 5 de diciembre de 2026 (noche): **3 meses gratis para fundadores (PR #258), desplegado en Render y Cloudflare**. Ver **«Sesión del 5-dic-2026 (noche)»** justo debajo.
+
+**Sesión anterior:** 5-dic (tarde): PR #257 catálogo completo fusionado y desplegado, test preexistente de la paleta arreglado, PR #230 cerrado.
 
 **Sesión anterior:** 28-nov: tres PR fusionados (#241, #226, #242), producción al día, P-11 secreto de origen ACTIVADO y worktrees limpiados (35→1).
 
@@ -45,6 +47,37 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 ---
 
+## Sesión del 5-dic-2026 (noche) — 3 meses gratis para fundadores
+
+**Dónde retomar:** todo desplegado. Main en `e08b5b7`. No hay ramas a medias.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **PR #258 fusionado** (squash, `--admin`) | `DiasDeMesGratis` de 30 → 90. Textos actualizados en Planes, Términos, PagoSimulado y mensajes del backend. 13 archivos de tests ajustados (fechas hardcodeadas de zona horaria, ventana de cobro, cobro automático, conciliación e inscripción) |
+| **API desplegada** | Render deploy `dep-dcaabcp7lnhs73arffe0` → live |
+| **Frontend desplegado** | Cloudflare Pages (`e42f89f0`) |
+
+### Decisiones tomadas
+
+- **3 meses gratis** en vez de 1 para fundadores (decisión de Pablo)
+- **Cupón `LANZAMIENTO30` al 30%** confirmado por Pablo (el seed data ya lo tenía así)
+- **Cupón y service worker ya existían** al 100% — no había nada que construir
+
+### Pendiente de Pablo
+
+- **Extender su propia suscripción**: su VigenteHasta quedó con los 30 días originales (del 25-nov). Si quiere los 90 días: `UPDATE suscripciones SET vigente_hasta = inscripcion + interval '90 days' WHERE ...` en Neon
+- **~feb 2027**: primer cobro recurrente real de Flow ($5.990) si se extiende; si no, ~18-dic con los 30 días originales
+
+### Lo que sigue
+
+1. **Probar el catálogo en navegador** con el pase de mantenimiento
+2. **Para abrir zass.cl**: textos legales (#129, abogado), apagar mantenimiento, perfil de Pablo real
+3. **PR de dependabot** (#245 npm, #246 nuget): revisar y fusionar
+
+---
+
 ## Sesión del 5-dic-2026 — catálogo completo en producción
 
 **Dónde retomar («sigamos con zass»):** todo desplegado y comprobado. Main en `2182cd6`. No hay ramas a medias.
@@ -73,12 +106,12 @@ Joaquín fusionó 8 PR entre el 29-nov y el 4-dic: portada nueva (#247), guardad
 | #245 | deps: npm (dependabot) | Abierto, revisar |
 | #129 | Textos legales | Borrador, espera abogado |
 
-### Lo que sigue
+### Lo que sigue (superado por la sesión de la noche)
 
-1. **Cupón de descuento** (decidido 12-nov, 20% primer mes pagado): no existe nada construido
-2. **Service worker / PWA**: requisito para el camino a app con Capacitor
+1. ~~**Cupón de descuento**~~: ya existía al 100%, `LANZAMIENTO30` al 30% confirmado
+2. ~~**Service worker / PWA**~~: ya existía (`public/sw.js`)
 3. **Probar el catálogo en navegador** con el pase de mantenimiento
-4. **~18-dic**: primer cobro recurrente real de Flow ($5.990) a la suscripción de Pablo → vigilar
+4. ~~**~18-dic**: primer cobro~~ → ahora ~feb 2027 (3 meses gratis)
 5. **Para abrir zass.cl**: textos legales (#129, abogado), apagar mantenimiento, perfil de Pablo real
 
 ---
