@@ -1,6 +1,8 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 5 de diciembre de 2026 (noche): **3 meses gratis para fundadores (PR #258), desplegado en Render y Cloudflare**. Ver **«Sesión del 5-dic-2026 (noche)»** justo debajo.
+**Última sesión:** 6 de diciembre de 2026: **Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados**. Ver **«Sesión del 6-dic-2026»** justo debajo.
+
+**Sesión anterior:** 5-dic (noche): 3 meses gratis para fundadores (PR #258), desplegado en Render y Cloudflare.
 
 **Sesión anterior:** 5-dic (tarde): PR #257 catálogo completo fusionado y desplegado, test preexistente de la paleta arreglado, PR #230 cerrado.
 
@@ -44,6 +46,51 @@ repositorio en GitHub).
 
 Este archivo existe para retomar sin reconstruir contexto. Dice **qué está hecho y
 comprobado**, **qué no**, y **el siguiente paso exacto**.
+
+---
+
+## Sesión del 6-dic-2026 — Esteban sale, cola de Joaquín actualizada
+
+**Dónde retomar:** main en `b164482`. No hay ramas a medias. Todo desplegado (desde la sesión anterior).
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **PLAN-JOAQUIN.md actualizado** | Cola del 6-dic: 9 tareas. Esteban sale; sus ES-4/ES-5/ES-8 pasan a Joaquín como JQ-26/JQ-27/JQ-28 |
+| **Issue #243 actualizado** | Nueva cola completa con prioridades |
+| **Commit subido a main** | `b164482` directo (solo el plan, sin código) |
+
+### Decisión de Pablo
+
+- **Esteban (lazyctm) sale del proyecto.** No tenía actividad desde el 21-nov. Todo lo de frontend e interfaz es ahora de Joaquín.
+- ES-6 (Flow en prod) y ES-7 (boleta) siguen siendo de Pablo.
+
+### Cola de Joaquín (priorizada)
+
+1. JQ-26 — «Mi cuenta» (era ES-4)
+2. JQ-27 — Eliminar mi cuenta (era ES-5)
+3. JQ-5 — Que contactar quede registrado
+4. JQ-6 — Datos de demostración creíbles (bloquea abrir)
+5. JQ-28 — Cupones desde el panel (era ES-8)
+6. JQ-3 — Recordatorios de cita (24h y 2h)
+7. JQ-4 — Tarjetas NFC completas (API-55 a 59)
+8. JQ-7 — Camino del pago en navegador
+9. Estilo general a su criterio
+
+### Lo que sigue (de Pablo)
+
+1. **Apagar mantenimiento** desde el dashboard de Cloudflare (Variables and Secrets → Production → `MANTENIMIENTO` = `0`)
+2. **Probar el catálogo** en zass.cl/buscar → escribir "electricista"
+3. **Para abrir zass.cl**: textos legales (#129, abogado), perfil real de Pablo
+4. **Boleta electrónica** (ES-7)
+5. **Depositar capital** $150.000 en Scotiabank
+6. **Vigilar ~feb 2027**: primer cobro real de Flow
+
+### PR abiertos
+
+- **#129** — textos legales (borrador, necesita abogado)
+- **#243** — issue de Joaquín (cola nueva)
 
 ---
 
