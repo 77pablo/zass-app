@@ -11,6 +11,7 @@ using Zass.Dominio.Agenda;
 using Zass.Dominio.Catalogo;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Identidad;
+using Zass.Dominio.Reputacion;
 using Zass.Dominio.Suscripciones;
 
 namespace Zass.Integracion.Pruebas;
@@ -133,6 +134,7 @@ public class ApiEliminarCuentaPruebas : IAsyncLifetime
         {
             await ctx.Database.ExecuteSqlRawAsync(
                 """
+                DELETE FROM resenas      WHERE perfil_prestador_id = {0};
                 DELETE FROM contactos    WHERE perfil_prestador_id = {0};
                 DELETE FROM cambios_cita WHERE cita_id IN (SELECT id FROM citas WHERE perfil_prestador_id = {0});
                 DELETE FROM citas        WHERE perfil_prestador_id = {0};
@@ -250,6 +252,53 @@ public class ApiEliminarCuentaPruebas : IAsyncLifetime
 
     // ------------------------------------------------------------- el cliente se va
 
+    /// <summary>
+    /// JQ-27 / RN-S1-07: la reseña que el cliente le dejó al prestador sigue publicada después de que
+    /// el cliente elimina su cuenta. Lo público nunca lleva autor (CU-16 §7), así que tampoco sale
+    /// nada de quien se fue: ni su correo ni su id. En la base, el autor queda como «Usuario eliminado».
+    /// </summary>
+    [Fact]
+    public async Task La_resena_que_escribio_quien_elimina_su_cuenta_sigue_publicada_y_sin_rastro_del_autor()
+    {
+        var autor = await UnBuscadorConSesionAsync();
+        string correo;
+        var comentario = $"Muy buena atención, puntual y clara. Marca {_marca}.";
+        using (var ctx = ContextoDePrueba.Crear())
+        {
+            correo = (await ctx.Usuarios.SingleAsync(u => u.Id == autor)).Correo;
+            var contacto = new Contacto
+            {
+                BuscadorId = autor, PerfilPrestadorId = _perfil,
+                Origen = OrigenContacto.Ficha, Canal = CanalContacto.Whatsapp,
+            };
+            ctx.Contactos.Add(contacto);
+            ctx.Resenas.Add(new Resena
+            {
+                ContactoId = contacto.Id, PerfilPrestadorId = _perfil, AutorId = autor,
+                Calificacion = 5, Comentario = comentario,
+            });
+            await ctx.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await EliminarAsync(_comoBuscador, new { contrasena = Clave })).StatusCode);
+
+        using var anonimo = Cliente();
+        var r = await anonimo.GetAsync($"/api/prestadores/baja-{_marca}/resenas");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var cuerpo = await r.Content.ReadAsStringAsync();
+        Assert.Contains($"Marca {_marca}.", cuerpo);
+        Assert.DoesNotContain(correo, cuerpo);
+        Assert.DoesNotContain(autor.ToString(), cuerpo);
+        Assert.DoesNotContain(autor.ToString("N"), cuerpo);
+        Assert.DoesNotContain("autor", cuerpo, StringComparison.OrdinalIgnoreCase);
+
+        using var despues = ContextoDePrueba.Crear();
+        var usuario = await despues.Usuarios.SingleAsync(u => u.Id == autor);
+        Assert.Equal(EstadoCuenta.Eliminada, usuario.Estado);
+        Assert.Equal("Usuario eliminado", usuario.Nombre);
+        Assert.Equal(EstadoResena.Publicada, (await despues.Resenas.SingleAsync(x => x.AutorId == autor)).Estado);
+    }
+
     [Fact]
     public async Task El_cliente_elimina_su_cuenta_su_cita_futura_se_cancela_y_el_prestador_recibe_el_aviso()
     {
@@ -326,13 +375,38 @@ public class ApiEliminarCuentaPruebas : IAsyncLifetime
     [Fact]
     public async Task Sin_contrasena_responde_400_con_el_motivo_y_no_toca_nada()
     {
+        await UnBuscadorConSesionAsync();
+        var futura = await AgendarMananaAsync();
         await EntrarComoPrestadorAsync();
 
         var r = await EliminarAsync(_comoPrestador, new { contrasena = "" });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("Escribe tu contraseña para confirmar.", await r.Content.ReadAsStringAsync());
+        await NadaCambioAsync(futura);
+    }
+
+    // JQ-27: sin el campo, y no solo con el campo vacío. Un cliente que olvida mandarlo no borra nada.
+    [Fact]
+    public async Task Sin_el_campo_contrasena_responde_400_y_no_toca_nada()
+    {
+        await UnBuscadorConSesionAsync();
+        var futura = await AgendarMananaAsync();
+        await EntrarComoPrestadorAsync();
+
+        var r = await EliminarAsync(_comoPrestador, new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        await NadaCambioAsync(futura);
+    }
+
+    /// <summary>La cita sigue en pie, la suscripción activa, la cuenta activa y la sesión abierta.</summary>
+    private async Task NadaCambioAsync(Guid cita)
+    {
         using var ctx = ContextoDePrueba.Crear();
+        Assert.NotEqual(EstadoCita.Cancelada, (await ctx.Citas.SingleAsync(c => c.Id == cita)).Estado);
+        Assert.Equal(EstadoSuscripcion.Activa, (await ctx.Suscripciones.SingleAsync(s => s.Id == _suscripcion)).Estado);
         Assert.Equal(EstadoCuenta.Activa, (await ctx.Usuarios.SingleAsync(u => u.Id == _prestadorUsuario)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await _comoPrestador.GetAsync("/api/mi/cuenta")).StatusCode);
     }
 }

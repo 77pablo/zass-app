@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ErrorApi } from '../api/cliente'
 import { Campo } from '../componentes/Campo'
 import { eliminarMiCuenta, estadoMfa } from '../funciones/identidad/servicio'
 import * as T from '../funciones/identidad/textosDeCuenta'
+import { ESTADO_DESPEDIDA } from '../marco/despedida'
 import { PaginaCargando } from '../marco/PaginaCargando'
 import { useMeta } from '../marco/useMeta'
 import { useTitulo } from '../marco/useTitulo'
@@ -23,6 +24,7 @@ export function MiCuenta() {
   useMeta({ noindex: true })
   useTitulo(T.TITULO)
   const { estado, usuario, recargar } = useSesion()
+  const navegar = useNavigate()
 
   const [contrasena, setContrasena] = useState('')
   const [codigo, setCodigo] = useState('')
@@ -67,6 +69,9 @@ export function MiCuenta() {
     try {
       await eliminarMiCuenta(contrasena, conMfa ? codigo.trim() : undefined)
       setEliminada(true)
+      // JQ-27: a la portada, que se despide. Va ANTES de recargar la sesión: con la sesión ya
+      // 'fuera', esta página mandaría a /entrar.
+      navegar('/', { replace: true, state: ESTADO_DESPEDIDA })
       // La API ya cerró la sesión: que el resto del sitio (la cabecera) se entere.
       await recargar()
     } catch (err) {

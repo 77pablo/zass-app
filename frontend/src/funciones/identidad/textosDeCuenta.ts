@@ -31,5 +31,5 @@ export const ELIMINANDO = 'Eliminando…'
 export const ERROR_GENERICO = 'No pudimos eliminar tu cuenta. Intenta de nuevo.'
 
 export const ELIMINADA_TITULO = 'Tu cuenta fue eliminada'
-export const ELIMINADA_TEXTO = 'Ya no hay una cuenta tuya en ZASS!. Si algún día quieres volver, puedes crear una nueva.'
+export const ELIMINADA_TEXTO = 'Si algún día quieres volver, puedes crear una cuenta nueva en ZASS!'
 export const VOLVER_AL_INICIO = 'Volver al inicio'
