@@ -79,9 +79,6 @@ public sealed partial class ServicioCuponesInternos : IServicioCuponesInternos
                 "El código debe tener de 3 a 30 letras o números, sin espacios ni tildes.");
 
         // 1..100: lo mismo que ck_cupon_porcentaje, pero dicho antes de llegar a la base.
-        if (cmd.Porcentaje < PorcentajeMinimo || cmd.Porcentaje > PorcentajeMaximo)
-            return Resultado.Falla<CuponInternoDto>(Fallas.Validacion,
-                "El porcentaje de descuento debe estar entre 1 y 100.");
 
         if (cmd.VenceEn is null)
             return Resultado.Falla<CuponInternoDto>(Fallas.Validacion,
