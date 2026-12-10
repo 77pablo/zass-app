@@ -5,6 +5,7 @@ import { useCatalogo, useComunidad, type Cargado } from '../api/useCargado'
 import type { Rubro, Zona } from '../api/catalogo'
 import { miPerfilBuscador, type MiPerfilBuscador } from '../funciones/buscador/servicio'
 import { Aparece } from '../marco/Aparece'
+import { AvisoDeDespedida } from '../marco/AvisoDeDespedida'
 import { BarraDeBusqueda } from '../marco/BarraDeBusqueda'
 import { Icono } from '../marco/Icono'
 import { Monograma } from '../marco/Monograma'
@@ -149,6 +150,7 @@ export function Portada() {
 
   return (
     <>
+      <AvisoDeDespedida />
       <section className="hero" onPointerMove={seguir}>
         <div className="hero-fondo" aria-hidden="true"><span className="hero-foco" /><span className="orbe orbe--1" /><span className="orbe orbe--2" /></div>
         <div className="contenedor hero-rejilla">

@@ -326,13 +326,38 @@ public class ApiEliminarCuentaPruebas : IAsyncLifetime
     [Fact]
     public async Task Sin_contrasena_responde_400_con_el_motivo_y_no_toca_nada()
     {
+        await UnBuscadorConSesionAsync();
+        var futura = await AgendarMananaAsync();
         await EntrarComoPrestadorAsync();
 
         var r = await EliminarAsync(_comoPrestador, new { contrasena = "" });
 
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Contains("Escribe tu contraseña para confirmar.", await r.Content.ReadAsStringAsync());
+        await NadaCambioAsync(futura);
+    }
+
+    // JQ-27: sin el campo, y no solo con el campo vacío. Un cliente que olvida mandarlo no borra nada.
+    [Fact]
+    public async Task Sin_el_campo_contrasena_responde_400_y_no_toca_nada()
+    {
+        await UnBuscadorConSesionAsync();
+        var futura = await AgendarMananaAsync();
+        await EntrarComoPrestadorAsync();
+
+        var r = await EliminarAsync(_comoPrestador, new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        await NadaCambioAsync(futura);
+    }
+
+    /// <summary>La cita sigue en pie, la suscripción activa, la cuenta activa y la sesión abierta.</summary>
+    private async Task NadaCambioAsync(Guid cita)
+    {
         using var ctx = ContextoDePrueba.Crear();
+        Assert.NotEqual(EstadoCita.Cancelada, (await ctx.Citas.SingleAsync(c => c.Id == cita)).Estado);
+        Assert.Equal(EstadoSuscripcion.Activa, (await ctx.Suscripciones.SingleAsync(s => s.Id == _suscripcion)).Estado);
         Assert.Equal(EstadoCuenta.Activa, (await ctx.Usuarios.SingleAsync(u => u.Id == _prestadorUsuario)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await _comoPrestador.GetAsync("/api/mi/cuenta")).StatusCode);
     }
 }
