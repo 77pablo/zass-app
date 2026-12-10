@@ -182,11 +182,26 @@ function renovarSesion(): Promise<boolean> {
  * "contrasena incorrecta", no "token vencido", y renovar ahi enmascararia el error real.
  */
 async function conRenovacion(
-  ruta: string, hacer: () => Promise<Response>,
+  ruta: string, hacer: () => Promise<Response>, respetarRechazo = false,
 ): Promise<Response> {
   const r = await hacer()
   if (r.status !== 401 || ruta.startsWith('/api/auth/')) return r
+  if (respetarRechazo && (await traeMotivo(r))) return r
   return (await renovarSesion()) ? hacer() : r
+}
+
+/**
+ * JQ-26. ¿El 401 trae un motivo escrito por la API (`detail`)? Un token vencido llega sin él
+ * (solo el título genérico); un rechazo como «La contraseña actual no es esa.» lo trae. Se lee
+ * una COPIA: la respuesta original queda entera para quien la tenga que leer después.
+ */
+async function traeMotivo(r: Response): Promise<boolean> {
+  try {
+    const cuerpo = (await r.clone().json()) as { detail?: unknown }
+    return typeof cuerpo.detail === 'string' && cuerpo.detail !== ''
+  } catch {
+    return false
+  }
 }
 
 /** GET. No lleva token CSRF porque no cambia nada. */
@@ -223,8 +238,13 @@ export async function enviar<T>(
   /**
    * `keepalive`: que la peticion sobreviva si la pagina se va enseguida (un `tel:` o un
    * `mailto:` que abre otra aplicacion). Solo lo pide quien lo necesita; por defecto, no.
+   *
+   * `sinRenovarSiRechaza` (JQ-26): un 401 que trae su motivo (`detail`) es la respuesta, no un
+   * token vencido, y no se renueva ni se repite. Lo pide el cambio de contraseña: su 401 es
+   * «la actual no es esa», y repetirlo sumaba DOS intentos fallidos al bloqueo de la cuenta.
+   * Un 401 sin motivo (el token vencio) se sigue renovando como en cualquier otra llamada.
    */
-  opciones: { keepalive?: boolean } = {},
+  opciones: { keepalive?: boolean; sinRenovarSiRechaza?: boolean } = {},
 ): Promise<T> {
   const r = await conRenovacion(ruta, async () => {
     let intento = await unIntento(ruta, cuerpo, metodo, await tokenCsrf(), cabeceras, opciones)
@@ -232,7 +252,7 @@ export async function enviar<T>(
       intento = await unIntento(ruta, cuerpo, metodo, await tokenCsrf(true), cabeceras, opciones)
     }
     return intento
-  })
+  }, opciones.sinRenovarSiRechaza === true)
 
   return leer<T>(r)
 }

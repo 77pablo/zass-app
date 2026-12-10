@@ -1594,6 +1594,23 @@ dl.cifras .cifra { grid-row: span 3; grid-template-rows: subgrid; row-gap: 4px; 
 .boton--peligro { background: var(--malo-suave); border-color: var(--malo); color: var(--malo); }
 @media (hover: hover) and (pointer: fine) { .boton--peligro:not([disabled]):hover { background: var(--malo); color: var(--sobre-amarillo); } }
 
+/* JQ-26. Mi cuenta: datos y plan en una columna, la contraseña en la otra desde 900 px; en el celular,
+   uno bajo otro. Eliminar la cuenta queda después, a todo el ancho. */
+.cuenta-rejilla { display: grid; gap: 16px; margin-top: 20px; }
+.cuenta-columna { display: grid; gap: 16px; align-content: start; }
+.cuenta-rejilla .bloque { margin-top: 0; }
+@media (min-width: 900px) { .cuenta-rejilla { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+.cuenta-bloque h2 { margin-bottom: 4px; }
+.cuenta-formulario { display: grid; gap: 16px; max-width: 32rem; margin-top: 16px; }
+.cuenta-formulario .boton { justify-self: start; }
+.cuenta-aviso:empty { display: none; }
+.cuenta-aviso:focus { outline: none; }
+.cuenta-accion { margin-top: 16px; }
+.estado-plan { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 600; }
+.estado-plan--prueba, .estado-plan--activa { background: var(--esmeralda-suave); color: var(--esmeralda-texto); }
+.estado-plan--vencida, .estado-plan--cancelada { background: var(--malo-suave); color: var(--malo); }
+.aviso-plan { font-weight: 600; }
+
 /* Avisos: «Qué avisos quieres recibir» es una seccion de la pagina, no otro titulo de pagina: mas
    chico que el h1 y con aire sobre el bloque de arriba. */
 .ficha-pagina > .seccion-titulo { margin-top: 40px; font-size: clamp(1.375rem, 2.4vw, 1.75rem); }

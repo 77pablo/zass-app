@@ -33,3 +33,46 @@ export const ERROR_GENERICO = 'No pudimos eliminar tu cuenta. Intenta de nuevo.'
 export const ELIMINADA_TITULO = 'Tu cuenta fue eliminada'
 export const ELIMINADA_TEXTO = 'Ya no hay una cuenta tuya en ZASS!. Si algún día quieres volver, puedes crear una nueva.'
 export const VOLVER_AL_INICIO = 'Volver al inicio'
+
+// ------------------------------------------------------------------ JQ-26
+// PENDIENTES DE QUE JOAQUÍN Y PABLO LOS APRUEBEN (7-dic-2026): van en «Textos nuevos» del PR.
+
+/** El correo se muestra solo como dato: cambiarlo no existe todavía (N3, propuesta en el PR). */
+export const SECCION_DATOS = 'Tus datos'
+
+export const CONTRASENA_TITULO = 'Contraseña'
+/** Verificado en ServicioSesion.RevocarTodasAsync: perdona la sesión que hizo el cambio. */
+export const CONTRASENA_BAJADA = 'Al cambiarla, cerramos tu sesión en tus otros aparatos. En este sigues dentro.'
+export const ETIQUETA_CONTRASENA_ACTUAL = 'Contraseña actual'
+export const ETIQUETA_CONTRASENA_NUEVA = 'Contraseña nueva'
+/** El mismo mínimo y la misma frase que el registro (Registrarse.tsx). */
+export const CONTRASENA_MINIMA = 10
+export const AYUDA_CONTRASENA_NUEVA = `Al menos ${CONTRASENA_MINIMA} caracteres.`
+export const ETIQUETA_CONTRASENA_REPETIR = 'Repite la contraseña nueva'
+export const FALTA_CONTRASENA_ACTUAL = 'Escribe tu contraseña actual.'
+export const FALTA_CONTRASENA_NUEVA = 'Escribe la contraseña nueva.'
+export const CONTRASENAS_DISTINTAS = 'No es igual a la contraseña nueva.'
+export const BOTON_CAMBIAR_CONTRASENA = 'Cambiar la contraseña'
+export const CAMBIANDO_CONTRASENA = 'Cambiando…'
+export const CONTRASENA_CAMBIADA = 'Listo: cambiamos tu contraseña y cerramos tu sesión en tus otros aparatos.'
+export const ERROR_CONTRASENA_GENERICO = 'No pudimos cambiar tu contraseña. Intenta de nuevo.'
+export const ENLACE_SEGURIDAD = 'Verificación en dos pasos'
+
+export const PLAN_TITULO = 'Tu plan'
+export const ETIQUETA_PLAN = 'Plan'
+export const ETIQUETA_ESTADO = 'Estado'
+export const ETIQUETA_VENCE = 'Vence'
+export const ETIQUETA_VENCIO = 'Venció'
+export const ESTADO_PRUEBA = 'En prueba'
+export const ESTADO_ACTIVA = 'Activo'
+export const ESTADO_VENCIDA = 'Vencido'
+export const ESTADO_CANCELADA = 'Cancelado'
+export const PLAN_CARGANDO = 'Cargando tu plan…'
+export const SIN_PLAN = 'Todavía no tienes un plan. Elige uno para que tu ficha aparezca en las búsquedas.'
+export const PLAN_VENCIDO = 'Tu plan venció: tu ficha no aparece en las búsquedas hasta que lo renueves.'
+export const PLAN_CANCELADO = 'Tu plan está cancelado: tu ficha no aparece en las búsquedas.'
+export const ENLACE_ELEGIR_PLAN = 'Ver los planes'
+export const ENLACE_CAMBIAR_PLAN = 'Cambiar de plan'
+export const ENLACE_RENOVAR_PLAN = 'Elegir un plan'
+export const ERROR_PLAN = 'No pudimos cargar tu plan.'
+export const REINTENTAR_PLAN = 'Intentar de nuevo'
