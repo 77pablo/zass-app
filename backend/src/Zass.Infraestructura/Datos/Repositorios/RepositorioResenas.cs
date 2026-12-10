@@ -162,7 +162,7 @@ public sealed class RepositorioResenasEfCore : IRepositorioResenas
         CancellationToken ct = default)
     {
         var consulta = _ctx.Resenas.AsNoTracking().Include(r => r.Respuesta)
-            .Where(r => r.PerfilPrestadorId == perfilPrestadorId && r.Estado == EstadoResena.Publicada);
+            .Where(r => r.PerfilPrestadorId == perfilPrestadorId && r.Estado == EstadoResena.Publicada && r.Autor!.Estado != EstadoCuenta.Eliminada);
 
         if (antesDe is { } fecha && antesDeId is { } id)
             consulta = consulta.Where(r => r.PublicadaEn < fecha
