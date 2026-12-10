@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
-import * as T from '../funciones/identidad/textosDeCuenta'
 import { AvisoDeDespedida } from './AvisoDeDespedida'
 import { ESTADO_DESPEDIDA } from './despedida'
 
@@ -25,7 +24,10 @@ function pintar(estado: unknown) {
 describe('Aviso de despedida', () => {
   it('al llegar desde la baja dice que la cuenta se elimino', () => {
     pintar(ESTADO_DESPEDIDA)
-    expect(screen.getByRole('status')).toHaveTextContent(`${T.ELIMINADA_TITULO}. ${T.ELIMINADA_TEXTO}`)
+    // El texto que aprobó Joaquín el 10-dic, entero y literal.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /^Tu cuenta fue eliminada\. Si algún día quieres volver, puedes crear una cuenta nueva en ZASS!$/,
+    )
   })
 
   it('borra la marca del historial para que al recargar no vuelva a salir', () => {
