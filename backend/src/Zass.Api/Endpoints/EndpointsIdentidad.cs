@@ -269,7 +269,6 @@ public static class EndpointsIdentidad
                 await CerrarCookiesAsync(http);
                 return Results.NoContent();
             })
-            .ConValidacion<EliminarCuentaCmd>()
             .RequireRateLimiting(Tasa.Sensible)
             .WithName("API-17");
 
