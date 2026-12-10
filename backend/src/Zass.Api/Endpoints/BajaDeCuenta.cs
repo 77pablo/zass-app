@@ -49,6 +49,7 @@ public sealed class BajaDeCuenta(
         Guid usuarioId, string contrasena, string? codigo, string? ip, CancellationToken ct = default)
     {
         var verificada = await cuenta.ConfirmarBajaAsync(usuarioId, contrasena, codigo, ip, ct);
+        if (!verificada.Exito) return verificada;
 
         var despublicada = await cuenta.DespublicarParaBajaAsync(usuarioId, ct);
         if (!despublicada.Exito) return despublicada;
