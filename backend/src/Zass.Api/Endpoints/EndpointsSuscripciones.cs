@@ -71,6 +71,7 @@ public static class EndpointsSuscripciones
         MapearPublico(app.MapGroup("/api"));
         MapearMisCobros(app.MapGroup("/api/mi"));
         MapearAvisos(app.MapGroup("/api/pagos"));
+        EndpointsCupones.MapearInternoCupones(app);   // API-89 a API-91 (JQ-28)
         return app;
     }
 
