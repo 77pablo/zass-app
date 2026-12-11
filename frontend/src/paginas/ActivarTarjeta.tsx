@@ -122,7 +122,7 @@ async function puedeSubirDePlan(): Promise<boolean> {
     const [catalogo, suya] = await Promise.all([planes(), miSuscripcion()])
     const tope = Math.max(...catalogo.planes.map((p) => p.maxTarjetas))
     const actual = suya.vigente ? catalogo.planes.find((p) => p.nombre === suya.plan) : undefined
-    return true
+    return actual === undefined || actual.maxTarjetas < tope
   } catch {
     return true
   }
