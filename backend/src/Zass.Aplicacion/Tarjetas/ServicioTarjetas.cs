@@ -346,6 +346,8 @@ public sealed class ServicioTarjetas : IServicioTarjetas
             // validar el codigo: toda tarjeta o codigo que no sirve sigue respondiendo lo mismo
             // (4B.3), y el 409 solo lo ve quien tiene el codigo correcto, que ya sabe que la
             // tarjeta existe. No gasta el codigo: al dar de baja otra, se puede volver a intentar.
+            if (await TopeAlcanzadoAsync(perfilPrestadorId, ct))
+                return (TopeDeTarjetas(), default(AlertaTarjetaBloqueada?));
 
             // Codigo correcto y no vencido: consumir y activar
             tarjeta.PerfilPrestadorId = perfilPrestadorId;
