@@ -3,7 +3,7 @@
 --
 -- Que deja: 36 prestadores visibles (22 en Temuco por sector, 4 en Padre Las Casas y 10 en otras
 -- seis regiones: Providencia, Santiago, La Serena, Viña del Mar, Valparaiso, Concepcion, Valdivia
--- y Puerto Montt) en 9 rubros, mas dos casos de borde que NO deben salir en la busqueda (una
+-- y Puerto Montt) en los 5 rubros, mas dos casos de borde que NO deben salir en la busqueda (una
 -- suscripcion vencida y un perfil en borrador); 14 personas que buscan; 128 resenas de verdad
 -- (filas en `resenas`, con su contacto), y horarios con sus bloques para 8 semanas, para poder
 -- agendar sin crear nada a mano. Sin fotos: la ficha muestra las iniciales.
@@ -137,7 +137,8 @@ SELECT * FROM (VALUES
     'Cerrajería en Padre Las Casas y el sur de Temuco. Aperturas, cambio de chapas y copias de llaves.',
     5, 'normal', 'oficio'),
   -- Otras regiones (Metropolitana, Coquimbo, Valparaiso, Biobio, Los Rios y Los Lagos), para que
-  -- la busqueda no parezca un sitio de Temuco. Rubros del catalogo completo (#257) incluidos.
+  -- la busqueda no parezca un sitio de Temuco. Solo rubros 1..5 (CatalogoSembrado), a proposito:
+  -- asi corre tambien en una base que todavia no tiene CatalogoCompleto (#257).
   (29, 'sofia-araya', 'Sofía Araya Godoy',
     'Corredora de propiedades en Providencia y Ñuñoa. Departamentos para vender o arrendar, con fotos, publicación y visitas coordinadas. Te mantengo al tanto de cada oferta.',
     1, 'normal', 'oficina'),
@@ -145,11 +146,11 @@ SELECT * FROM (VALUES
     'Abogada laboralista en el centro de Santiago. Despidos, finiquitos mal calculados y revisión de contratos antes de firmar. La primera conversación es para entender tu caso.',
     2, 'normal', 'tarde'),
   (31, 'cristian-olivares', 'Cristián Olivares',
-    'Barbero en La Serena. Cortes clásicos y modernos, perfilado de barba y toalla caliente. Atiendo con hora para que no esperes.',
-    22, 'normal', 'oficio'),
+    'Técnico en climatización en La Serena y Coquimbo. Instalo y mantengo aire acondicionado, y hago instalaciones eléctricas para equipos nuevos.',
+    5, 'normal', 'oficio'),
   (32, 'gabriela-zamora', 'Gabriela Zamora Ponce',
-    'Profesora de matemáticas. Reforzamiento de enseñanza media y preparación PAES en Viña del Mar y Valparaíso, presencial o en línea. Grupos de hasta tres estudiantes.',
-    27, 'normal', 'tarde'),
+    'Abogada de familia en Viña del Mar y Valparaíso. Divorcios de mutuo acuerdo, posesiones efectivas y contratos de arriendo, explicados sin letra chica.',
+    2, 'normal', 'tarde'),
   (33, 'manuel-astudillo', 'Manuel Astudillo',
     'Gasfíter en los cerros de Valparaíso y en Viña del Mar. Filtraciones, calefones y cambio de cañerías en casas antiguas. Presupuesto claro antes de empezar.',
     5, 'normal', 'oficio'),
@@ -163,11 +164,11 @@ SELECT * FROM (VALUES
     'Arquitecta en Valdivia. Diseño remodelaciones y regularizo ampliaciones de casas de madera, con el trámite en la Dirección de Obras incluido.',
     4, 'normal', 'mixto'),
   (37, 'jose-barrientos', 'José Barrientos Oyarzo',
-    'Jardinero en Puerto Montt. Corte de pasto, poda y mantención de jardines todo el año, también con lluvia.',
-    17, 'normal', 'oficio'),
+    'Maestro techador en Puerto Montt. Reparo goteras, cambio planchas y pinto interiores después de la humedad del invierno.',
+    5, 'normal', 'oficio'),
   (38, 'daniel-vergara', 'Daniel Vergara Soto',
-    'Mecánico a domicilio en Puerto Montt. Cambio de aceite, diagnóstico con scanner y reparaciones simples en tu casa o en tu trabajo.',
-    20, 'normal', 'oficio'),
+    'Corredor de parcelas y terrenos en Puerto Montt y alrededores. Reviso los títulos antes de que firmes y te acompaño hasta la inscripción.',
+    1, 'normal', 'oficina'),
   -- Casos de borde: existen, pero NO deben aparecer en la busqueda (RN-S3-09 y RN-S3-01).
   (27, 'ricardo-munoz', 'Ricardo Muñoz Sandoval',
     'Corredor de propiedades en el centro de Temuco. Venta de casas y departamentos.',
@@ -284,10 +285,11 @@ SELECT * FROM (VALUES
   ('sofia-araya', 101, 60, 70000, 'Automatico'),
   ('bernardita-ossa', 206, 60, NULL, 'Manual'),
   ('bernardita-ossa', 208, 45, 45000, 'Manual'),
-  ('cristian-olivares', 2201, 30, 10000, 'Automatico'),
-  ('cristian-olivares', 2205, 30, 8000, 'Automatico'),
-  ('gabriela-zamora', 2701, 60, 18000, 'Automatico'),
-  ('gabriela-zamora', 2707, 90, 25000, 'Automatico'),
+  ('cristian-olivares', 508, 120, NULL, 'Automatico'),
+  ('cristian-olivares', 501, 60, 30000, 'Automatico'),
+  ('gabriela-zamora', 204, 60, 200000, 'Manual'),
+  ('gabriela-zamora', 205, 60, NULL, 'Manual'),
+  ('gabriela-zamora', 202, 45, 40000, 'Manual'),
   ('manuel-astudillo', 502, 60, 28000, 'Automatico'),
   ('manuel-astudillo', 503, 90, 50000, 'Automatico'),
   ('karina-bustos', 303, 60, 60000, 'Automatico'),
@@ -297,12 +299,10 @@ SELECT * FROM (VALUES
   ('alvaro-mella', 510, 45, 25000, 'Automatico'),
   ('pilar-winkler', 404, 90, NULL, 'Automatico'),
   ('pilar-winkler', 403, 60, NULL, 'Automatico'),
-  ('jose-barrientos', 1701, 60, 15000, 'Automatico'),
-  ('jose-barrientos', 1702, 90, NULL, 'Automatico'),
-  ('jose-barrientos', 1705, 120, NULL, 'Automatico'),
-  ('daniel-vergara', 2005, 60, 30000, 'Automatico'),
-  ('daniel-vergara', 2001, 45, 20000, 'Automatico'),
-  ('daniel-vergara', 2009, 90, NULL, 'Automatico')
+  ('jose-barrientos', 506, 180, NULL, 'Automatico'),
+  ('jose-barrientos', 504, 120, NULL, 'Automatico'),
+  ('daniel-vergara', 105, 90, NULL, 'Automatico'),
+  ('daniel-vergara', 106, 60, NULL, 'Automatico')
 ) AS t(slug, servicio_id, minutos, precio, modo);
 
 -- Credenciales verificadas (el sello). Quien no esta aqui no lleva sello.
@@ -507,13 +507,13 @@ SELECT * FROM (VALUES
   ('bernardita-ossa', 1, 5, ARRAY['claridad'], 'Me explicó qué me correspondía del finiquito antes de firmar. Recuperé lo que me estaban descontando mal.'),
   ('bernardita-ossa', 2, 5, ARRAY['precio_acordado'], 'Revisó mi contrato de trabajo en dos días y me dijo con claridad qué cláusulas conversar.'),
   ('bernardita-ossa', 3, 4, ARRAY[]::text[], 'Buena abogada y muy directa. Las respuestas por correo a veces tardaban un par de días.'),
-  ('cristian-olivares', 1, 5, ARRAY['puntualidad'], 'Corte y barba impecables. Me atendió a la hora exacta de la reserva.'),
-  ('cristian-olivares', 2, 5, ARRAY[]::text[], 'Buen ambiente y buena conversación. Ya llevo tres meses yendo con él.'),
-  ('cristian-olivares', 3, 4, ARRAY['precio_acordado'], 'Buen corte al precio que dice. Los sábados cuesta encontrar hora.'),
-  ('cristian-olivares', 4, 5, ARRAY['puntualidad'], 'Le llevé a mi hijo para su primer corte de barbería y quedó feliz.'),
-  ('gabriela-zamora', 1, 5, ARRAY['claridad'], 'Mi hija subió su nota de matemáticas de un 4,2 a un 5,8 en un semestre. Explica con mucha paciencia.'),
-  ('gabriela-zamora', 2, 5, ARRAY['puntualidad'], 'Las clases de PAES fueron ordenadas, con ensayos cada dos semanas y correcciones detalladas.'),
-  ('gabriela-zamora', 3, 4, ARRAY[]::text[], 'Buena profesora. Las clases en línea a veces se cortaban por la conexión, pero recuperó el tiempo.'),
+  ('cristian-olivares', 1, 5, ARRAY['puntualidad'], 'Instaló el aire acondicionado del living en una mañana y dejó todo limpio. Llegó a la hora acordada.'),
+  ('cristian-olivares', 2, 5, ARRAY['claridad'], 'Me explicó qué equipo convenía para el tamaño de la pieza y no me vendió uno más caro.'),
+  ('cristian-olivares', 3, 4, ARRAY['precio_acordado'], 'Buen trabajo al precio conversado. En verano cuesta conseguir hora con él.'),
+  ('cristian-olivares', 4, 5, ARRAY[]::text[], 'Hizo la mantención de los dos equipos de la oficina y quedaron funcionando como nuevos.'),
+  ('gabriela-zamora', 1, 5, ARRAY['claridad'], 'Nos llevó el divorcio de mutuo acuerdo con mucho respeto y nos explicó cada paso.'),
+  ('gabriela-zamora', 2, 5, ARRAY['precio_acordado'], 'La posesión efectiva de mi papá salió en el plazo que dijo y por lo que habíamos acordado.'),
+  ('gabriela-zamora', 3, 4, ARRAY[]::text[], 'Buena abogada. Al principio costaba ubicarla por teléfono, pero después respondió siempre.'),
   ('manuel-astudillo', 1, 5, ARRAY['precio_acordado'], 'Cambió las cañerías del baño en una casa del cerro Alegre. Dijo el precio antes y lo respetó.'),
   ('manuel-astudillo', 2, 4, ARRAY['claridad'], 'Instaló el calefón nuevo y nos enseñó a usarlo. Llegó una hora tarde, pero avisó.'),
   ('manuel-astudillo', 3, 5, ARRAY['puntualidad'], 'Vino el mismo día por una filtración en la cocina. Trabajo limpio y rápido.'),
@@ -528,12 +528,12 @@ SELECT * FROM (VALUES
   ('pilar-winkler', 1, 5, ARRAY['claridad'], 'Regularizó la ampliación de nuestra casa de madera y se encargó de todo en la Dirección de Obras.'),
   ('pilar-winkler', 2, 5, ARRAY[]::text[], 'El diseño de la remodelación de la cocina aprovechó muy bien la luz. Quedamos encantados.'),
   ('pilar-winkler', 3, 4, ARRAY['precio_acordado'], 'Muy profesional. El permiso tardó más de lo que pensábamos, pero eso depende del municipio.'),
-  ('jose-barrientos', 1, 5, ARRAY['puntualidad'], 'Viene cada dos semanas a cortar el pasto y nunca ha fallado, llueva o no.'),
-  ('jose-barrientos', 2, 4, ARRAY['precio_acordado'], 'Podó los árboles del antejardín y se llevó las ramas. Buen precio.'),
-  ('jose-barrientos', 3, 5, ARRAY[]::text[], 'El jardín quedó como nuevo después del invierno. Muy trabajador.'),
-  ('daniel-vergara', 1, 5, ARRAY['puntualidad'], 'Me cambió el aceite y los filtros en el estacionamiento de la oficina. Muy práctico.'),
-  ('daniel-vergara', 2, 5, ARRAY['claridad'], 'El scanner mostró una falla del sensor y me explicó qué era urgente y qué podía esperar.'),
-  ('daniel-vergara', 3, 4, ARRAY['precio_acordado'], 'Buen mecánico. Para una reparación más grande me recomendó un taller, lo que se agradece.')
+  ('jose-barrientos', 1, 5, ARRAY['puntualidad'], 'Llegó el mismo día que lo llamé por una gotera sobre la cocina. Con la lluvia de Puerto Montt eso vale oro.'),
+  ('jose-barrientos', 2, 4, ARRAY['precio_acordado'], 'Cambió tres planchas del techo y cobró lo presupuestado. Tardó un día más por el clima.'),
+  ('jose-barrientos', 3, 5, ARRAY[]::text[], 'Pintó el dormitorio después de la humedad y quedó impecable. Muy ordenado.'),
+  ('daniel-vergara', 1, 5, ARRAY['claridad'], 'Compramos una parcela en Alerce y nos explicó el estudio de títulos punto por punto.'),
+  ('daniel-vergara', 2, 5, ARRAY['puntualidad'], 'Nos mostró cinco terrenos en una mañana, todos con la información al día.'),
+  ('daniel-vergara', 3, 4, ARRAY['precio_acordado'], 'Cobró la comisión conversada. La inscripción en el conservador tardó, pero nos fue avisando.')
 ) AS t(slug, n, calificacion, aspectos, comentario);
 
 -- ------------------------------------------------------------------ Cuentas
