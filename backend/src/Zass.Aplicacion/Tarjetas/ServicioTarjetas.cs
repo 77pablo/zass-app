@@ -258,12 +258,6 @@ public sealed class ServicioTarjetas : IServicioTarjetas
     {
         return await _trabajo.EnTransaccionAsync(async ct =>
         {
-            // JQ-4: el tope MaxTarjetas del plan se cuida AQUI, no solo en pantalla. Va antes de
-            // mirar la tarjeta: la respuesta no depende del segmento (no revela cuales existen),
-            // no gasta el codigo y no cuenta como intento fallido.
-            if (await TopeAlcanzadoAsync(perfilPrestadorId, ct))
-                return (TopeDeTarjetas(), default(AlertaTarjetaBloqueada?));
-
             // Tomar la fila CON BLOQUEO (CC-05) - solo si esta en estado Emitida
             var tarjeta = await _repo.TomarParaActivarAsync(urlEstable, ct);
             if (tarjeta is null)
@@ -347,6 +341,13 @@ public sealed class ServicioTarjetas : IServicioTarjetas
                 // MISMO mensaje que codigo incorrecto (no revelar cual)
                 return (CodigoNoValido(), alerta);
             }
+
+            // JQ-4: el tope MaxTarjetas del plan se cuida AQUI, no solo en pantalla. Va despues de
+            // validar el codigo: toda tarjeta o codigo que no sirve sigue respondiendo lo mismo
+            // (4B.3), y el 409 solo lo ve quien tiene el codigo correcto, que ya sabe que la
+            // tarjeta existe. No gasta el codigo: al dar de baja otra, se puede volver a intentar.
+            if (await TopeAlcanzadoAsync(perfilPrestadorId, ct))
+                return (TopeDeTarjetas(), default(AlertaTarjetaBloqueada?));
 
             // Codigo correcto y no vencido: consumir y activar
             tarjeta.PerfilPrestadorId = perfilPrestadorId;

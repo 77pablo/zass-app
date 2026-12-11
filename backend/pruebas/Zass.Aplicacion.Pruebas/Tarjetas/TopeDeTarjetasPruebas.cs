@@ -95,13 +95,16 @@ public class TopeDeTarjetasPruebas
     }
 
     [Fact]
-    public async Task En_el_tope_responde_igual_aunque_la_tarjeta_no_exista()
+    public async Task En_el_tope_un_codigo_incorrecto_sigue_diciendo_codigo_no_valido()
     {
+        // El 409 solo lo ve quien tiene el codigo correcto: lo demas responde como siempre (4B.3).
         Activas(2);
+        var (tarjeta, _) = await UnaEmitidaAsync();
 
-        var r = await _servicio.ActivarAsync("ABCD-EFGH", "ABCD-EFGH-JKMN", _perfil.Id, null);
+        var r = await _servicio.ActivarAsync(tarjeta.UrlEstable, "ABCD-EFGH-JKMN", _perfil.Id, null);
 
-        Assert.Equal(Fallas.Conflicto, r.Codigo);
+        Assert.Equal(Fallas.ReglaDeNegocio, r.Codigo);
+        Assert.Equal("El código no es válido.", r.Mensaje);
     }
 
     [Fact]

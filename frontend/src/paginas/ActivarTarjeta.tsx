@@ -102,8 +102,8 @@ function Activacion({ segmento }: { segmento: string }) {
 /**
  * Qué decir cuando la API no activó. NO se mira el texto ni el cuerpo de la respuesta: todo 422
  * es el mismo «el código no es válido», como lo responde la API (CU-19 4B.3). El 429 es el límite
- * por IP y sí se distingue: no dice nada de esta tarjeta. El 409 es el tope de tarjetas del plan: tampoco
- * depende de esta tarjeta (la API lo revisa antes de mirarla).
+ * por IP y sí se distingue: no dice nada de esta tarjeta. El 409 es el tope de tarjetas del plan: la API solo
+ * lo responde con el código correcto, así que tampoco revela nada.
  */
 function mensajeDeFallo(e: unknown): string {
   if (!(e instanceof ErrorApi)) return T.ERROR_ACTIVAR
