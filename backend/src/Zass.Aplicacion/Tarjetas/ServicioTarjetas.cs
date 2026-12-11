@@ -261,8 +261,6 @@ public sealed class ServicioTarjetas : IServicioTarjetas
             // JQ-4: el tope MaxTarjetas del plan se cuida AQUI, no solo en pantalla. Va antes de
             // mirar la tarjeta: la respuesta no depende del segmento (no revela cuales existen),
             // no gasta el codigo y no cuenta como intento fallido.
-            if (await TopeAlcanzadoAsync(perfilPrestadorId, ct))
-                return (TopeDeTarjetas(), default(AlertaTarjetaBloqueada?));
 
             // Tomar la fila CON BLOQUEO (CC-05) - solo si esta en estado Emitida
             var tarjeta = await _repo.TomarParaActivarAsync(urlEstable, ct);
