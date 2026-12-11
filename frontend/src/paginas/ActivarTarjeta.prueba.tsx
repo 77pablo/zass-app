@@ -178,6 +178,15 @@ describe('Activar tarjeta (CU-19)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(T.MUCHOS_INTENTOS)
   })
 
+  it('el tope de tarjetas del plan (409) lo dice y no culpa al código (JQ-4)', async () => {
+    alActivar = () => json({ title: 'Conflicto', detail: 'Tope del plan.', status: 409 }, 409)
+    pintar()
+    await escribirYActivar('ABCD-EFGH-JKMN')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(T.TOPE_DE_TARJETAS)
+    expect(screen.queryByText(T.CODIGO_NO_VALIDO)).toBeNull()
+  })
+
   it('un fallo del servidor no culpa al código', async () => {
     alActivar = () => json({ title: 'Error' }, 500)
     pintar()

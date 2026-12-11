@@ -87,6 +87,10 @@ export const REGLAS_DEL_CODIGO =
 export const MUCHOS_INTENTOS =
   'Hiciste muchos intentos seguidos. Por seguridad, espera unos 15 minutos y vuelve a intentarlo.'
 
+/** El 409 de API-55: ya tiene todas las tarjetas activas que permite su plan (JQ-4). */
+export const TOPE_DE_TARJETAS =
+  'Ya tienes todas las tarjetas activas que permite tu plan. Desactiva una en «Mis tarjetas» para activar esta.'
+
 export const ERROR_ACTIVAR = 'No pudimos activar la tarjeta en este momento. Inténtalo de nuevo en un rato.'
 
 export const ACTIVADA_OK =
