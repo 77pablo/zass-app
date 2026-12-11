@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ErrorApi } from '../api/cliente'
 import { Aviso } from '../componentes/Aviso'
 import { Campo } from '../componentes/Campo'
-import { miPerfil, type EstadoPerfil } from '../funciones/perfil/servicio'
+import { miPerfil, miSuscripcion, type EstadoPerfil } from '../funciones/perfil/servicio'
+import { planes } from '../funciones/planes/servicio'
 import {
   activarTarjeta, LLEGA_ACTIVADA, normalizarCodigo, segmentoValido,
 } from '../funciones/tarjetas/servicio'
@@ -102,15 +103,39 @@ function Activacion({ segmento }: { segmento: string }) {
 /**
  * Qué decir cuando la API no activó. NO se mira el texto ni el cuerpo de la respuesta: todo 422
  * es el mismo «el código no es válido», como lo responde la API (CU-19 4B.3). El 429 es el límite
- * por IP y sí se distingue: no dice nada de esta tarjeta. El 409 es el tope de tarjetas del plan: la API solo
- * lo responde con el código correcto, así que tampoco revela nada.
+ * por IP y sí se distingue: no dice nada de esta tarjeta. El 409 (tope de tarjetas del plan) no pasa por aquí:
+ * lleva enlaces y lo pinta AvisoDeTope.
  */
 function mensajeDeFallo(e: unknown): string {
   if (!(e instanceof ErrorApi)) return T.ERROR_ACTIVAR
   if (e.estado === 422) return T.CODIGO_NO_VALIDO
   if (e.estado === 429) return T.MUCHOS_INTENTOS
-  if (e.estado === 409) return T.TOPE_DE_TARJETAS
   return T.ERROR_ACTIVAR
+}
+
+/**
+ * JQ-4. Si ya está en el plan con más tarjetas, cambiar de plan no le sirve y no se ofrece. Si no
+ * se puede saber (sin suscripción vigente, o falla la consulta), se ofrece: es lo que más ayuda.
+ */
+async function puedeSubirDePlan(): Promise<boolean> {
+  try {
+    const [catalogo, suya] = await Promise.all([planes(), miSuscripcion()])
+    const tope = Math.max(...catalogo.planes.map((p) => p.maxTarjetas))
+    const actual = suya.vigente ? catalogo.planes.find((p) => p.nombre === suya.plan) : undefined
+    return actual === undefined || actual.maxTarjetas < tope
+  } catch {
+    return true
+  }
+}
+
+function AvisoDeTope({ cambiarPlan }: { cambiarPlan: boolean }) {
+  return (
+    <Aviso>
+      {T.TOPE_ANTES}<Link to="/mis-tarjetas">{T.TOPE_MIS_TARJETAS}</Link>
+      {cambiarPlan && <>{T.TOPE_O}<Link to="/planes">{T.TOPE_CAMBIA_DE_PLAN}</Link></>}
+      {T.TOPE_FIN}
+    </Aviso>
+  )
 }
 
 function Formulario({ segmento }: { segmento: string }) {
@@ -119,11 +144,13 @@ function Formulario({ segmento }: { segmento: string }) {
   const [codigo, setCodigo] = useState('')
   const [errorCampo, setErrorCampo] = useState<string>()
   const [aviso, setAviso] = useState<string>()
+  const [tope, setTope] = useState<{ cambiarPlan: boolean }>()
   const [enviando, setEnviando] = useState(false)
 
   async function alEnviar(e: FormEvent) {
     e.preventDefault()
     setAviso(undefined)
+    setTope(undefined)
     const normal = normalizarCodigo(codigo)
     if (normal === null) { setErrorCampo(T.CODIGO_INCOMPLETO); return }
     setErrorCampo(undefined)
@@ -137,6 +164,7 @@ function Formulario({ segmento }: { segmento: string }) {
       // 401 después de intentar renovar: la sesión se cerró. Al recargarla, la pantalla pasa
       // sola a «Entra para activarla», que vuelve aquí.
       if (e2 instanceof ErrorApi && e2.estado === 401) { void recargar(); return }
+      if (e2 instanceof ErrorApi && e2.estado === 409) { setTope({ cambiarPlan: await puedeSubirDePlan() }); return }
       setAviso(mensajeDeFallo(e2))
     }
   }
@@ -144,6 +172,7 @@ function Formulario({ segmento }: { segmento: string }) {
   return (
     <form onSubmit={(e) => void alEnviar(e)} noValidate>
       {aviso && <Aviso>{aviso}</Aviso>}
+      {tope && <AvisoDeTope cambiarPlan={tope.cambiarPlan} />}
       <Campo id="codigo-activacion" etiqueta={T.ETIQUETA_CODIGO} autoComplete="off" maximo={20}
         ayuda={T.AYUDA_CODIGO} valor={codigo} alCambiar={setCodigo} error={errorCampo} />
       <button className="boton boton--tinta" type="submit" disabled={enviando}>

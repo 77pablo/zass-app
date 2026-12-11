@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,11 +25,13 @@ interface Llamada { ruta: string; metodo: string; cabeceras: Record<string, stri
 let llamadas: Llamada[]
 let estadoPerfil: string
 let alActivar: () => Response
+let planActual = 'Esencial'
 
 beforeEach(() => {
   llamadas = []
   estadoPerfil = 'Publicado'
   alActivar = () => json({ mensaje: 'Tarjeta activada', urlFicha: '/prestadores/ana' })
+  planActual = 'Esencial'
   olvidarCsrf()
   vi.stubGlobal('fetch', vi.fn(async (ruta: string, opciones?: RequestInit) => {
     if (ruta === '/api/auth/csrf') return json({ token: TOKEN })
@@ -42,6 +44,12 @@ beforeEach(() => {
     if (ruta === '/api/mi/perfil-prestador') return json({ id: 'p', slug: 'ana', nombrePublico: 'Ana', estado: estadoPerfil })
     if (ruta.endsWith('/activar') && metodo === 'POST') return alActivar()
     if (ruta === '/api/auth/sesion/renovar') return json({}, 401)
+    if (ruta === '/api/planes') {
+      return json({ cuposFundadorDisponibles: 0, planes: [
+        { codigo: 'esencial', nombre: 'Esencial', maxTarjetas: 1 },
+        { codigo: 'equipo', nombre: 'Equipo', maxTarjetas: 5 }] })
+    }
+    if (ruta === '/api/mi/suscripcion') return json({ plan: planActual, vigente: true })
     if (ruta === '/api/mi/tarjetas') {
       return json([{ id: 't1', urlEstable: SEGMENTO, estado: 'Activa', activadaEn: '2026-11-21T15:00:00Z', desactivadaEn: null }])
     }
@@ -178,13 +186,28 @@ describe('Activar tarjeta (CU-19)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(T.MUCHOS_INTENTOS)
   })
 
-  it('el tope de tarjetas del plan (409) lo dice y no culpa al código (JQ-4)', async () => {
+  it('el tope de tarjetas del plan (409) enlaza a Mis tarjetas y a /planes, sin culpar al código (JQ-4)', async () => {
     alActivar = () => json({ title: 'Conflicto', detail: 'Tope del plan.', status: 409 }, 409)
     pintar()
     await escribirYActivar('ABCD-EFGH-JKMN')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(T.TOPE_DE_TARJETAS)
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent(
+      `${T.TOPE_ANTES}${T.TOPE_MIS_TARJETAS}${T.TOPE_O}${T.TOPE_CAMBIA_DE_PLAN}${T.TOPE_FIN}`)
+    expect(within(alerta).getByRole('link', { name: T.TOPE_MIS_TARJETAS })).toHaveAttribute('href', '/mis-tarjetas')
+    expect(within(alerta).getByRole('link', { name: T.TOPE_CAMBIA_DE_PLAN })).toHaveAttribute('href', '/planes')
     expect(screen.queryByText(T.CODIGO_NO_VALIDO)).toBeNull()
+  })
+
+  it('en el plan con más tarjetas, el tope no ofrece cambiar de plan (JQ-4)', async () => {
+    alActivar = () => json({ title: 'Conflicto', detail: 'Tope del plan.', status: 409 }, 409)
+    planActual = 'Equipo'
+    pintar()
+    await escribirYActivar('ABCD-EFGH-JKMN')
+
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent(`${T.TOPE_ANTES}${T.TOPE_MIS_TARJETAS}${T.TOPE_FIN}`)
+    expect(within(alerta).queryByRole('link', { name: T.TOPE_CAMBIA_DE_PLAN })).toBeNull()
   })
 
   it('un fallo del servidor no culpa al código', async () => {

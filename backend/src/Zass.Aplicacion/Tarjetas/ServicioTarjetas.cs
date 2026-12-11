@@ -247,7 +247,7 @@ public sealed class ServicioTarjetas : IServicioTarjetas
     /// <summary>409 y no 422: la pantalla distingue esto de «el codigo no es valido».</summary>
     private static Resultado<ActivarTarjetaResultado> TopeDeTarjetas() =>
         Resultado.Falla<ActivarTarjetaResultado>(Fallas.Conflicto,
-            "Ya tienes todas las tarjetas activas que permite tu plan. Desactiva una para activar esta.");
+            "Ya tienes todas las tarjetas activas que permite tu plan. Para activar esta, desactiva una en Mis tarjetas o cambia de plan.");
 
     /// <summary>
     /// Ejecuta la transaccion de activacion y devuelve el resultado y si hay que alertar.
