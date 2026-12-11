@@ -774,7 +774,7 @@ UPDATE perfiles_prestador p
 -- «franja 1..7», y mirar-bloqueos.mjs borra los de ella al terminar. Tampoco para los casos de
 -- borde. Id determinista; si ya existe (o la app lo desactivo), no se toca.
 CREATE TEMP TABLE demo_d ON COMMIT DROP AS
-SELECT md5('zass-demo:disp:' || p.slug || ':' || s.servicio_id || ':' || pt.dia || ':' || pt.franja)::uuid AS id,
+SELECT gen_random_uuid() AS id,
        p.perfil_id, ps.id AS prestador_servicio_id, pt.dia, pt.desde, pt.hasta, s.minutos
   FROM demo_p p
   JOIN demo_servicios s ON s.slug = p.slug
