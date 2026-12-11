@@ -1,6 +1,6 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 11 de diciembre de 2026: **CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado**. Ver **«Sesión del 11-dic-2026»** justo debajo.
+**Última sesión:** 11 de diciembre de 2026: **CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada**. Ver **«Sesión del 11-dic-2026»** justo debajo.
 
 **Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
@@ -53,7 +53,7 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 ## Sesión del 11-dic-2026 — CI arreglado, P-11 OK, defectos de pago corregidos
 
-**Dónde retomar:** main en `002d122`. Ramas `fix/exif-pruebas-imagenes` y `fix/defectos-pago-11-a-14` con PR abiertos. Todo lo que estaba desplegado sigue igual (ningún merge a main con código).
+**Dónde retomar:** main en `483123c` (incluye fix EXIF de #269). Rama `fix/defectos-pago-11-a-14` con PR #270 abierto (CI corriendo). Todo lo que estaba desplegado sigue igual.
 
 ### Qué se hizo
 
@@ -65,6 +65,7 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 | **PR #269 — fix EXIF** | Arregla `UnaImagen()` en `ArchivosApiPruebas.cs`: construir ExifProfile con valores antes de asignar. CI verde |
 | **PR #270 — fix defectos D11-D14** | Corrige 4 defectos del flujo de pago identificados en JQ-7 (ver detalle abajo). 19 pruebas pasando |
 | **Dependabot comentado** | #259 (npm) y #260 (NuGet) bloqueados por EXIF; se desbloquean con merge de #269 + `@dependabot rebase` |
+| **PR #269 mergeada** | Squash-merge con `--admin`. Fix EXIF en main. #260 se cerró sola; #259 rebased |
 
 ### Defectos D11-D14 (PR #270)
 
@@ -81,24 +82,25 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 | PR | Título | Draft | CI |
 |---|---|---|---|
-| **#269** | fix EXIF pruebas imágenes | No | **VERDE** ← mergear |
-| **#270** | fix defectos pago D11-D14 | No | pendiente |
+| ~~#269~~ | ~~fix EXIF pruebas imágenes~~ | — | **MERGEADA** |
+| **#270** | fix defectos pago D11-D14 | No | CI corriendo (actualizada con main) |
 | #263 | JQ-26 Mi cuenta | Sí | verde |
 | #264 | JQ-27 Eliminar cuenta | Sí | verde |
 | #265 | JQ-28 Cupones | Sí | verde |
 | #266 | JQ-6 Demo data | Sí | verde |
-| #267 | JQ-4 MaxTarjetas | Sí | falla EXIF |
-| #268 | JQ-7 Pago navegador | Sí | falla EXIF |
-| #260 | Dependabot NuGet | No | falla EXIF |
-| #259 | Dependabot npm | No | falla EXIF |
+| #267 | JQ-4 MaxTarjetas | Sí | debería pasar ahora (EXIF en main) |
+| #268 | JQ-7 Pago navegador | Sí | debería pasar ahora (EXIF en main) |
+| ~~#260~~ | ~~Dependabot NuGet~~ | — | cerrada por dependabot |
+| #259 | Dependabot npm | No | rebased, CI pendiente |
 | #129 | Textos legales | Sí | falla |
 
 ### Lo que sigue (de Pablo)
 
-1. **Mergear #269** (fix EXIF) — CI verde, desbloquea #259, #260, #267, #268
-2. **Revisar textos de #270** (regla 12) y mergear
-3. Después de #269: `@dependabot rebase` en #259 y #260 para que pasen CI
-4. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción de Pablo extendida hasta 23-feb-2027)
+1. ~~Mergear #269~~ ✓ hecho
+2. **Revisar textos de #270** (regla 12) y mergear cuando CI pase
+3. **Mergear #259** (dependabot npm) cuando pase CI
+4. **Revisar PRs de Joaquín** (#263-#268) — pendiente, los de EXIF (#267, #268) deberían pasar CI ahora
+5. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción de Pablo extendida hasta 23-feb-2027)
 
 ---
 
