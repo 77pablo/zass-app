@@ -253,3 +253,39 @@ export function consultarAuditoria(filtro: FiltroDeAuditoria, cursor: string | n
 
 /** Un Guid como lo acepta la ruta de la API (`Guid?`): se revisa antes de mandarlo. */
 export const esGuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.trim())
+
+// ---------------------------------------------------------------- JQ-28 · cupones
+
+/** API-89. Un cupón como lo ve el panel. `vigente` = activo y sin vencer (lo calcula la API). */
+export interface CuponInterno {
+  codigo: string
+  descripcion: string | null
+  porcentaje: number
+  venceEn: string
+  activo: boolean
+  vigente: boolean
+}
+
+export interface PedidoDeCupon {
+  codigo: string
+  porcentaje: number
+  /** Instante ISO. Obligatorio: la tabla no admite cupones sin vencimiento. */
+  venceEn: string
+  descripcion: string | null
+}
+
+export const PORCENTAJE_MINIMO = 1
+export const PORCENTAJE_MAXIMO = 100
+
+export const listarCupones = () => obtener<CuponInterno[]>('/api/interno/cupones')
+export const crearCupon = (pedido: PedidoDeCupon) => enviar<CuponInterno>('/api/interno/cupones', pedido)
+export const cambiarActivoCupon = (codigo: string, activo: boolean) =>
+  enviar<CuponInterno>(`/api/interno/cupones/${encodeURIComponent(codigo)}/activo`, { activo })
+
+/**
+ * La fecha del calendario (AAAA-MM-DD) como el último segundo de ese día en la hora del
+ * navegador: un cupón que «vence el 31 de marzo» sirve todo el 31.
+ */
+export function finDelDia(fecha: string): string {
+  return new Date(`${fecha}T23:59:59`).toISOString()
+}

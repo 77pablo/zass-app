@@ -37,6 +37,7 @@ const MesaDeVerificacion = lazy(() => import('./paginas/MesaDeVerificacion').the
 const ReportesDeResenas = lazy(() => import('./paginas/ReportesDeResenas').then((m) => ({ default: m.ReportesDeResenas })))
 const Indicadores = lazy(() => import('./paginas/Indicadores').then((m) => ({ default: m.Indicadores })))
 const EmitirTarjetas = lazy(() => import('./paginas/EmitirTarjetas').then((m) => ({ default: m.EmitirTarjetas })))
+const Cupones = lazy(() => import('./paginas/Cupones').then((m) => ({ default: m.Cupones })))
 const Auditoria = lazy(() => import('./paginas/Auditoria').then((m) => ({ default: m.Auditoria })))
 const QuitarVerificacion = lazy(() => import('./paginas/QuitarVerificacion').then((m) => ({ default: m.QuitarVerificacion })))
 const MiCuenta = lazy(() => import('./paginas/MiCuenta').then((m) => ({ default: m.MiCuenta })))
@@ -130,6 +131,7 @@ export function App() {
           <Route path="indicadores" element={<Perezosa><SoloSeccion seccion="administracion"><Indicadores /></SoloSeccion></Perezosa>} />
           <Route path="tarjetas" element={<Perezosa><SoloSeccion seccion="administracion"><EmitirTarjetas /></SoloSeccion></Perezosa>} />
           <Route path="auditoria" element={<Perezosa><SoloSeccion seccion="administracion"><Auditoria /></SoloSeccion></Perezosa>} />
+          <Route path="cupones" element={<Perezosa><SoloSeccion seccion="administracion"><Cupones /></SoloSeccion></Perezosa>} />
           <Route path="quitar-verificacion" element={<Perezosa><SoloSeccion seccion="administracion"><QuitarVerificacion /></SoloSeccion></Perezosa>} />
           <Route path="*" element={<NoEncontrada />} />
         </Route>

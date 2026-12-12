@@ -320,6 +320,7 @@ public static class RegistroDeServicios
         servicios.AddScoped<IRepositorioSesiones, RepositorioSesionesEfCore>();
         servicios.AddScoped<IRepositorioPerfiles, RepositorioPerfilesEfCore>();
         servicios.AddScoped<IRepositorioSuscripciones, RepositorioSuscripcionesEfCore>();
+        servicios.AddScoped<IRepositorioCupones, RepositorioCuponesEfCore>();   // JQ-28
         servicios.AddScoped<IRepositorioCatalogo, RepositorioCatalogoEfCore>();
         servicios.AddScoped<IRepositorioGeografia, RepositorioGeografiaEfCore>();
         servicios.AddScoped<IRepositorioBusqueda, RepositorioBusquedaEfCore>();
@@ -386,6 +387,7 @@ public static class RegistroDeServicios
 
         // --- MOD-03 Catalogo ---
         servicios.AddScoped<IServicioCatalogo, ServicioCatalogo>();
+        servicios.AddScoped<IServicioCuponesInternos, ServicioCuponesInternos>();   // JQ-28
 
         // --- MOD-04 Geolocalizacion ---
         servicios.AddScoped<IServicioGeografia, ServicioGeografia>();

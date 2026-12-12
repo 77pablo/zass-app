@@ -2533,6 +2533,8 @@ public partial class ApiPruebas : IAsyncLifetime
             "API-64",
             "API-65",
             "API-88",
+            // JQ-28 (10-dic-2026): los cupones desde el panel interno (listar, crear, activar o desactivar).
+            "API-89", "API-90", "API-91",
 
             // S7 suscripciones y pagos. API-69 y API-70 son los dos del cupo fundador: la
             // inscripcion del medio de pago y el aviso que la confirma.

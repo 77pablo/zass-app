@@ -12,6 +12,7 @@ namespace Zass.Integracion.Pruebas;
 /// API-61 · GET /api/interno/auditoria.
 /// Pruebas de integracion contra la base real.
 /// </summary>
+[Collection(ColeccionAuditoria.Nombre)]   // JQ-28: no vaciar TBL-28 mientras CuponesInternosApiPruebas la lee
 public class AuditoriaApiPruebas : IAsyncLifetime
 {
     private readonly AplicacionParaAuditoria _app = new();
