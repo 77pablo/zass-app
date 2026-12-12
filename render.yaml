@@ -40,6 +40,29 @@ services:
       # Nunca una clave de prueba (1x000…AA): la API no arranca con ella en producción.
       - key: Zass__Turnstile__Secreto
         sync: false
+      # --- Push (ES-3) ---
+      # Claves VAPID para Web Push. Generarlas con `npx web-push generate-vapid-keys`.
+      # Sin las tres la API arranca bien pero el push queda apagado (el botón se esconde solo).
+      # Con una clave sin la otra, o sin Sujeto, la API NO ARRANCA (ValidadorOpcionesPush).
+      - key: Zass__Push__ClavePublica
+        sync: false         # P-256 sin comprimir, base64url. No es secreta.
+      - key: Zass__Push__ClavePrivada
+        sync: false         # base64url. SECRETO.
+      - key: Zass__Push__Sujeto
+        sync: false         # mailto:contacto@zass.cl o https://zass.cl
+      # --- Archivos (R2 de Cloudflare, MOD-08) ---
+      # Sin estas cuatro + Proveedor=r2 la API arranca pero subir fotos/documentos da 503.
+      # Crear el bucket en Cloudflare R2, luego un API token con Object Read & Write solo para él.
+      - key: Zass__Archivos__Proveedor
+        sync: false         # "r2" en producción
+      - key: Zass__Archivos__R2CuentaId
+        sync: false         # Account ID de Cloudflare
+      - key: Zass__Archivos__R2ClaveAcceso
+        sync: false         # Access Key ID del token de R2. SECRETO.
+      - key: Zass__Archivos__R2Secreto
+        sync: false         # Secret Access Key del token de R2. SECRETO.
+      - key: Zass__Archivos__R2Balde
+        sync: false         # nombre del bucket (ej: zass-archivos)
       # --- Configuración no secreta pero que depende de tu cuenta ---
       - key: Zass__ProxiesDeConfianza
         sync: false         # rangos de Cloudflare + red del balanceador de Render (ver guía)

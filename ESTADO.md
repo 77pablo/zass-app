@@ -1,6 +1,8 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 11 de diciembre de 2026: **CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada**. Ver **«Sesión del 11-dic-2026»** justo debajo.
+**Última sesión:** 12 de diciembre de 2026: **#259 y #270 mergeadas, ES-3 confirmado 100 % en main, instrucciones de producción listas, render.yaml con las variables que faltaban**. Ver **«Sesión del 12-dic-2026»** justo debajo.
+
+**Sesión anterior:** 11-dic: CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada.
 
 **Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
@@ -48,6 +50,85 @@ repositorio en GitHub).
 
 Este archivo existe para retomar sin reconstruir contexto. Dice **qué está hecho y
 comprobado**, **qué no**, y **el siguiente paso exacto**.
+
+---
+
+## Sesión del 12-dic-2026 — Inventario de producción completo
+
+**Dónde retomar:** main en `a3cf4d1`. PR de esta sesión pendiente de mergear (render.yaml + ESTADO.md). Todo desplegado sigue igual.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **PR #259 mergeada** | Dependabot npm (5 paquetes). CI verde, squash-merge con `--admin` |
+| **PR #270 mergeada** | Textos de pago aprobados por Pablo. Squash-merge con `--admin` |
+| **ES-3 confirmado en main** | Push notifications y preferencias de aviso están 100 % construidos (backend: endpoints, servicios, repos, migraciones, pruebas; frontend: módulo push, preferencias, página /avisos, service worker). Solo falta configuración de producción (VAPID) |
+| **render.yaml actualizado** | Agregadas las 8 variables que faltaban: 3 de VAPID (Push) y 5 de R2 (Archivos), todas `sync: false` |
+| **Instrucciones de producción** | Inventario completo entregado en la conversación: qué variables faltan, cómo generarlas, orden de rotación de secretos, bloqueadores fuera del código |
+
+### Variables de Render: estado completo
+
+| Variable | ¿Puesta? | Notas |
+|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | ✅ | Production |
+| `Zass__CadenaConexion` | ✅ | Neon, pendiente rotar (P-6) |
+| `Zass__ClaveDireccionesBase64` | ✅ | |
+| `Zass__SecretoAvisoPagos` | ✅ | |
+| `Zass__SecretoDeOrigen` | ✅ | P-11 |
+| `Zass__Turnstile__Secreto` | ✅ | |
+| `Zass__ProxiesDeConfianza` | ✅ | |
+| `Zass__SaltosDeProxy` | ✅ | 5 |
+| `Zass__ExigirHttps` | ✅ | true |
+| `Zass__Correo__Proveedor` | ✅ | Resend, pendiente rotar API key (P-6) |
+| `Zass__Correo__ApiKey` | ✅ | pendiente rotar (P-6) |
+| `Zass__Correo__Remitente` | ✅ | |
+| `Zass__UrlPublica` | ✅ | https://zass.cl |
+| `Zass__Push__ClavePublica` | ❌ | `npx web-push generate-vapid-keys` |
+| `Zass__Push__ClavePrivada` | ❌ | mismo comando |
+| `Zass__Push__Sujeto` | ❌ | `mailto:contacto@zass.cl` o similar |
+| `Zass__Archivos__Proveedor` | ❌ | `r2` |
+| `Zass__Archivos__R2CuentaId` | ❌ | Account ID de Cloudflare |
+| `Zass__Archivos__R2ClaveAcceso` | ❌ | token de R2 |
+| `Zass__Archivos__R2Secreto` | ❌ | token de R2 |
+| `Zass__Archivos__R2Balde` | ❌ | nombre del bucket |
+
+### Rotación de secretos (P-6) — pendiente de Pablo
+
+Orden recomendado: Resend primero (crear nueva key → Render → desplegar → verificar correo → revocar vieja), Neon segundo (reset password → actualizar `CadenaConexion` → desplegar → verificar `/api/salud/lista`), Cloudflare al final.
+
+### Migraciones de Neon
+
+Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic).
+
+### PR abiertos
+
+| PR | Título | Draft | CI |
+|---|---|---|---|
+| #263 | JQ-26 Mi cuenta | Sí | verde |
+| #264 | JQ-27 Eliminar cuenta | Sí | verde |
+| #265 | JQ-28 Cupones | Sí | verde |
+| #266 | JQ-6 Demo data | Sí | verde |
+| #267 | JQ-4 MaxTarjetas | Sí | verde |
+| #268 | JQ-7 Pago navegador | Sí | verde |
+| #129 | Textos legales | Sí | falla |
+
+### Lo que sigue (de Pablo, sin escribir código)
+
+1. **Generar claves VAPID** (`npx web-push generate-vapid-keys`) y poner las 3 variables en Render
+2. **Crear bucket R2** en Cloudflare y poner las 5 variables en Render
+3. **Rotar secretos** (P-6): Resend → Neon → Cloudflare, en ese orden
+4. **Desplegar** después de cada cambio de variables
+5. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción extendida hasta 23-feb-2027)
+
+### Bloqueadores fuera del código
+
+| Qué | Bloquea |
+|---|---|
+| PRs de Joaquín (#263-#268) marcados ready | Condiciones 1 y 3 |
+| Textos legales / abogado (#129) | Condición 7, P-9 |
+| SII / inicio de actividades | ES-6, ES-7 |
+| Pasarela real (Zass__Pasarela) | Condición 4 — hoy resuelve a la simulada, que en Production impide arrancar; cuando Flow esté listo, poner `flow` y sus variables |
 
 ---
 
