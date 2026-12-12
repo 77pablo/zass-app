@@ -1,6 +1,8 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 11 de diciembre de 2026: **CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada**. Ver **«Sesión del 11-dic-2026»** justo debajo.
+**Última sesión:** 12 de diciembre de 2026: **6 PRs de Joaquín revisados y listos para merge, directorios limpiados, todo el código está escrito**. Ver **«Sesión del 12-dic-2026 (segunda)»** justo debajo.
+
+**Sesión anterior:** 12-dic (primera): CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 y #270 mergeadas.
 
 **Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
@@ -48,6 +50,59 @@ repositorio en GitHub).
 
 Este archivo existe para retomar sin reconstruir contexto. Dice **qué está hecho y
 comprobado**, **qué no**, y **el siguiente paso exacto**.
+
+---
+
+## Sesión del 12-dic-2026 (segunda) — Todo el código está escrito
+
+**Dónde retomar:** main en `a3cf4d1`. 7 PRs listos para merge (#263-#268 y #271). Todo el código necesario para abrir la web está construido.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **6 PRs de Joaquín revisados** | #263 (Mi cuenta), #264 (Eliminar cuenta), #265 (Cupones), #266 (Demo data), #267 (MaxTarjetas), #268 (Pago navegador). Todos limpios: sin bugs de seguridad ni errores |
+| **Directorios ZASS limpiados** | Borrado `zass-app` (2.7 GB), 69 worktrees archivados, `zass-archivo`, `zass-agentes`, `zass-trabajo`. Queda solo `zass-app-1` (repo), `zass-secretos`, `zass-tareas`, `zass-capturas`, `zass-copias-privadas` |
+| **CI de #267 y #268 arreglado localmente** | Merge de main en ambas ramas (fix EXIF de #269). Push pendiente de aprobación |
+| **JQ-5 y JQ-3 verificados como hechos** | Contactar registrado y recordatorios de cita ya están en main. PLAN-JOAQUIN.md no lo reflejaba |
+| **Verificación de infra** | Push (VAPID) y R2 (archivos) 100% construidos. Ambos con degradación graciosa sin variables |
+| **Frontend verificado** | 1173 tests pasando, TSC limpio, oxlint solo warnings preexistentes |
+
+### PRs abiertos — orden de merge
+
+| Orden | PR | Título | CI | Acción |
+|---|---|---|---|---|
+| 1 | **#271** | render.yaml + docs (N1) | ✅ Verde | Mergear |
+| 2 | **#266** | JQ-6 Demo data (N1) | ✅ Verde | Mergear |
+| 3 | **#263** | JQ-26 Mi cuenta (N2) | ✅ Verde | **Aprobar textos** (regla 12), mergear |
+| 4 | **#264** | JQ-27 Eliminar cuenta (N2) | ✅ Verde | Mergear |
+| 5 | **#265** | JQ-28 Cupones (N2) | ✅ Verde | **Aprobar textos** (regla 12), mergear |
+| 6 | **#267** | JQ-4 MaxTarjetas (N2) | ❌ Rojo | Push local → CI verde → mergear |
+| 7 | **#268** | JQ-7 Pago navegador (N2) | ❌ Rojo | Push local → CI verde → mergear |
+| 8 | **#129** | Textos legales | ❌ Falla | Necesita abogado |
+
+### Esteban fuera del proyecto
+
+Confirmado por Pablo el 12-dic. Las tareas de Esteban que tenía Joaquín (JQ-26, JQ-27, JQ-28) ya están en PR y revisadas. ES-6 (Flow prod) y ES-7 (boleta) siguen siendo de Pablo.
+
+### Lo que falta para abrir zass.cl (NO ES CÓDIGO)
+
+Todo el código necesario para abrir la web está construido. Lo que falta es operacional:
+
+| Qué | Quién | Bloquea |
+|---|---|---|
+| **Mergear 7 PRs** (#263-#268, #271) | Pablo (aprobar pushes y merges) | Desplegar |
+| **Push de ramas #267 y #268** | Pablo (aprobar) | CI verde → merge |
+| **Aprobar textos de #263 y #265** | Pablo (regla 12) | Merge de esos PRs |
+| **Generar claves VAPID** y poner 3 variables en Render | Pablo | Push notifications |
+| **Crear bucket R2** en Cloudflare y poner 5 variables en Render | Pablo | Fotos y documentos en prod |
+| **Rotar secretos** (P-6): Neon → Cloudflare → Resend | Pablo | Seguridad |
+| **Desplegar a producción** | Pablo | Abrir |
+| **Textos legales** con abogado (#129) | Pablo | Abrir |
+| **SII / inicio de actividades** | Pablo (con contador) | Flow real + boleta |
+| **Prueba final** (P-8): 39 CU en celular y escritorio | Pablo + Claude | Abrir |
+| **Quitar mantenimiento** (P-9) | Pablo | zass.cl abierto |
+| **Vigilar ~feb 2027**: primer cobro real de Flow | Pablo | — |
 
 ---
 
