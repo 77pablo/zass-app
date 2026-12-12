@@ -31,7 +31,6 @@ public partial class ApiPruebas
         using var img = new Image<Rgba32>(ancho, alto, new Rgba32(100, 149, 237, 255));
         if (marcaEnExif is not null)
         {
-            // ImageSharp 4.1.4 rechaza asignar un perfil vacío: se llena antes de asignarlo.
             var exif = new ExifProfile();
             exif.SetValue(ExifTag.Software, marcaEnExif);
             exif.SetValue(ExifTag.ImageDescription, marcaEnExif);
