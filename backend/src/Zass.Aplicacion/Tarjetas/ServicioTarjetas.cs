@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Zass.Aplicacion.Comun;
 using Zass.Aplicacion.Puertos;
+using Zass.Aplicacion.Suscripciones;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Tarjetas;
 
@@ -42,6 +43,7 @@ public sealed class ServicioTarjetas : IServicioTarjetas
     private readonly IGeneradorSecretos _secretos;
     private readonly IRepositorioAuditoria _auditoria;
     private readonly IAlertasAdministrador _alertas;
+    private readonly IServicioSuscripciones _suscripciones;
 
     public ServicioTarjetas(
         IRepositorioTarjetas repo,
@@ -50,7 +52,8 @@ public sealed class ServicioTarjetas : IServicioTarjetas
         IAuditor auditor,
         IGeneradorSecretos secretos,
         IRepositorioAuditoria auditoria,
-        IAlertasAdministrador alertas)
+        IAlertasAdministrador alertas,
+        IServicioSuscripciones suscripciones)
     {
         _repo = repo;
         _trabajo = trabajo;
@@ -59,6 +62,7 @@ public sealed class ServicioTarjetas : IServicioTarjetas
         _secretos = secretos;
         _auditoria = auditoria;
         _alertas = alertas;
+        _suscripciones = suscripciones;
     }
 
     public async Task<EscaneoResuelto> RegistrarEscaneoAsync(
@@ -229,6 +233,23 @@ public sealed class ServicioTarjetas : IServicioTarjetas
         Resultado.Falla<ActivarTarjetaResultado>(Fallas.ReglaDeNegocio, "El código no es válido.");
 
     /// <summary>
+    /// Ya tiene tantas tarjetas activas como permite su plan (vigente o, si no hay, el inicial).
+    /// Las desactivadas y reemplazadas no cuentan: dar una de baja libera el cupo.
+    /// </summary>
+    private async Task<bool> TopeAlcanzadoAsync(Guid perfilPrestadorId, CancellationToken ct)
+    {
+        var tope = await _suscripciones.LimiteDeTarjetasAsync(perfilPrestadorId, ct);
+        var activas = (await _repo.DePrestadorAsync(perfilPrestadorId, ct))
+            .Count(t => t.Estado == EstadoTarjeta.Activa);
+        return activas >= tope;
+    }
+
+    /// <summary>409 y no 422: la pantalla distingue esto de «el codigo no es valido».</summary>
+    private static Resultado<ActivarTarjetaResultado> TopeDeTarjetas() =>
+        Resultado.Falla<ActivarTarjetaResultado>(Fallas.Conflicto,
+            "Ya tienes todas las tarjetas activas que permite tu plan. Para activar esta, desactiva una en Mis tarjetas o cambia de plan.");
+
+    /// <summary>
     /// Ejecuta la transaccion de activacion y devuelve el resultado y si hay que alertar.
     /// La alerta se envia FUERA de la transaccion (despues del commit).
     /// </summary>
@@ -320,6 +341,13 @@ public sealed class ServicioTarjetas : IServicioTarjetas
                 // MISMO mensaje que codigo incorrecto (no revelar cual)
                 return (CodigoNoValido(), alerta);
             }
+
+            // JQ-4: el tope MaxTarjetas del plan se cuida AQUI, no solo en pantalla. Va despues de
+            // validar el codigo: toda tarjeta o codigo que no sirve sigue respondiendo lo mismo
+            // (4B.3), y el 409 solo lo ve quien tiene el codigo correcto, que ya sabe que la
+            // tarjeta existe. No gasta el codigo: al dar de baja otra, se puede volver a intentar.
+            if (await TopeAlcanzadoAsync(perfilPrestadorId, ct))
+                return (TopeDeTarjetas(), default(AlertaTarjetaBloqueada?));
 
             // Codigo correcto y no vencido: consumir y activar
             tarjeta.PerfilPrestadorId = perfilPrestadorId;
