@@ -4,6 +4,26 @@
 
 Este plan reparte **todo lo que falta** para que la web quede terminada. Cada uno tiene su carril y sus archivos, para que no choquen al unir el trabajo. Las fechas son una propuesta: lo que no se puede mover es el orden.
 
+> ## Estado vigente — 3 de diciembre de 2026
+>
+> Este plan conserva el reparto y el detalle acordados el 21-nov; para el estado operativo
+> vigente manda la cabecera de `ESTADO.md` (sesión del 28-nov) y `main`.
+>
+> - **Cerrado y desplegado:** P-1 a P-5, P-7, P-10 y P-11. La restauración de la copia se probó
+>   el 25-nov; P-11 ya está configurado en Render y Cloudflare.
+> - **P-6 queda parcial:** el código y la revisión de seguridad están integrados; falta confirmar
+>   la rotación de secretos fuera del repositorio.
+> - **Pendiente de plataforma:** verificar P-11 a través de Cloudflare con el pase de
+>   mantenimiento. La actualización Dependabot #230 aprobó CI completo el 3-dic; falta decidir y
+>   ejecutar su fusión a `main`.
+> - **Antes de abrir:** P-8 (recorrido final en producción), textos legales aprobados, decidir si
+>   el perfil de Temuco se publica u oculta y P-9 (quitar mantenimiento y datos de demostración).
+> - **Operación próxima:** vigilar el primer cobro recurrente real de Flow, previsto alrededor del
+>   18-dic.
+>
+> Los carriles siguen vigentes: no se toman tareas de Joaquín (interfaz) ni de Esteban (cuenta,
+> avisos y cobros) desde el carril P.
+
 ---
 
 ## 1. Qué significa «la web está terminada»

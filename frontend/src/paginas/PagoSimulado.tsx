@@ -35,6 +35,7 @@ export function PagoSimulado() {
   // la referencia («prueba-…») y fijaba el monto, y la firma no coincidía nunca.
   const referencia = parametros.get('referencia') ?? ''
   const monto = parametros.get('monto') ?? MONTO_DE_LA_INSCRIPCION
+  const esCobro = parseInt(monto, 10) > 0
 
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -57,7 +58,7 @@ export function PagoSimulado() {
         : confirmacion?.aprobado === true ? 'aprobado'
         : confirmacion?.aprobado === false ? 'rechazado'
           : 'revisar'
-      navegar(`/planes/listo?resultado=${resultado}`)
+      navegar(`/planes/listo?resultado=${resultado}&tipo=${esCobro ? 'cobro' : 'inscripcion'}`)
     } catch {
       setError('La pasarela de prueba no pudo avisar. Vuelve a intentarlo.')
     } finally {
@@ -84,10 +85,11 @@ export function PagoSimulado() {
         cobre de verdad.
       </p>
 
-      <h1>Inscribir el medio de pago</h1>
+      <h1>{esCobro ? 'Confirmar el pago' : 'Inscribir el medio de pago'}</h1>
       <p className="bloque-texto">
-        Al inscribirlo, tu cupo de fundador queda asegurado para cuando terminen tus 3 meses gratis.
-        Hoy no se te cobra nada.
+        {esCobro
+          ? `Al confirmar, se cobran $${Number(monto).toLocaleString('es-CL')} a tu tarjeta.`
+          : 'Al inscribirlo, tu cupo de fundador queda asegurado para cuando terminen tus 3 meses gratis. Hoy no se te cobra nada.'}
       </p>
 
       <div className="pago-acciones">
@@ -97,7 +99,9 @@ export function PagoSimulado() {
           onClick={() => void avisar(true)}
           disabled={enviando}
         >
-          {enviando ? 'Avisando…' : 'Inscribir mi medio de pago'}
+          {enviando
+            ? (esCobro ? 'Pagando…' : 'Avisando…')
+            : (esCobro ? 'Confirmar pago' : 'Inscribir mi medio de pago')}
         </button>
         <button
           type="button"

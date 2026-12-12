@@ -31,9 +31,10 @@ public partial class ApiPruebas
         using var img = new Image<Rgba32>(ancho, alto, new Rgba32(100, 149, 237, 255));
         if (marcaEnExif is not null)
         {
-            img.Metadata.ExifProfile = new ExifProfile();
-            img.Metadata.ExifProfile.SetValue(ExifTag.Software, marcaEnExif);
-            img.Metadata.ExifProfile.SetValue(ExifTag.ImageDescription, marcaEnExif);
+            var exif = new ExifProfile();
+            exif.SetValue(ExifTag.Software, marcaEnExif);
+            exif.SetValue(ExifTag.ImageDescription, marcaEnExif);
+            img.Metadata.ExifProfile = exif;
         }
         using var ms = new MemoryStream();
         if (png) img.SaveAsPng(ms); else img.SaveAsJpeg(ms);
