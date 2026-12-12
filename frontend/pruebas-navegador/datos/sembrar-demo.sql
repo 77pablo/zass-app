@@ -1,10 +1,12 @@
 -- Gente de DEMOSTRACION para mirar el sitio completo en la base de DESARROLLO (`zass` en
 -- 127.0.0.1:5433). JQ-6.
 --
--- Que deja: 26 prestadores visibles (22 en Temuco por sector, 4 en Padre Las Casas) en los 5
--- rubros, mas dos casos de borde que NO deben salir en la busqueda (una suscripcion vencida y un
--- perfil en borrador); 14 personas que buscan; 94 resenas de verdad (filas en `resenas`, con su
--- contacto), y horarios con sus bloques para 8 semanas, para poder agendar sin crear nada a mano.
+-- Que deja: 36 prestadores visibles (22 en Temuco por sector, 4 en Padre Las Casas y 10 en otras
+-- seis regiones: Providencia, Santiago, La Serena, Viña del Mar, Valparaiso, Concepcion, Valdivia
+-- y Puerto Montt) en los 5 rubros, mas dos casos de borde que NO deben salir en la busqueda (una
+-- suscripcion vencida y un perfil en borrador); 14 personas que buscan; 128 resenas de verdad
+-- (filas en `resenas`, con su contacto), y horarios con sus bloques para 8 semanas, para poder
+-- agendar sin crear nada a mano. Sin fotos: la ficha muestra las iniciales.
 --
 -- Son personas INVENTADAS. Nadie tiene telefono, WhatsApp ni sitio web: no se inventan numeros
 -- que podrian ser de alguien. La unica excepcion es opcional (ver «Telefono de Marcela»).
@@ -134,6 +136,39 @@ SELECT * FROM (VALUES
   (26, 'marisol-calfuqueo', 'Marisol Calfuqueo',
     'Cerrajería en Padre Las Casas y el sur de Temuco. Aperturas, cambio de chapas y copias de llaves.',
     5, 'normal', 'oficio'),
+  -- Otras regiones (Metropolitana, Coquimbo, Valparaiso, Biobio, Los Rios y Los Lagos), para que
+  -- la busqueda no parezca un sitio de Temuco. Solo rubros 1..5 (CatalogoSembrado), a proposito:
+  -- asi corre tambien en una base que todavia no tiene CatalogoCompleto (#257).
+  (29, 'sofia-araya', 'Sofía Araya Godoy',
+    'Corredora de propiedades en Providencia y Ñuñoa. Departamentos para vender o arrendar, con fotos, publicación y visitas coordinadas. Te mantengo al tanto de cada oferta.',
+    1, 'normal', 'oficina'),
+  (30, 'bernardita-ossa', 'Bernardita Ossa Larraín',
+    'Abogada laboralista en el centro de Santiago. Despidos, finiquitos mal calculados y revisión de contratos antes de firmar. La primera conversación es para entender tu caso.',
+    2, 'normal', 'tarde'),
+  (31, 'cristian-olivares', 'Cristián Olivares',
+    'Técnico en climatización en La Serena y Coquimbo. Instalo y mantengo aire acondicionado, y hago instalaciones eléctricas para equipos nuevos.',
+    5, 'normal', 'oficio'),
+  (32, 'gabriela-zamora', 'Gabriela Zamora Ponce',
+    'Abogada de familia en Viña del Mar y Valparaíso. Divorcios de mutuo acuerdo, posesiones efectivas y contratos de arriendo, explicados sin letra chica.',
+    2, 'normal', 'tarde'),
+  (33, 'manuel-astudillo', 'Manuel Astudillo',
+    'Gasfíter en los cerros de Valparaíso y en Viña del Mar. Filtraciones, calefones y cambio de cañerías en casas antiguas. Presupuesto claro antes de empezar.',
+    5, 'normal', 'oficio'),
+  (34, 'karina-bustos', 'Karina Bustos Fierro',
+    'Contadora auditora en Concepción y Talcahuano. Llevo la contabilidad de pymes y emprendedores, el IVA de cada mes y la renta de abril.',
+    3, 'normal', 'oficina'),
+  (35, 'alvaro-mella', 'Álvaro Mella Retamal',
+    'Electricista autorizado SEC en Concepción. Instalaciones nuevas, aumentos de potencia, tableros y mantención de estufas eléctricas.',
+    5, 'normal', 'oficio'),
+  (36, 'pilar-winkler', 'Pilar Winkler Haase',
+    'Arquitecta en Valdivia. Diseño remodelaciones y regularizo ampliaciones de casas de madera, con el trámite en la Dirección de Obras incluido.',
+    4, 'normal', 'mixto'),
+  (37, 'jose-barrientos', 'José Barrientos Oyarzo',
+    'Maestro techador en Puerto Montt. Reparo goteras, cambio planchas y pinto interiores después de la humedad del invierno.',
+    5, 'normal', 'oficio'),
+  (38, 'daniel-vergara', 'Daniel Vergara Soto',
+    'Corredor de parcelas y terrenos en Puerto Montt y alrededores. Reviso los títulos antes de que firmes y te acompaño hasta la inscripción.',
+    1, 'normal', 'oficina'),
   -- Casos de borde: existen, pero NO deben aparecer en la busqueda (RN-S3-09 y RN-S3-01).
   (27, 'ricardo-munoz', 'Ricardo Muñoz Sandoval',
     'Corredor de propiedades en el centro de Temuco. Venta de casas y departamentos.',
@@ -174,7 +209,19 @@ SELECT * FROM (VALUES
   ('hernan-conuecar', 370, 1),
   ('marisol-calfuqueo', 370, 1), ('marisol-calfuqueo', 15, 2),
   ('ricardo-munoz', 1, 1),
-  ('francisca-rojas', 8, 1)
+  ('francisca-rojas', 8, 1),
+  -- Comunas de ComunasDeChile: 218 Providencia, 211 Ñuñoa, 231 Santiago, 136 La Serena,
+  -- 181 Viña del Mar, 179 Valparaiso, 325 Concepcion, 347 Talcahuano, 395 Valdivia, 413 Puerto Montt.
+  ('sofia-araya', 218, 1), ('sofia-araya', 211, 2),
+  ('bernardita-ossa', 231, 1),
+  ('cristian-olivares', 136, 1),
+  ('gabriela-zamora', 181, 1), ('gabriela-zamora', 179, 2),
+  ('manuel-astudillo', 179, 1), ('manuel-astudillo', 181, 2),
+  ('karina-bustos', 325, 1), ('karina-bustos', 347, 2),
+  ('alvaro-mella', 325, 1),
+  ('pilar-winkler', 395, 1),
+  ('jose-barrientos', 413, 1),
+  ('daniel-vergara', 413, 1)
 ) AS t(slug, zona_id, orden);
 
 -- Servicios (catalogo de CatalogoSembrado). Marcela conserva EXACTAMENTE sus 3 servicios y
@@ -232,7 +279,30 @@ SELECT * FROM (VALUES
   ('hernan-conuecar', 503, 90, 50000, 'Automatico'),
   ('marisol-calfuqueo', 507, 45, 20000, 'Automatico'),
   ('ricardo-munoz', 103, 60, NULL, 'Automatico'),
-  ('francisca-rojas', 301, 30, NULL, 'Automatico')
+  ('francisca-rojas', 301, 30, NULL, 'Automatico'),
+  ('sofia-araya', 103, 60, NULL, 'Automatico'),
+  ('sofia-araya', 104, 45, NULL, 'Automatico'),
+  ('sofia-araya', 101, 60, 70000, 'Automatico'),
+  ('bernardita-ossa', 206, 60, NULL, 'Manual'),
+  ('bernardita-ossa', 208, 45, 45000, 'Manual'),
+  ('cristian-olivares', 508, 120, NULL, 'Automatico'),
+  ('cristian-olivares', 501, 60, 30000, 'Automatico'),
+  ('gabriela-zamora', 204, 60, 200000, 'Manual'),
+  ('gabriela-zamora', 205, 60, NULL, 'Manual'),
+  ('gabriela-zamora', 202, 45, 40000, 'Manual'),
+  ('manuel-astudillo', 502, 60, 28000, 'Automatico'),
+  ('manuel-astudillo', 503, 90, 50000, 'Automatico'),
+  ('karina-bustos', 303, 60, 60000, 'Automatico'),
+  ('karina-bustos', 302, 30, NULL, 'Automatico'),
+  ('karina-bustos', 301, 30, 25000, 'Automatico'),
+  ('alvaro-mella', 501, 60, 35000, 'Automatico'),
+  ('alvaro-mella', 510, 45, 25000, 'Automatico'),
+  ('pilar-winkler', 404, 90, NULL, 'Automatico'),
+  ('pilar-winkler', 403, 60, NULL, 'Automatico'),
+  ('jose-barrientos', 506, 180, NULL, 'Automatico'),
+  ('jose-barrientos', 504, 120, NULL, 'Automatico'),
+  ('daniel-vergara', 105, 90, NULL, 'Automatico'),
+  ('daniel-vergara', 106, 60, NULL, 'Automatico')
 ) AS t(slug, servicio_id, minutos, precio, modo);
 
 -- Credenciales verificadas (el sello). Quien no esta aqui no lleva sello.
@@ -246,7 +316,12 @@ SELECT * FROM (VALUES
   ('tomas-ibanez', 'Titulo', 'Título de arquitecto', DATE '2011-08-05'),
   ('rocio-alarcon', 'Titulo', 'Título de ingeniera civil', DATE '2015-11-12'),
   ('luis-catrileo', 'Certificacion', 'Instalador de gas SEC', DATE '2008-05-14'),
-  ('mauricio-fuentealba', 'Certificacion', 'Instalador eléctrico autorizado SEC', DATE '2013-09-02')
+  ('mauricio-fuentealba', 'Certificacion', 'Instalador eléctrico autorizado SEC', DATE '2013-09-02'),
+  ('sofia-araya', 'Curso', 'Curso de corretaje de propiedades', DATE '2017-10-03'),
+  ('bernardita-ossa', 'Titulo', 'Título de abogada', DATE '2012-07-18'),
+  ('karina-bustos', 'Titulo', 'Título de contadora auditora', DATE '2010-12-09'),
+  ('alvaro-mella', 'Certificacion', 'Instalador eléctrico autorizado SEC', DATE '2016-03-21'),
+  ('pilar-winkler', 'Titulo', 'Título de arquitecta', DATE '2008-04-25')
 ) AS t(slug, tipo, nombre, obtenida);
 
 -- Horarios semanales (hora de pared en Chile; 1 = lunes). Las franjas de un mismo dia no se
@@ -424,7 +499,41 @@ SELECT * FROM (VALUES
   ('hernan-conuecar', 5, 5, ARRAY['claridad'], 'Me dijo el precio antes de empezar, tal como dice su ficha.'),
 
   ('marisol-calfuqueo', 1, 5, ARRAY['puntualidad'], 'Me quedé fuera de la casa un domingo y llegó en media hora. Abrió sin dañar la chapa.'),
-  ('marisol-calfuqueo', 2, 4, ARRAY[]::text[], 'Cambió las chapas de la casa nueva. Buen trabajo, aunque cuesta conseguir hora.')
+  ('marisol-calfuqueo', 2, 4, ARRAY[]::text[], 'Cambió las chapas de la casa nueva. Buen trabajo, aunque cuesta conseguir hora.'),
+  ('sofia-araya', 1, 5, ARRAY['claridad'], 'Arrendamos nuestro departamento en Ñuñoa en dos semanas. Sofía filtró bien a los interesados y nos explicó el contrato.'),
+  ('sofia-araya', 2, 5, ARRAY['puntualidad'], 'Coordinó todas las visitas sin que tuviéramos que estar. Siempre avisó cómo había ido cada una.'),
+  ('sofia-araya', 3, 4, ARRAY['precio_acordado'], 'La tasación fue razonable y cobró lo conversado. La venta tomó más de lo esperado, pero el mercado está lento.'),
+  ('sofia-araya', 4, 5, ARRAY[]::text[], 'Muy buena disposición. Las fotos del departamento quedaron mucho mejor que las que teníamos.'),
+  ('bernardita-ossa', 1, 5, ARRAY['claridad'], 'Me explicó qué me correspondía del finiquito antes de firmar. Recuperé lo que me estaban descontando mal.'),
+  ('bernardita-ossa', 2, 5, ARRAY['precio_acordado'], 'Revisó mi contrato de trabajo en dos días y me dijo con claridad qué cláusulas conversar.'),
+  ('bernardita-ossa', 3, 4, ARRAY[]::text[], 'Buena abogada y muy directa. Las respuestas por correo a veces tardaban un par de días.'),
+  ('cristian-olivares', 1, 5, ARRAY['puntualidad'], 'Instaló el aire acondicionado del living en una mañana y dejó todo limpio. Llegó a la hora acordada.'),
+  ('cristian-olivares', 2, 5, ARRAY['claridad'], 'Me explicó qué equipo convenía para el tamaño de la pieza y no me vendió uno más caro.'),
+  ('cristian-olivares', 3, 4, ARRAY['precio_acordado'], 'Buen trabajo al precio conversado. En verano cuesta conseguir hora con él.'),
+  ('cristian-olivares', 4, 5, ARRAY[]::text[], 'Hizo la mantención de los dos equipos de la oficina y quedaron funcionando como nuevos.'),
+  ('gabriela-zamora', 1, 5, ARRAY['claridad'], 'Nos llevó el divorcio de mutuo acuerdo con mucho respeto y nos explicó cada paso.'),
+  ('gabriela-zamora', 2, 5, ARRAY['precio_acordado'], 'La posesión efectiva de mi papá salió en el plazo que dijo y por lo que habíamos acordado.'),
+  ('gabriela-zamora', 3, 4, ARRAY[]::text[], 'Buena abogada. Al principio costaba ubicarla por teléfono, pero después respondió siempre.'),
+  ('manuel-astudillo', 1, 5, ARRAY['precio_acordado'], 'Cambió las cañerías del baño en una casa del cerro Alegre. Dijo el precio antes y lo respetó.'),
+  ('manuel-astudillo', 2, 4, ARRAY['claridad'], 'Instaló el calefón nuevo y nos enseñó a usarlo. Llegó una hora tarde, pero avisó.'),
+  ('manuel-astudillo', 3, 5, ARRAY['puntualidad'], 'Vino el mismo día por una filtración en la cocina. Trabajo limpio y rápido.'),
+  ('manuel-astudillo', 4, 5, ARRAY[]::text[], 'Conoce bien las instalaciones antiguas de Valparaíso. No inventó trabajos que no hacían falta.'),
+  ('karina-bustos', 1, 5, ARRAY['claridad'], 'Lleva la contabilidad de mi almacén hace un año. Todo al día y me explica cada declaración.'),
+  ('karina-bustos', 2, 5, ARRAY['puntualidad'], 'Me hizo la renta con tiempo y recibí la devolución sin problemas.'),
+  ('karina-bustos', 3, 4, ARRAY['precio_acordado'], 'Cumplidora con los plazos del IVA. Me gustaría que respondiera más rápido por mensaje.'),
+  ('alvaro-mella', 1, 5, ARRAY['claridad'], 'Hizo el aumento de potencia de la casa y dejó el tablero ordenado y rotulado.'),
+  ('alvaro-mella', 2, 5, ARRAY['precio_acordado'], 'Presupuesto claro y sin cobros extra. Dejó el certificado listo para la distribuidora.'),
+  ('alvaro-mella', 3, 4, ARRAY['puntualidad'], 'Buen trabajo con la iluminación del patio. Tuvo que volver una vez por un enchufe, sin costo.'),
+  ('alvaro-mella', 4, 5, ARRAY[]::text[], 'Revisó la estufa eléctrica que botaba el automático y encontró la falla en minutos.'),
+  ('pilar-winkler', 1, 5, ARRAY['claridad'], 'Regularizó la ampliación de nuestra casa de madera y se encargó de todo en la Dirección de Obras.'),
+  ('pilar-winkler', 2, 5, ARRAY[]::text[], 'El diseño de la remodelación de la cocina aprovechó muy bien la luz. Quedamos encantados.'),
+  ('pilar-winkler', 3, 4, ARRAY['precio_acordado'], 'Muy profesional. El permiso tardó más de lo que pensábamos, pero eso depende del municipio.'),
+  ('jose-barrientos', 1, 5, ARRAY['puntualidad'], 'Llegó el mismo día que lo llamé por una gotera sobre la cocina. Con la lluvia de Puerto Montt eso vale oro.'),
+  ('jose-barrientos', 2, 4, ARRAY['precio_acordado'], 'Cambió tres planchas del techo y cobró lo presupuestado. Tardó un día más por el clima.'),
+  ('jose-barrientos', 3, 5, ARRAY[]::text[], 'Pintó el dormitorio después de la humedad y quedó impecable. Muy ordenado.'),
+  ('daniel-vergara', 1, 5, ARRAY['claridad'], 'Compramos una parcela en Alerce y nos explicó el estudio de títulos punto por punto.'),
+  ('daniel-vergara', 2, 5, ARRAY['puntualidad'], 'Nos mostró cinco terrenos en una mañana, todos con la información al día.'),
+  ('daniel-vergara', 3, 4, ARRAY['precio_acordado'], 'Cobró la comisión conversada. La inscripción en el conservador tardó, pero nos fue avisando.')
 ) AS t(slug, n, calificacion, aspectos, comentario);
 
 -- ------------------------------------------------------------------ Cuentas
@@ -452,10 +561,16 @@ ON CONFLICT (correo) DO UPDATE
 -- aqui con RUT VALIDOS por modulo 11 (2..7 de derecha a izquierda, 11 -> 0, 10 -> K, como
 -- Zass.Aplicacion/Comun/Rut.cs), de la serie 40.000.001 en adelante, que no es de nadie real
 -- en esta base. Solo toca las que no tienen RUT: correr el sembrado otra vez no cambia nada.
-WITH faltan AS (
-  SELECT id, 40000000 + row_number() OVER (ORDER BY correo) AS n
+-- La serie sigue desde el mayor RUT demo que ya exista: si un sembrado anterior dejo 40.000.001
+-- a 40.000.042, las cuentas nuevas no pueden volver a empezar en 40.000.001 (el RUT es unico).
+WITH base AS (
+  SELECT coalesce(max(split_part(rut, '-', 1)::bigint), 40000000) AS desde
     FROM usuarios
-   WHERE correo LIKE 'demo-%@zass.local' AND rut IS NULL
+   WHERE correo LIKE 'demo-%@zass.local' AND rut ~ '^4000[0-9]{4}-[0-9K]$'
+), faltan AS (
+  SELECT u.id, b.desde + row_number() OVER (ORDER BY u.correo) AS n
+    FROM usuarios u CROSS JOIN base b
+   WHERE u.correo LIKE 'demo-%@zass.local' AND u.rut IS NULL
 ), con_dv AS (
   SELECT f.id, f.n,
          11 - (SELECT sum(substr(reverse(f.n::text), i, 1)::int * (2 + (i - 1) % 6))
@@ -711,8 +826,8 @@ BEGIN
     JOIN perfiles_prestador pp ON pp.id = p.perfil_id AND pp.estado = 'Publicado'
     JOIN suscripciones s ON s.perfil_prestador_id = p.perfil_id
                         AND s.estado IN ('Prueba', 'Activa') AND s.vigente_hasta > now();
-  IF n <> 26 THEN
-    RAISE EXCEPTION 'COMPROBACION: tenian que quedar 26 prestadores visibles y quedan %.', n;
+  IF n <> 36 THEN
+    RAISE EXCEPTION 'COMPROBACION: tenian que quedar 36 prestadores visibles y quedan %.', n;
   END IF;
 
   SELECT string_agg(p.slug, ', ') INTO detalle
@@ -738,8 +853,8 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO n FROM resenas re JOIN demo_r r ON r.resena_id = re.id;
-  IF n <> 94 THEN
-    RAISE EXCEPTION 'COMPROBACION: tenian que quedar 94 resenas de demostracion y quedan %.', n;
+  IF n <> 128 THEN
+    RAISE EXCEPTION 'COMPROBACION: tenian que quedar 128 resenas de demostracion y quedan %.', n;
   END IF;
 
   -- La reputacion guardada es la que sale de las resenas (mismo calculo que la aplicacion).
