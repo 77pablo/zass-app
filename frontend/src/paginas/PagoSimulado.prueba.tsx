@@ -72,10 +72,32 @@ describe('PagoSimulado', () => {
   it('no inventa el monto: si la dirección trae otro, lo devuelve igual', async () => {
     pintar(`/pago/inscripcion?intento=${INTENTO}&referencia=sim-x&monto=15000&firma=f`)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Inscribir mi medio de pago' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar pago' }))
 
     await waitFor(() => expect(avisos).toHaveLength(1))
     expect(avisos[0]).toMatchObject({ monto: '15000', referencia: 'sim-x' })
+  })
+
+  it('con monto > 0, muestra «Confirmar el pago» y vuelve con tipo=cobro', async () => {
+    respuestaDelAviso = { aprobado: true }
+    pintar(`/pago/inscripcion?intento=${INTENTO}&referencia=sim-x&monto=5990&firma=f`)
+
+    expect(screen.getByRole('heading', { name: 'Confirmar el pago' })).toBeInTheDocument()
+    expect(screen.getByText(/\$5\.990/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar pago' }))
+    expect(await screen.findByText(/tipo=cobro/)).toBeInTheDocument()
+  })
+
+  it('con monto = 0, muestra «Inscribir» y vuelve con tipo=inscripcion', async () => {
+    respuestaDelAviso = { aprobado: true }
+    pintar(`/pago/inscripcion?intento=${INTENTO}&referencia=sim-x&monto=0&firma=f`)
+
+    expect(screen.getByRole('heading', { name: 'Inscribir el medio de pago' })).toBeInTheDocument()
+    expect(screen.getByText(/cupo de fundador/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Inscribir mi medio de pago' }))
+    expect(await screen.findByText(/tipo=inscripcion/)).toBeInTheDocument()
   })
 
   // Defecto 3 del informe JQ-7: un rechazo terminaba en «Tu medio de pago quedó inscrito».
@@ -91,6 +113,6 @@ describe('PagoSimulado', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Simular un rechazo' }))
 
-    expect(await screen.findByText(`listo?resultado=${resultado}`)).toBeInTheDocument()
+    expect(await screen.findByText(new RegExp(`listo\\?resultado=${resultado}&tipo=inscripcion`))).toBeInTheDocument()
   })
 })

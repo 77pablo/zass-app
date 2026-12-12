@@ -25,23 +25,27 @@ accesibilidad (`axe` en 0, teclado en orden).
 
 ### Tu cola nueva, en este orden
 
-| Orden | ID | Qué | Urgencia | Origen |
+| Orden | ID | Qué | Estado | Origen |
 |---|---|---|---|---|
-| 1 | **JQ-26** | **«Mi cuenta»**: revisar y completar la pantalla (`MiCuenta.tsx`, `MiSeguridad.tsx`). Ver detalle abajo | **Alta** | Era ES-4 |
-| 2 | **JQ-27** | **Eliminar mi cuenta** (CS-04): flujo completo de borrado. Ver detalle abajo | **Alta** | Era ES-5 |
-| 3 | **JQ-5** | **Que contactar quede registrado**: la ficha tiene que llamar al endpoint de contacto. Ver sección 3 abajo | Alta | Pendiente |
-| 4 | **JQ-6** | **Datos de demostración creíbles**: prestadores chilenos reales, búsqueda que no se vea vacía. Ver sección 3 | Alta: bloquea abrir | Pendiente |
-| 5 | **JQ-28** | **Cupones desde el panel interno**: crear, listar, activar/desactivar cupones. Ver detalle abajo | Media | Era ES-8 |
-| 6 | **JQ-3** | **Recordatorios de cita** (24 h y 2 h): el planificador los encola, con plantilla. Ver sección 3 | Media | Pendiente |
-| 7 | **JQ-4** | **Tarjetas NFC el resto** (API-55 a API-59): crear, listar, dar de baja, registrar escaneo. Ver sección 3 | Media | Pendiente |
-| 8 | **JQ-7** | **El camino del pago en navegador**: ampliar el guion de Playwright. Ver sección 3 | Baja | Pendiente |
-| 9 | — | **Mejorar el estilo** de las pantallas que lo necesiten, a tu criterio | A tu ritmo | — |
+| 1 | **JQ-26** | **«Mi cuenta»** | ✅ PR #263, revisado, listo para merge | Era ES-4 |
+| 2 | **JQ-27** | **Eliminar mi cuenta** | ✅ PR #264, revisado, listo para merge | Era ES-5 |
+| 3 | **JQ-5** | **Que contactar quede registrado** | ✅ Ya en main (Ficha.tsx:133 llama registrarContacto) | Pendiente |
+| 4 | **JQ-6** | **Datos de demostración creíbles** | ✅ PR #266, revisado, listo para merge | Pendiente |
+| 5 | **JQ-28** | **Cupones desde el panel interno** | ✅ PR #265, revisado, listo para merge | Era ES-8 |
+| 6 | **JQ-3** | **Recordatorios de cita** (24 h y 2 h) | ✅ Ya en main (RecordatoriosDeCita.cs) | Pendiente |
+| 7 | **JQ-4** | **Tarjetas NFC el resto** | ✅ PR #267, revisado, CI rojo (push con main pendiente) | Pendiente |
+| 8 | **JQ-7** | **El camino del pago en navegador** | ✅ PR #268, revisado, CI rojo (push con main pendiente) | Pendiente |
+| 9 | — | **Mejorar el estilo** | A criterio de Joaquín | — |
+
+**Joaquín terminó toda su cola.** Los 6 PRs están revisados por Claude y listos para merge. Solo falta que Pablo apruebe los pushes de #267/#268 y los textos de #263/#265.
 
 ### Lo que ya está hecho (no repetir)
 
 - ✅ JQ-1 a JQ-18 — todos fusionados
 - ✅ JQ-20 a JQ-25 — todos fusionados (portada nueva incluida)
 - ✅ Estilo parte 1 y 2 — fusionados
+- ✅ JQ-26 a JQ-28 — PRs abiertos, revisados, listos
+- ✅ JQ-3, JQ-5 — ya en main
 
 ### Lo que NO es tuyo (no lo toques)
 

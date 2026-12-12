@@ -348,6 +348,48 @@ describe('renovar la sesion ante un 401', () => {
   })
 })
 
+describe('enviar con sinRenovarSiRechaza (JQ-26)', () => {
+  it('un 401 con motivo es la respuesta: no renueva ni repite, y el motivo llega entero', async () => {
+    fetchFalso
+      .mockResolvedValueOnce(respuesta(200, { token: 'a' }))
+      .mockResolvedValueOnce(respuesta(401, { title: 'No autorizado', detail: 'La contraseña actual no es esa.' }))
+
+    const e = await fallaDe(enviar('/api/mi/contrasena', {}, 'POST', {}, { sinRenovarSiRechaza: true }))
+
+    expect(e.estado).toBe(401)
+    expect(e.mensaje).toBe('La contraseña actual no es esa.')
+    expect(fetchFalso.mock.calls.map((c) => c[0])).toEqual(['/api/auth/csrf', '/api/mi/contrasena'])
+  })
+
+  it('un 401 sin motivo (el token vencio) se sigue renovando y repitiendo', async () => {
+    fetchFalso
+      .mockResolvedValueOnce(respuesta(200, { token: 'a' }))                // csrf
+      .mockResolvedValueOnce(respuesta(401, { title: 'No autorizado' }))   // la llamada
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))          // renovar (reusa el token)
+      .mockResolvedValueOnce(respuesta(200, { token: 'c' }))                // csrf nuevo tras renovar
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))          // la repeticion
+
+    await enviar('/api/mi/contrasena', {}, 'POST', {}, { sinRenovarSiRechaza: true })
+
+    const rutas = fetchFalso.mock.calls.map((c) => c[0])
+    expect(rutas.filter((r) => r === '/api/mi/contrasena')).toHaveLength(2)
+    expect(rutas).toContain('/api/auth/sesion/renovar')
+  })
+
+  it('sin pedirlo, un 401 con motivo se renueva como siempre (las demas llamadas no cambian)', async () => {
+    fetchFalso
+      .mockResolvedValueOnce(respuesta(200, { token: 'a' }))
+      .mockResolvedValueOnce(respuesta(401, { title: 'No autorizado', detail: 'Algo' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(respuesta(200, { token: 'c' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    await enviar('/api/mi/algo', {})
+
+    expect(fetchFalso.mock.calls.map((c) => c[0])).toContain('/api/auth/sesion/renovar')
+  })
+})
+
 describe('enviar con cabeceras propias', () => {
   it('manda la Idempotency-Key junto al token CSRF', async () => {
     fetchFalso

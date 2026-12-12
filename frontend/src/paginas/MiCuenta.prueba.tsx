@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { olvidarCsrf } from '../api/cliente'
 import * as T from '../funciones/identidad/textosDeCuenta'
+import { AvisoDeDespedida } from '../marco/AvisoDeDespedida'
 import { Contexto, type EstadoDeSesion, type Usuario } from '../sesion/contexto'
 import { MiCuenta } from './MiCuenta'
 
@@ -44,6 +45,9 @@ beforeEach(() => {
     const metodo = opciones?.method ?? 'GET'
     llamadas.push({ ruta, metodo, cuerpo: opciones?.body ? JSON.parse(String(opciones.body)) : undefined })
     if (ruta === '/api/mi/cuenta' && metodo === 'DELETE') return alEliminar()
+    if (ruta === '/api/mi/suscripcion') {
+      return json({ plan: 'Esencial', estado: 'Activa', vigente: true, enPrueba: false, vigenteHasta: null, diasRestantes: 10, renovacionAutomatica: false })
+    }
     return json({}, 404)
   }))
 })
@@ -62,6 +66,7 @@ function pintar(usuario: Usuario | null = BUSCADORA, estadoInicial: EstadoDeSesi
         <Routes>
           <Route path="/mi-cuenta" element={<MiCuenta />} />
           <Route path="/entrar" element={<p>pagina de entrar</p>} />
+          <Route path="/" element={<><p>portada</p><AvisoDeDespedida /></>} />
         </Routes>
       </Contexto.Provider>
     )
@@ -87,6 +92,27 @@ describe('Mi cuenta', () => {
     expect(screen.queryByText(T.CONSECUENCIA_PRESTADOR)).not.toBeInTheDocument()
   })
 
+  it('JQ-26: a quien solo busca no le muestra «Tu plan» ni le pregunta a la API por uno', async () => {
+    pintar(BUSCADORA)
+
+    // El bloque de la contraseña sí está: con eso se sabe que la pantalla ya se pintó entera.
+    expect(screen.getByRole('heading', { name: T.CONTRASENA_TITULO })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: T.PLAN_TITULO })).not.toBeInTheDocument()
+    await waitFor(() => expect(llamadas.some((l) => l.ruta === '/api/mi/mfa')).toBe(true))
+    expect(llamadas.some((l) => l.ruta === '/api/mi/suscripcion')).toBe(false)
+  })
+
+  it('JQ-26: a quien ofrece servicios le muestra su plan, y el correo solo como dato', async () => {
+    pintar(PRESTADORA)
+
+    expect(await screen.findByRole('heading', { name: T.PLAN_TITULO })).toBeVisible()
+    expect(await screen.findByText('Esencial')).toBeVisible()
+    expect(screen.getByText('ana@zass.local')).toBeVisible()
+    // Cambiar el correo no existe todavía (N3): ningún botón ni enlace que prometa hacerlo.
+    expect(screen.queryByRole('button', { name: /correo/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /correo/i })).not.toBeInTheDocument()
+  })
+
   it('no deja eliminar sin escribir la contraseña', async () => {
     const u = userEvent.setup()
     pintar()
@@ -110,14 +136,16 @@ describe('Mi cuenta', () => {
     expect(recargar).not.toHaveBeenCalled()
   })
 
-  it('con la contraseña correcta manda DELETE con ella, y dice que se elimino aunque la sesion ya no exista', async () => {
+  it('con la contraseña correcta manda DELETE con ella, vuelve a la portada y ahi se despide', async () => {
     const u = userEvent.setup()
     const { recargar } = pintar()
 
     await u.type(screen.getByLabelText(T.ETIQUETA_CONTRASENA), 'contrasena-larga-1')
     await u.click(screen.getByRole('button', { name: T.BOTON_ELIMINAR }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: T.ELIMINADA_TITULO })).toBeInTheDocument()
+    expect(await screen.findByText('portada')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(T.ELIMINADA_TITULO)
+    expect(screen.getByRole('status')).toHaveTextContent(T.ELIMINADA_TEXTO)
     const borrado = llamadas.find((l) => l.ruta === '/api/mi/cuenta' && l.metodo === 'DELETE')
     expect(borrado?.cuerpo).toEqual({ contrasena: 'contrasena-larga-1' })
     // La sesion paso a 'fuera': la pagina NO manda a /entrar, sigue diciendo que se elimino.
@@ -153,7 +181,8 @@ describe('Mi cuenta', () => {
     expect(boton).toBeEnabled()
     await u.click(boton)
 
-    expect(await screen.findByRole('heading', { level: 1, name: T.ELIMINADA_TITULO })).toBeInTheDocument()
+    expect(await screen.findByText('portada')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(T.ELIMINADA_TITULO)
     const borrado = llamadas.find((l) => l.ruta === '/api/mi/cuenta' && l.metodo === 'DELETE')
     expect(borrado?.cuerpo).toEqual({ contrasena: 'contrasena-larga-1', codigo: '123456' })
   })
