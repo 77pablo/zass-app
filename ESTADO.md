@@ -1,6 +1,8 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 6 de diciembre de 2026: **Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados**. Ver **«Sesión del 6-dic-2026»** justo debajo.
+**Última sesión:** 11 de diciembre de 2026: **CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada**. Ver **«Sesión del 11-dic-2026»** justo debajo.
+
+**Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
 **Sesión anterior:** 5-dic (noche): 3 meses gratis para fundadores (PR #258), desplegado en Render y Cloudflare.
 
@@ -46,6 +48,59 @@ repositorio en GitHub).
 
 Este archivo existe para retomar sin reconstruir contexto. Dice **qué está hecho y
 comprobado**, **qué no**, y **el siguiente paso exacto**.
+
+---
+
+## Sesión del 11-dic-2026 — CI arreglado, P-11 OK, defectos de pago corregidos
+
+**Dónde retomar:** main en `483123c` (incluye fix EXIF de #269). Rama `fix/defectos-pago-11-a-14` con PR #270 abierto (CI corriendo). Todo lo que estaba desplegado sigue igual.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **Docs mergeados a main** | Rama `docs/estado-plataforma-3-dic` (2 commits de PLAN-TERMINAR-LA-WEB.md) rebaseada y pusheada a main |
+| **P-11 verificado** | Secreto de origen funciona: `curl` a zass.cl/api/planes → 200; directo a Render → 403 |
+| **CI rojo diagnosticado** | 3 pruebas de imágenes rotas desde 5-dic por ImageSharp 4.1.4 que rechaza ExifProfile vacío. Mismo bug en main y en 4 PRs |
+| **PR #269 — fix EXIF** | Arregla `UnaImagen()` en `ArchivosApiPruebas.cs`: construir ExifProfile con valores antes de asignar. CI verde |
+| **PR #270 — fix defectos D11-D14** | Corrige 4 defectos del flujo de pago identificados en JQ-7 (ver detalle abajo). 19 pruebas pasando |
+| **Dependabot comentado** | #259 (npm) y #260 (NuGet) bloqueados por EXIF; se desbloquean con merge de #269 + `@dependabot rebase` |
+| **PR #269 mergeada** | Squash-merge con `--admin`. Fix EXIF en main. #260 se cerró sola; #259 rebased |
+
+### Defectos D11-D14 (PR #270)
+
+| # | Sev. | Qué |
+|---|------|-----|
+| D11 | alta | PagoSimulado y PlanesListo siempre hablaban del cupo de fundador, incluso al contratar un plan pagado → ahora distinguen inscripción de cobro |
+| D12 | media | «tu primer mes es gratis» en 4 lugares → «tus primeros 3 meses son gratis» |
+| D13 | media | Rechazo prometía el cupo «hasta que termine tu mes gratis» → ahora dice «sigue reservado, vuelve a intentarlo» |
+| D14 | baja | Código y UI dicen 30 min, solo RN-S7-02 dice 25 min → nota para actualizar docs |
+
+**Textos propuestos** (regla 12): todos los textos nuevos de #270 necesitan aprobación de Pablo.
+
+### PR abiertos
+
+| PR | Título | Draft | CI |
+|---|---|---|---|
+| ~~#269~~ | ~~fix EXIF pruebas imágenes~~ | — | **MERGEADA** |
+| **#270** | fix defectos pago D11-D14 | No | CI corriendo (actualizada con main) |
+| #263 | JQ-26 Mi cuenta | Sí | verde |
+| #264 | JQ-27 Eliminar cuenta | Sí | verde |
+| #265 | JQ-28 Cupones | Sí | verde |
+| #266 | JQ-6 Demo data | Sí | verde |
+| #267 | JQ-4 MaxTarjetas | Sí | debería pasar ahora (EXIF en main) |
+| #268 | JQ-7 Pago navegador | Sí | debería pasar ahora (EXIF en main) |
+| ~~#260~~ | ~~Dependabot NuGet~~ | — | cerrada por dependabot |
+| #259 | Dependabot npm | No | rebased, CI pendiente |
+| #129 | Textos legales | Sí | falla |
+
+### Lo que sigue (de Pablo)
+
+1. ~~Mergear #269~~ ✓ hecho
+2. **Revisar textos de #270** (regla 12) y mergear cuando CI pase
+3. **Mergear #259** (dependabot npm) cuando pase CI
+4. **Revisar PRs de Joaquín** (#263-#268) — pendiente, los de EXIF (#267, #268) deberían pasar CI ahora
+5. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción de Pablo extendida hasta 23-feb-2027)
 
 ---
 

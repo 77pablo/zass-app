@@ -457,8 +457,8 @@ export function Planes() {
       <header className="planes-cabecera">
         <h1>Planes y precios</h1>
         <p className="planes-bajada">
-          Quien busca no paga nunca, ni un peso. Pagas tú, por estar visible, y tu primer mes
-          es gratis.
+          Quien busca no paga nunca, ni un peso. Pagas tú, por estar visible, y como fundador
+          tus primeros 3 meses son gratis.
         </p>
       </header>
 
@@ -524,7 +524,7 @@ export function Planes() {
             <div className="aviso aviso--atencion" role="status">
               <p>
                 <strong>El cupo N° {tomado.numero} ya es tuyo.</strong>
-                {tomado.mesGratisHasta && <> Tu mes gratis dura hasta el {fechaLarga(tomado.mesGratisHasta) ?? 'fin del mes'}.</>}
+                {tomado.mesGratisHasta && <> Tus meses gratis duran hasta el {fechaLarga(tomado.mesGratisHasta) ?? 'fin del período'}.</>}
               </p>
             </div>
           )}
@@ -542,7 +542,7 @@ export function Planes() {
               </button>
               <p className="plan-letra-chica">
                 Te guardamos el cupo 30 minutos para que inscribas tu tarjeta en Flow. Hoy no se
-                te cobra nada: tu primer mes es gratis y empieza cuando la tarjeta queda
+                te cobra nada: tus primeros 3 meses son gratis y empiezan cuando la tarjeta queda
                 inscrita. Después, {pesos(fundador.precioMensual)} al mes mientras mantengas tu
                 suscripción. {AVISO_VERIFICACION}
               </p>
@@ -687,17 +687,19 @@ export function Planes() {
 export function PlanesListo() {
   const [parametros] = useSearchParams()
   const resultado = parametros.get('resultado')
+  const tipo = parametros.get('tipo')
+  const esCobro = tipo === 'cobro'
   const caso = resultado === 'aprobado' || resultado === 'rechazado' || resultado === 'procesando'
     ? resultado
     : 'revisar'
 
   const titulo = caso === 'aprobado'
-    ? 'Listo: tu tarjeta quedó inscrita'
+    ? esCobro ? 'Listo: tu pago fue confirmado' : 'Listo: tu tarjeta quedó inscrita'
     : caso === 'rechazado'
-      ? 'No pudimos inscribir tu tarjeta'
+      ? esCobro ? 'No pudimos procesar tu pago' : 'No pudimos inscribir tu tarjeta'
       : caso === 'procesando'
         ? 'Tu pago se está procesando'
-        : 'Estamos confirmando tu tarjeta'
+        : esCobro ? 'Estamos confirmando tu pago' : 'Estamos confirmando tu tarjeta'
   useTitulo(titulo)
   // No tiene nada que hacer un buscador aquí: es la vuelta de un pago.
   useMeta({ noindex: true })
@@ -707,19 +709,23 @@ export function PlanesListo() {
       <h1>{titulo}</h1>
       {caso === 'aprobado' && (
         <p className="bloque-texto">
-          Tu cupo de fundador queda asegurado. No se cobró nada: el primer cobro llega cuando
-          termine tu mes gratis. Lo puedes ver en <Link to="/mi-ficha">Mi ficha</Link>.
+          {esCobro
+            ? <>Tu suscripción quedó activa. Lo puedes ver en <Link to="/mi-ficha">Mi ficha</Link>.</>
+            : <>Tu cupo de fundador queda asegurado. No se cobró nada: el primer cobro llega cuando
+              terminen tus 3 meses gratis. Lo puedes ver en <Link to="/mi-ficha">Mi ficha</Link>.</>}
         </p>
       )}
       {caso === 'rechazado' && (
         <>
           <p className="bloque-texto">
-            La pasarela no aceptó la tarjeta y no se cobró nada. Tu cupo sigue siendo tuyo hasta
-            que termine tu mes gratis. Algunos bancos no permiten guardar la tarjeta para pagos
-            automáticos: prueba con otra.
+            {esCobro
+              ? 'No se cobró nada. Puedes volver a intentarlo con otra tarjeta.'
+              : <>La pasarela no aceptó la tarjeta y no se cobró nada. Tu cupo sigue reservado:
+                vuelve a intentarlo antes de que se agote el tiempo. Algunos bancos no permiten
+                guardar la tarjeta para pagos automáticos: prueba con otra.</>}
           </p>
           <p className="bloque-texto">
-            <Link className="boton" to="/mi-ficha">Probar con otra tarjeta</Link>
+            <Link className="boton" to="/mi-ficha">{esCobro ? 'Volver a intentarlo' : 'Probar con otra tarjeta'}</Link>
           </p>
         </>
       )}
