@@ -44,6 +44,9 @@ beforeEach(() => {
     const metodo = opciones?.method ?? 'GET'
     llamadas.push({ ruta, metodo, cuerpo: opciones?.body ? JSON.parse(String(opciones.body)) : undefined })
     if (ruta === '/api/mi/cuenta' && metodo === 'DELETE') return alEliminar()
+    if (ruta === '/api/mi/suscripcion') {
+      return json({ plan: 'Esencial', estado: 'Activa', vigente: true, enPrueba: false, vigenteHasta: null, diasRestantes: 10, renovacionAutomatica: false })
+    }
     return json({}, 404)
   }))
 })
@@ -85,6 +88,27 @@ describe('Mi cuenta', () => {
     pintar(BUSCADORA)
 
     expect(screen.queryByText(T.CONSECUENCIA_PRESTADOR)).not.toBeInTheDocument()
+  })
+
+  it('JQ-26: a quien solo busca no le muestra «Tu plan» ni le pregunta a la API por uno', async () => {
+    pintar(BUSCADORA)
+
+    // El bloque de la contraseña sí está: con eso se sabe que la pantalla ya se pintó entera.
+    expect(screen.getByRole('heading', { name: T.CONTRASENA_TITULO })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: T.PLAN_TITULO })).not.toBeInTheDocument()
+    await waitFor(() => expect(llamadas.some((l) => l.ruta === '/api/mi/mfa')).toBe(true))
+    expect(llamadas.some((l) => l.ruta === '/api/mi/suscripcion')).toBe(false)
+  })
+
+  it('JQ-26: a quien ofrece servicios le muestra su plan, y el correo solo como dato', async () => {
+    pintar(PRESTADORA)
+
+    expect(await screen.findByRole('heading', { name: T.PLAN_TITULO })).toBeVisible()
+    expect(await screen.findByText('Esencial')).toBeVisible()
+    expect(screen.getByText('ana@zass.local')).toBeVisible()
+    // Cambiar el correo no existe todavía (N3): ningún botón ni enlace que prometa hacerlo.
+    expect(screen.queryByRole('button', { name: /correo/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /correo/i })).not.toBeInTheDocument()
   })
 
   it('no deja eliminar sin escribir la contraseña', async () => {

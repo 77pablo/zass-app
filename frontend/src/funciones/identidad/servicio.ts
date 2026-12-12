@@ -143,6 +143,15 @@ export async function eliminarMiCuenta(contrasena: string, codigo?: string): Pro
   olvidarCsrf()
 }
 
+/**
+ * CS-02b (RN-S1-04). Cambia la contraseña desde la sesión: la API cierra las demás sesiones y deja
+ * esta. Con la actual mala responde 401 CON motivo («La contraseña actual no es esa.»), y ese 401
+ * no se renueva ni se repite: repetirlo contaba dos intentos fallidos para el bloqueo (JQ-26).
+ */
+export async function cambiarContrasena(contrasenaActual: string, contrasenaNueva: string): Promise<void> {
+  await enviar('/api/mi/contrasena', { contrasenaActual, contrasenaNueva }, 'POST', {}, { sinRenovarSiRechaza: true })
+}
+
 /** API-13. Sirve para saber si la sesion sigue viva al cargar la pagina. */
 export function miCuenta<T>(): Promise<T> {
   return obtener<T>('/api/mi/cuenta')

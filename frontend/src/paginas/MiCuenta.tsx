@@ -2,15 +2,18 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ErrorApi } from '../api/cliente'
 import { Campo } from '../componentes/Campo'
+import { CambiarContrasena } from '../funciones/identidad/CambiarContrasena'
 import { eliminarMiCuenta, estadoMfa } from '../funciones/identidad/servicio'
 import * as T from '../funciones/identidad/textosDeCuenta'
+import { TuPlan } from '../funciones/perfil/TuPlan'
 import { PaginaCargando } from '../marco/PaginaCargando'
 import { useMeta } from '../marco/useMeta'
 import { useTitulo } from '../marco/useTitulo'
 import { useSesion } from '../sesion/contexto'
 
 /**
- * Mi cuenta. Por ahora: los datos y ELIMINAR la cuenta (CS-04, API-17), que no tenía ninguna
+ * Mi cuenta: los datos, el plan (JQ-26, solo a quien ofrece servicios), cambiar la contraseña (JQ-26) y
+ * ELIMINAR la cuenta (CS-04, API-17), que no tenía ninguna
  * pantalla aunque la API existía. Es el derecho de supresión de la Ley 21.719, y Apple lo exige
  * para la app (ver PLAN-APP.md, riesgo D).
  *
@@ -84,12 +87,22 @@ export function MiCuenta() {
     <div className="contenedor ficha-pagina">
       <h1 className="pagina-titulo">{T.TITULO}</h1>
 
-      <section className="bloque">
-        <dl className="datos-cuenta">
-          <dt>{T.ETIQUETA_NOMBRE}</dt><dd>{usuario.nombre}</dd>
-          <dt>{T.ETIQUETA_CORREO}</dt><dd>{usuario.correo}</dd>
-        </dl>
-      </section>
+      {/* JQ-26: datos y plan a un lado, la contraseña al otro; en el celular, uno bajo otro. Eliminar
+          la cuenta queda al final y a todo el ancho: lo que no se deshace no va primero. */}
+      <div className="cuenta-rejilla">
+        <div className="cuenta-columna">
+          <section className="bloque cuenta-bloque" aria-labelledby="datos-titulo">
+            <h2 id="datos-titulo">{T.SECCION_DATOS}</h2>
+            {/* El correo es solo un dato: cambiarlo todavía no existe (N3, propuesta en el PR de JQ-26). */}
+            <dl className="datos-cuenta">
+              <dt>{T.ETIQUETA_NOMBRE}</dt><dd>{usuario.nombre}</dd>
+              <dt>{T.ETIQUETA_CORREO}</dt><dd>{usuario.correo}</dd>
+            </dl>
+          </section>
+          {esPrestador && <TuPlan />}
+        </div>
+        <CambiarContrasena />
+      </div>
 
       <section className="bloque" aria-labelledby="eliminar-titulo">
         <h2 id="eliminar-titulo">{T.ELIMINAR_TITULO}</h2>
