@@ -1,6 +1,31 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 11 de diciembre de 2026: **CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada**. Ver **«Sesión del 11-dic-2026»** justo debajo.
+**Última sesión:** 12 de diciembre de 2026: **todo el código escrito, 6 PRs de Joaquín revisados, docs en PR #272**. Ver punto de guardado abajo.
+
+> ## PUNTO DE GUARDADO — 12-dic-2026
+>
+> **Rama:** main (`a3cf4d1`). Árbol limpio.
+>
+> **Todo el código para abrir zass.cl está escrito.** No queda nada por programar.
+>
+> **8 PRs listos para merge (CI verde, marcados ready for review):**
+> - #271 (render.yaml docs, N1) y #272 (docs sesión 12-dic, N1) — de Pablo, necesitan `--admin`
+> - #263 (Mi cuenta), #264 (Eliminar cuenta), #265 (Cupones), #266 (Demo data),
+>   #267 (MaxTarjetas), #268 (Pago navegador) — de Joaquín, necesitan approve + merge
+>
+> **Auto-mode no deja aprobar ni mergear PRs.** Pablo tiene que hacerlo en GitHub:
+> approve → squash and merge, en orden: #271 → #272 → #267 → #268 → #266 → #263 → #264 → #265.
+> Si alguno marca conflicto después del anterior, Claude hace el rebase.
+>
+> **Textos aprobados por Pablo:** #263 (Mi cuenta) y #265 (Cupones) — regla 12 OK.
+>
+> **Docs nuevos en PR #272:** `PRUEBA-FINAL-P8.md` (checklist 49 pasos),
+> `INFRA-PARA-ABRIR.md` (VAPID, R2, secretos, deploy), ESTADO/PLAN actualizados.
+>
+> **Después de mergear:** VAPID (3 vars) → R2 (5 vars) → rotar secretos → desplegar →
+> prueba final (P-8) → quitar mantenimiento (P-9) → zass.cl abierto.
+
+**Sesión anterior:** 11-dic: CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada. Ver **«Sesión del 11-dic-2026»** justo debajo.
 
 **Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
