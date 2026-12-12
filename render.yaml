@@ -63,6 +63,20 @@ services:
         sync: false         # Secret Access Key del token de R2. SECRETO.
       - key: Zass__Archivos__R2Balde
         sync: false         # nombre del bucket (ej: zass-archivos)
+      # --- Pasarela de pagos (Flow) ---
+      # Sin Zass__Pasarela la API NO ARRANCA en Production. Con la simulada puesta a propósito
+      # arranca en modo solo-inscripción (cupo fundador gratis funciona, cobrar no). Con "flow"
+      # necesita las 4 variables de abajo; si falta alguna, NO ARRANCA.
+      - key: Zass__Pasarela
+        sync: false         # "simulada" (solo-inscripción) o "flow" (pagos reales)
+      - key: Zass__Flow__ApiKey
+        sync: false         # API Key pública de Flow
+      - key: Zass__Flow__SecretKey
+        sync: false         # Secret Key para firmar (HMAC-SHA256). SECRETO.
+      - key: Zass__Flow__UrlBase
+        sync: false         # https://www.flow.cl/api (producción) o https://sandbox.flow.cl/api
+      - key: Zass__Flow__UrlAvisos
+        sync: false         # URL pública que recibe avisos, ej: https://zass.cl/api/pagos/aviso
       # --- Configuración no secreta pero que depende de tu cuenta ---
       - key: Zass__ProxiesDeConfianza
         sync: false         # rangos de Cloudflare + red del balanceador de Render (ver guía)

@@ -84,6 +84,11 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 | `Zass__Correo__ApiKey` | ✅ | pendiente rotar (P-6) |
 | `Zass__Correo__Remitente` | ✅ | |
 | `Zass__UrlPublica` | ✅ | https://zass.cl |
+| `Zass__Pasarela` | ✅ | simulada (a propósito: modo solo-inscripción). Cambiar a `flow` cuando SII listo |
+| `Zass__Flow__ApiKey` | ❓ | necesaria cuando Pasarela=flow |
+| `Zass__Flow__SecretKey` | ❓ | necesaria cuando Pasarela=flow. SECRETO |
+| `Zass__Flow__UrlBase` | ❓ | https://www.flow.cl/api |
+| `Zass__Flow__UrlAvisos` | ❓ | https://zass.cl/api/pagos/aviso |
 | `Zass__Push__ClavePublica` | ❌ | `npx web-push generate-vapid-keys` |
 | `Zass__Push__ClavePrivada` | ❌ | mismo comando |
 | `Zass__Push__Sujeto` | ❌ | `mailto:contacto@zass.cl` o similar |
@@ -128,7 +133,7 @@ Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic).
 | PRs de Joaquín (#263-#268) marcados ready | Condiciones 1 y 3 |
 | Textos legales / abogado (#129) | Condición 7, P-9 |
 | SII / inicio de actividades | ES-6, ES-7 |
-| Pasarela real (Zass__Pasarela) | Condición 4 — hoy resuelve a la simulada, que en Production impide arrancar; cuando Flow esté listo, poner `flow` y sus variables |
+| Pasarela real (Zass__Pasarela=flow) | Condición 4 — hoy está en modo solo-inscripción (simulada a propósito, cupo fundador gratis funciona); para cobrar de verdad necesita `flow` + 4 variables de Flow + SII |
 
 ---
 
