@@ -1,8 +1,31 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 12 de diciembre de 2026: **6 PRs de Joaquín revisados y listos para merge, directorios limpiados, todo el código está escrito**. Ver **«Sesión del 12-dic-2026 (segunda)»** justo debajo.
+**Última sesión:** 12 de diciembre de 2026: **todo el código escrito, 6 PRs de Joaquín revisados, docs en PR #272**. Ver punto de guardado abajo.
 
-**Sesión anterior:** 12-dic (primera): CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 y #270 mergeadas.
+> ## PUNTO DE GUARDADO — 12-dic-2026
+>
+> **Rama:** main (`a3cf4d1`). Árbol limpio.
+>
+> **Todo el código para abrir zass.cl está escrito.** No queda nada por programar.
+>
+> **8 PRs listos para merge (CI verde, marcados ready for review):**
+> - #271 (render.yaml docs, N1) y #272 (docs sesión 12-dic, N1) — de Pablo, necesitan `--admin`
+> - #263 (Mi cuenta), #264 (Eliminar cuenta), #265 (Cupones), #266 (Demo data),
+>   #267 (MaxTarjetas), #268 (Pago navegador) — de Joaquín, necesitan approve + merge
+>
+> **Auto-mode no deja aprobar ni mergear PRs.** Pablo tiene que hacerlo en GitHub:
+> approve → squash and merge, en orden: #271 → #272 → #267 → #268 → #266 → #263 → #264 → #265.
+> Si alguno marca conflicto después del anterior, Claude hace el rebase.
+>
+> **Textos aprobados por Pablo:** #263 (Mi cuenta) y #265 (Cupones) — regla 12 OK.
+>
+> **Docs nuevos en PR #272:** `PRUEBA-FINAL-P8.md` (checklist 49 pasos),
+> `INFRA-PARA-ABRIR.md` (VAPID, R2, secretos, deploy), ESTADO/PLAN actualizados.
+>
+> **Después de mergear:** VAPID (3 vars) → R2 (5 vars) → rotar secretos → desplegar →
+> prueba final (P-8) → quitar mantenimiento (P-9) → zass.cl abierto.
+
+**Sesión anterior:** 11-dic: CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada. Ver **«Sesión del 11-dic-2026»** justo debajo.
 
 **Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
@@ -53,56 +76,87 @@ comprobado**, **qué no**, y **el siguiente paso exacto**.
 
 ---
 
-## Sesión del 12-dic-2026 (segunda) — Todo el código está escrito
+## Sesión del 12-dic-2026 — Inventario de producción completo
 
-**Dónde retomar:** main en `a3cf4d1`. 7 PRs listos para merge (#263-#268 y #271). Todo el código necesario para abrir la web está construido.
+**Dónde retomar:** main en `a3cf4d1`. PR de esta sesión pendiente de mergear (render.yaml + ESTADO.md). Todo desplegado sigue igual.
 
 ### Qué se hizo
 
 | Qué | Detalle |
 |---|---|
-| **6 PRs de Joaquín revisados** | #263 (Mi cuenta), #264 (Eliminar cuenta), #265 (Cupones), #266 (Demo data), #267 (MaxTarjetas), #268 (Pago navegador). Todos limpios: sin bugs de seguridad ni errores |
-| **Directorios ZASS limpiados** | Borrado `zass-app` (2.7 GB), 69 worktrees archivados, `zass-archivo`, `zass-agentes`, `zass-trabajo`. Queda solo `zass-app-1` (repo), `zass-secretos`, `zass-tareas`, `zass-capturas`, `zass-copias-privadas` |
-| **CI de #267 y #268 arreglado localmente** | Merge de main en ambas ramas (fix EXIF de #269). Push pendiente de aprobación |
-| **JQ-5 y JQ-3 verificados como hechos** | Contactar registrado y recordatorios de cita ya están en main. PLAN-JOAQUIN.md no lo reflejaba |
-| **Verificación de infra** | Push (VAPID) y R2 (archivos) 100% construidos. Ambos con degradación graciosa sin variables |
-| **Frontend verificado** | 1173 tests pasando, TSC limpio, oxlint solo warnings preexistentes |
+| **PR #259 mergeada** | Dependabot npm (5 paquetes). CI verde, squash-merge con `--admin` |
+| **PR #270 mergeada** | Textos de pago aprobados por Pablo. Squash-merge con `--admin` |
+| **ES-3 confirmado en main** | Push notifications y preferencias de aviso están 100 % construidos (backend: endpoints, servicios, repos, migraciones, pruebas; frontend: módulo push, preferencias, página /avisos, service worker). Solo falta configuración de producción (VAPID) |
+| **render.yaml actualizado** | Agregadas las 8 variables que faltaban: 3 de VAPID (Push) y 5 de R2 (Archivos), todas `sync: false` |
+| **Instrucciones de producción** | Inventario completo entregado en la conversación: qué variables faltan, cómo generarlas, orden de rotación de secretos, bloqueadores fuera del código |
 
-### PRs abiertos — orden de merge
+### Variables de Render: estado completo
 
-| Orden | PR | Título | CI | Acción |
-|---|---|---|---|---|
-| 1 | **#271** | render.yaml + docs (N1) | ✅ Verde | Mergear |
-| 2 | **#266** | JQ-6 Demo data (N1) | ✅ Verde | Mergear |
-| 3 | **#263** | JQ-26 Mi cuenta (N2) | ✅ Verde | **Aprobar textos** (regla 12), mergear |
-| 4 | **#264** | JQ-27 Eliminar cuenta (N2) | ✅ Verde | Mergear |
-| 5 | **#265** | JQ-28 Cupones (N2) | ✅ Verde | **Aprobar textos** (regla 12), mergear |
-| 6 | **#267** | JQ-4 MaxTarjetas (N2) | ❌ Rojo | Push local → CI verde → mergear |
-| 7 | **#268** | JQ-7 Pago navegador (N2) | ❌ Rojo | Push local → CI verde → mergear |
-| 8 | **#129** | Textos legales | ❌ Falla | Necesita abogado |
-
-### Esteban fuera del proyecto
-
-Confirmado por Pablo el 12-dic. Las tareas de Esteban que tenía Joaquín (JQ-26, JQ-27, JQ-28) ya están en PR y revisadas. ES-6 (Flow prod) y ES-7 (boleta) siguen siendo de Pablo.
-
-### Lo que falta para abrir zass.cl (NO ES CÓDIGO)
-
-Todo el código necesario para abrir la web está construido. Lo que falta es operacional:
-
-| Qué | Quién | Bloquea |
+| Variable | ¿Puesta? | Notas |
 |---|---|---|
-| **Mergear 7 PRs** (#263-#268, #271) | Pablo (aprobar pushes y merges) | Desplegar |
-| **Push de ramas #267 y #268** | Pablo (aprobar) | CI verde → merge |
-| **Aprobar textos de #263 y #265** | Pablo (regla 12) | Merge de esos PRs |
-| **Generar claves VAPID** y poner 3 variables en Render | Pablo | Push notifications |
-| **Crear bucket R2** en Cloudflare y poner 5 variables en Render | Pablo | Fotos y documentos en prod |
-| **Rotar secretos** (P-6): Neon → Cloudflare → Resend | Pablo | Seguridad |
-| **Desplegar a producción** | Pablo | Abrir |
-| **Textos legales** con abogado (#129) | Pablo | Abrir |
-| **SII / inicio de actividades** | Pablo (con contador) | Flow real + boleta |
-| **Prueba final** (P-8): 39 CU en celular y escritorio | Pablo + Claude | Abrir |
-| **Quitar mantenimiento** (P-9) | Pablo | zass.cl abierto |
-| **Vigilar ~feb 2027**: primer cobro real de Flow | Pablo | — |
+| `ASPNETCORE_ENVIRONMENT` | ✅ | Production |
+| `Zass__CadenaConexion` | ✅ | Neon, pendiente rotar (P-6) |
+| `Zass__ClaveDireccionesBase64` | ✅ | |
+| `Zass__SecretoAvisoPagos` | ✅ | |
+| `Zass__SecretoDeOrigen` | ✅ | P-11 |
+| `Zass__Turnstile__Secreto` | ✅ | |
+| `Zass__ProxiesDeConfianza` | ✅ | |
+| `Zass__SaltosDeProxy` | ✅ | 5 |
+| `Zass__ExigirHttps` | ✅ | true |
+| `Zass__Correo__Proveedor` | ✅ | Resend, pendiente rotar API key (P-6) |
+| `Zass__Correo__ApiKey` | ✅ | pendiente rotar (P-6) |
+| `Zass__Correo__Remitente` | ✅ | |
+| `Zass__UrlPublica` | ✅ | https://zass.cl |
+| `Zass__Pasarela` | ✅ | simulada (a propósito: modo solo-inscripción). Cambiar a `flow` cuando SII listo |
+| `Zass__Flow__ApiKey` | ❓ | necesaria cuando Pasarela=flow |
+| `Zass__Flow__SecretKey` | ❓ | necesaria cuando Pasarela=flow. SECRETO |
+| `Zass__Flow__UrlBase` | ❓ | https://www.flow.cl/api |
+| `Zass__Flow__UrlAvisos` | ❓ | https://zass.cl/api/pagos/aviso |
+| `Zass__Push__ClavePublica` | ❌ | `npx web-push generate-vapid-keys` |
+| `Zass__Push__ClavePrivada` | ❌ | mismo comando |
+| `Zass__Push__Sujeto` | ❌ | `mailto:contacto@zass.cl` o similar |
+| `Zass__Archivos__Proveedor` | ❌ | `r2` |
+| `Zass__Archivos__R2CuentaId` | ❌ | Account ID de Cloudflare |
+| `Zass__Archivos__R2ClaveAcceso` | ❌ | token de R2 |
+| `Zass__Archivos__R2Secreto` | ❌ | token de R2 |
+| `Zass__Archivos__R2Balde` | ❌ | nombre del bucket |
+
+### Rotación de secretos (P-6) — pendiente de Pablo
+
+Orden recomendado: Resend primero (crear nueva key → Render → desplegar → verificar correo → revocar vieja), Neon segundo (reset password → actualizar `CadenaConexion` → desplegar → verificar `/api/salud/lista`), Cloudflare al final.
+
+### Migraciones de Neon
+
+Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic).
+
+### PR abiertos
+
+| PR | Título | Draft | CI |
+|---|---|---|---|
+| #263 | JQ-26 Mi cuenta | Sí | verde |
+| #264 | JQ-27 Eliminar cuenta | Sí | verde |
+| #265 | JQ-28 Cupones | Sí | verde |
+| #266 | JQ-6 Demo data | Sí | verde |
+| #267 | JQ-4 MaxTarjetas | Sí | verde |
+| #268 | JQ-7 Pago navegador | Sí | verde |
+| #129 | Textos legales | Sí | falla |
+
+### Lo que sigue (de Pablo, sin escribir código)
+
+1. **Generar claves VAPID** (`npx web-push generate-vapid-keys`) y poner las 3 variables en Render
+2. **Crear bucket R2** en Cloudflare y poner las 5 variables en Render
+3. **Rotar secretos** (P-6): Resend → Neon → Cloudflare, en ese orden
+4. **Desplegar** después de cada cambio de variables
+5. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción extendida hasta 23-feb-2027)
+
+### Bloqueadores fuera del código
+
+| Qué | Bloquea |
+|---|---|
+| PRs de Joaquín (#263-#268) marcados ready | Condiciones 1 y 3 |
+| Textos legales / abogado (#129) | Condición 7, P-9 |
+| SII / inicio de actividades | ES-6, ES-7 |
+| Pasarela real (Zass__Pasarela=flow) | Condición 4 — hoy está en modo solo-inscripción (simulada a propósito, cupo fundador gratis funciona); para cobrar de verdad necesita `flow` + 4 variables de Flow + SII |
 
 ---
 
