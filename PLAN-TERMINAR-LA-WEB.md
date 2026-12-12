@@ -4,6 +4,21 @@
 
 Este plan reparte **todo lo que falta** para que la web quede terminada. Cada uno tiene su carril y sus archivos, para que no choquen al unir el trabajo. Las fechas son una propuesta: lo que no se puede mover es el orden.
 
+> ## Estado vigente — 12 de diciembre de 2026
+>
+> **TODO EL CÓDIGO ESTÁ ESCRITO.** No queda nada por programar para abrir la web.
+>
+> - **Cerrado y desplegado:** P-1 a P-5, P-7, P-10, P-11. ES-3 (push) construido al 100%.
+> - **Joaquín terminó su cola:** 6 PRs (#263-#268) revisados por Claude y listos para merge.
+>   JQ-5 (contactar) y JQ-3 (recordatorios) ya estaban en main.
+> - **Esteban fuera del proyecto** (decisión de Pablo, 6-dic). ES-6 y ES-7 son de Pablo.
+> - **P-6 parcial:** código hecho; falta rotar secretos (Neon, Resend, Cloudflare).
+> - **7 PRs listos para merge:** #271, #263, #264, #265, #266, #267, #268.
+> - **Antes de abrir:** mergear PRs → configurar VAPID y R2 → rotar secretos → desplegar →
+>   P-8 (prueba final, ver `PRUEBA-FINAL-P8.md`) → textos legales → P-9 (quitar mantenimiento).
+> - **Operación próxima:** vigilar ~feb 2027 el primer cobro recurrente real de Flow.
+> - **Instrucciones de infra:** ver `INFRA-PARA-ABRIR.md`.
+
 ---
 
 ## 1. Qué significa «la web está terminada»
