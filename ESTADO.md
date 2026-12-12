@@ -1,6 +1,33 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 6 de diciembre de 2026: **Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados**. Ver **«Sesión del 6-dic-2026»** justo debajo.
+**Última sesión:** 12 de diciembre de 2026: **todo el código escrito, 6 PRs de Joaquín revisados, docs en PR #272**. Ver punto de guardado abajo.
+
+> ## PUNTO DE GUARDADO — 12-dic-2026
+>
+> **Rama:** main (`a3cf4d1`). Árbol limpio.
+>
+> **Todo el código para abrir zass.cl está escrito.** No queda nada por programar.
+>
+> **8 PRs listos para merge (CI verde, marcados ready for review):**
+> - #271 (render.yaml docs, N1) y #272 (docs sesión 12-dic, N1) — de Pablo, necesitan `--admin`
+> - #263 (Mi cuenta), #264 (Eliminar cuenta), #265 (Cupones), #266 (Demo data),
+>   #267 (MaxTarjetas), #268 (Pago navegador) — de Joaquín, necesitan approve + merge
+>
+> **Auto-mode no deja aprobar ni mergear PRs.** Pablo tiene que hacerlo en GitHub:
+> approve → squash and merge, en orden: #271 → #272 → #267 → #268 → #266 → #263 → #264 → #265.
+> Si alguno marca conflicto después del anterior, Claude hace el rebase.
+>
+> **Textos aprobados por Pablo:** #263 (Mi cuenta) y #265 (Cupones) — regla 12 OK.
+>
+> **Docs nuevos en PR #272:** `PRUEBA-FINAL-P8.md` (checklist 49 pasos),
+> `INFRA-PARA-ABRIR.md` (VAPID, R2, secretos, deploy), ESTADO/PLAN actualizados.
+>
+> **Después de mergear:** VAPID (3 vars) → R2 (5 vars) → rotar secretos → desplegar →
+> prueba final (P-8) → quitar mantenimiento (P-9) → zass.cl abierto.
+
+**Sesión anterior:** 11-dic: CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada. Ver **«Sesión del 11-dic-2026»** justo debajo.
+
+**Sesión anterior:** 6-dic: Esteban sale del proyecto; sus tareas pasan a Joaquín; PLAN-JOAQUIN.md e issue #243 actualizados.
 
 **Sesión anterior:** 5-dic (noche): 3 meses gratis para fundadores (PR #258), desplegado en Render y Cloudflare.
 
@@ -46,6 +73,143 @@ repositorio en GitHub).
 
 Este archivo existe para retomar sin reconstruir contexto. Dice **qué está hecho y
 comprobado**, **qué no**, y **el siguiente paso exacto**.
+
+---
+
+## Sesión del 12-dic-2026 — Inventario de producción completo
+
+**Dónde retomar:** main en `a3cf4d1`. PR de esta sesión pendiente de mergear (render.yaml + ESTADO.md). Todo desplegado sigue igual.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **PR #259 mergeada** | Dependabot npm (5 paquetes). CI verde, squash-merge con `--admin` |
+| **PR #270 mergeada** | Textos de pago aprobados por Pablo. Squash-merge con `--admin` |
+| **ES-3 confirmado en main** | Push notifications y preferencias de aviso están 100 % construidos (backend: endpoints, servicios, repos, migraciones, pruebas; frontend: módulo push, preferencias, página /avisos, service worker). Solo falta configuración de producción (VAPID) |
+| **render.yaml actualizado** | Agregadas las 8 variables que faltaban: 3 de VAPID (Push) y 5 de R2 (Archivos), todas `sync: false` |
+| **Instrucciones de producción** | Inventario completo entregado en la conversación: qué variables faltan, cómo generarlas, orden de rotación de secretos, bloqueadores fuera del código |
+
+### Variables de Render: estado completo
+
+| Variable | ¿Puesta? | Notas |
+|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | ✅ | Production |
+| `Zass__CadenaConexion` | ✅ | Neon, pendiente rotar (P-6) |
+| `Zass__ClaveDireccionesBase64` | ✅ | |
+| `Zass__SecretoAvisoPagos` | ✅ | |
+| `Zass__SecretoDeOrigen` | ✅ | P-11 |
+| `Zass__Turnstile__Secreto` | ✅ | |
+| `Zass__ProxiesDeConfianza` | ✅ | |
+| `Zass__SaltosDeProxy` | ✅ | 5 |
+| `Zass__ExigirHttps` | ✅ | true |
+| `Zass__Correo__Proveedor` | ✅ | Resend, pendiente rotar API key (P-6) |
+| `Zass__Correo__ApiKey` | ✅ | pendiente rotar (P-6) |
+| `Zass__Correo__Remitente` | ✅ | |
+| `Zass__UrlPublica` | ✅ | https://zass.cl |
+| `Zass__Pasarela` | ✅ | simulada (a propósito: modo solo-inscripción). Cambiar a `flow` cuando SII listo |
+| `Zass__Flow__ApiKey` | ❓ | necesaria cuando Pasarela=flow |
+| `Zass__Flow__SecretKey` | ❓ | necesaria cuando Pasarela=flow. SECRETO |
+| `Zass__Flow__UrlBase` | ❓ | https://www.flow.cl/api |
+| `Zass__Flow__UrlAvisos` | ❓ | https://zass.cl/api/pagos/aviso |
+| `Zass__Push__ClavePublica` | ❌ | `npx web-push generate-vapid-keys` |
+| `Zass__Push__ClavePrivada` | ❌ | mismo comando |
+| `Zass__Push__Sujeto` | ❌ | `mailto:contacto@zass.cl` o similar |
+| `Zass__Archivos__Proveedor` | ❌ | `r2` |
+| `Zass__Archivos__R2CuentaId` | ❌ | Account ID de Cloudflare |
+| `Zass__Archivos__R2ClaveAcceso` | ❌ | token de R2 |
+| `Zass__Archivos__R2Secreto` | ❌ | token de R2 |
+| `Zass__Archivos__R2Balde` | ❌ | nombre del bucket |
+
+### Rotación de secretos (P-6) — pendiente de Pablo
+
+Orden recomendado: Resend primero (crear nueva key → Render → desplegar → verificar correo → revocar vieja), Neon segundo (reset password → actualizar `CadenaConexion` → desplegar → verificar `/api/salud/lista`), Cloudflare al final.
+
+### Migraciones de Neon
+
+Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic).
+
+### PR abiertos
+
+| PR | Título | Draft | CI |
+|---|---|---|---|
+| #263 | JQ-26 Mi cuenta | Sí | verde |
+| #264 | JQ-27 Eliminar cuenta | Sí | verde |
+| #265 | JQ-28 Cupones | Sí | verde |
+| #266 | JQ-6 Demo data | Sí | verde |
+| #267 | JQ-4 MaxTarjetas | Sí | verde |
+| #268 | JQ-7 Pago navegador | Sí | verde |
+| #129 | Textos legales | Sí | falla |
+
+### Lo que sigue (de Pablo, sin escribir código)
+
+1. **Generar claves VAPID** (`npx web-push generate-vapid-keys`) y poner las 3 variables en Render
+2. **Crear bucket R2** en Cloudflare y poner las 5 variables en Render
+3. **Rotar secretos** (P-6): Resend → Neon → Cloudflare, en ese orden
+4. **Desplegar** después de cada cambio de variables
+5. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción extendida hasta 23-feb-2027)
+
+### Bloqueadores fuera del código
+
+| Qué | Bloquea |
+|---|---|
+| PRs de Joaquín (#263-#268) marcados ready | Condiciones 1 y 3 |
+| Textos legales / abogado (#129) | Condición 7, P-9 |
+| SII / inicio de actividades | ES-6, ES-7 |
+| Pasarela real (Zass__Pasarela=flow) | Condición 4 — hoy está en modo solo-inscripción (simulada a propósito, cupo fundador gratis funciona); para cobrar de verdad necesita `flow` + 4 variables de Flow + SII |
+
+---
+
+## Sesión del 11-dic-2026 — CI arreglado, P-11 OK, defectos de pago corregidos
+
+**Dónde retomar:** main en `483123c` (incluye fix EXIF de #269). Rama `fix/defectos-pago-11-a-14` con PR #270 abierto (CI corriendo). Todo lo que estaba desplegado sigue igual.
+
+### Qué se hizo
+
+| Qué | Detalle |
+|---|---|
+| **Docs mergeados a main** | Rama `docs/estado-plataforma-3-dic` (2 commits de PLAN-TERMINAR-LA-WEB.md) rebaseada y pusheada a main |
+| **P-11 verificado** | Secreto de origen funciona: `curl` a zass.cl/api/planes → 200; directo a Render → 403 |
+| **CI rojo diagnosticado** | 3 pruebas de imágenes rotas desde 5-dic por ImageSharp 4.1.4 que rechaza ExifProfile vacío. Mismo bug en main y en 4 PRs |
+| **PR #269 — fix EXIF** | Arregla `UnaImagen()` en `ArchivosApiPruebas.cs`: construir ExifProfile con valores antes de asignar. CI verde |
+| **PR #270 — fix defectos D11-D14** | Corrige 4 defectos del flujo de pago identificados en JQ-7 (ver detalle abajo). 19 pruebas pasando |
+| **Dependabot comentado** | #259 (npm) y #260 (NuGet) bloqueados por EXIF; se desbloquean con merge de #269 + `@dependabot rebase` |
+| **PR #269 mergeada** | Squash-merge con `--admin`. Fix EXIF en main. #260 se cerró sola; #259 rebased |
+
+### Defectos D11-D14 (PR #270)
+
+| # | Sev. | Qué |
+|---|------|-----|
+| D11 | alta | PagoSimulado y PlanesListo siempre hablaban del cupo de fundador, incluso al contratar un plan pagado → ahora distinguen inscripción de cobro |
+| D12 | media | «tu primer mes es gratis» en 4 lugares → «tus primeros 3 meses son gratis» |
+| D13 | media | Rechazo prometía el cupo «hasta que termine tu mes gratis» → ahora dice «sigue reservado, vuelve a intentarlo» |
+| D14 | baja | Código y UI dicen 30 min, solo RN-S7-02 dice 25 min → nota para actualizar docs |
+
+**Textos propuestos** (regla 12): todos los textos nuevos de #270 necesitan aprobación de Pablo.
+
+### PR abiertos
+
+| PR | Título | Draft | CI |
+|---|---|---|---|
+| ~~#269~~ | ~~fix EXIF pruebas imágenes~~ | — | **MERGEADA** |
+| **#270** | fix defectos pago D11-D14 | No | CI corriendo (actualizada con main) |
+| #263 | JQ-26 Mi cuenta | Sí | verde |
+| #264 | JQ-27 Eliminar cuenta | Sí | verde |
+| #265 | JQ-28 Cupones | Sí | verde |
+| #266 | JQ-6 Demo data | Sí | verde |
+| #267 | JQ-4 MaxTarjetas | Sí | debería pasar ahora (EXIF en main) |
+| #268 | JQ-7 Pago navegador | Sí | debería pasar ahora (EXIF en main) |
+| ~~#260~~ | ~~Dependabot NuGet~~ | — | cerrada por dependabot |
+| #259 | Dependabot npm | No | rebased, CI pendiente |
+| #129 | Textos legales | Sí | falla |
+
+### Lo que sigue (de Pablo)
+
+1. ~~Mergear #269~~ ✓ hecho
+2. **Revisar textos de #270** (regla 12) y mergear cuando CI pase
+3. **Mergear #259** (dependabot npm) cuando pase CI
+4. **Revisar PRs de Joaquín** (#263-#268) — pendiente, los de EXIF (#267, #268) deberían pasar CI ahora
+5. **Vigilar ~feb 2027**: primer cobro real de Flow (suscripción de Pablo extendida hasta 23-feb-2027)
 
 ---
 

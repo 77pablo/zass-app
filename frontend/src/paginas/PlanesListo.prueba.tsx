@@ -20,12 +20,12 @@ describe('La vuelta de inscribir la tarjeta (API-75)', () => {
     expect(screen.getByRole('link', { name: 'Mi ficha' })).toHaveAttribute('href', '/mi-ficha')
   })
 
-  it('con «rechazado» dice que no se cobró nada, que el cupo sigue siendo suyo, y ofrece otra tarjeta', () => {
+  it('con «rechazado» dice que no se cobró nada, que el cupo sigue reservado, y ofrece otra tarjeta', () => {
     enLaVuelta('?resultado=rechazado')
 
     expect(screen.getByRole('heading', { name: 'No pudimos inscribir tu tarjeta' })).toBeInTheDocument()
     expect(screen.getByText(/no se cobró nada/)).toBeInTheDocument()
-    expect(screen.getByText(/Tu cupo sigue siendo tuyo/)).toBeInTheDocument()
+    expect(screen.getByText(/Tu cupo sigue reservado/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Probar con otra tarjeta' })).toHaveAttribute('href', '/mi-ficha')
   })
 
@@ -53,4 +53,30 @@ describe('La vuelta de inscribir la tarjeta (API-75)', () => {
       expect(screen.getByRole('heading', { name: 'Estamos confirmando tu tarjeta' })).toBeInTheDocument()
       expect(screen.queryByText(/quedó inscrita/)).toBeNull()
     })
+})
+
+describe('La vuelta de un cobro (tipo=cobro)', () => {
+  it('con «aprobado» dice que el pago fue confirmado y no menciona fundador', () => {
+    enLaVuelta('?resultado=aprobado&tipo=cobro')
+
+    expect(screen.getByRole('heading', { name: 'Listo: tu pago fue confirmado' })).toBeInTheDocument()
+    expect(screen.getByText(/Tu suscripción quedó activa/)).toBeInTheDocument()
+    expect(screen.queryByText(/fundador/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Mi ficha' })).toHaveAttribute('href', '/mi-ficha')
+  })
+
+  it('con «rechazado» dice que no se cobró nada y ofrece reintentar', () => {
+    enLaVuelta('?resultado=rechazado&tipo=cobro')
+
+    expect(screen.getByRole('heading', { name: 'No pudimos procesar tu pago' })).toBeInTheDocument()
+    expect(screen.getByText(/No se cobró nada/)).toBeInTheDocument()
+    expect(screen.queryByText(/cupo/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Volver a intentarlo' })).toHaveAttribute('href', '/mi-ficha')
+  })
+
+  it('sin resultado dice «confirmando tu pago»', () => {
+    enLaVuelta('?tipo=cobro')
+
+    expect(screen.getByRole('heading', { name: 'Estamos confirmando tu pago' })).toBeInTheDocument()
+  })
 })
