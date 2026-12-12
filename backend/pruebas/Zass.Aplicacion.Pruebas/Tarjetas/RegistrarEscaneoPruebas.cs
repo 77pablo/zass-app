@@ -23,7 +23,7 @@ public class RegistrarEscaneoPruebas
     private readonly AlertasAdministradorEnMemoria _alertas = new();
     private readonly ServicioTarjetas _servicio;
 
-    public RegistrarEscaneoPruebas() => _servicio = new ServicioTarjetas(_repo, _base, _reloj, _auditor, _secretos, _auditoria, _alertas);
+    public RegistrarEscaneoPruebas() => _servicio = new ServicioTarjetas(_repo, _base, _reloj, _auditor, _secretos, _auditoria, _alertas, null!);
 
     private Tarjeta Sembrar(EstadoTarjeta estado, EstadoPerfil? perfil = EstadoPerfil.Publicado)
     {
