@@ -19,6 +19,50 @@ quedaron en local (`registros/capturas/jq7/`, ignorada por git); se citan por no
 
 ---
 
+## Re-mirada del 11-dic-2026 (después de JQ-17, del N3 del cupo y de #258)
+
+El guion se puso al día con la pantalla actual: tres planes, cupón por plan, «Quiero mi cupo» que primero **reserva** y después lleva a «Inscribir mi tarjeta», y «3 meses gratis» (#258). Además se agregaron dos fases que no tocan la base por SQL:
+- `vuelta-estados`: los cuatro estados de `/planes/listo`.
+- `contratar-rechazo`: «Contratar» el Profesional y rechazar en la pasarela simulada.
+
+Se corrieron `sin-sesion`, `cupon`, `rechazo`, `vuelta-estados`, `contratar-rechazo` y `agotado-pantalla`, con la pasarela **simulada**: API `https://localhost:7277` e interfaz `http://localhost:5173`. Capturas en el PC de Joaquín: `C:\Users\joaqu\zass-capturas\jq7\`. **No se corrieron** las fases que necesitan los bloques SQL (`vencida`, `agotado` real, `tomar`, `retomar` y `tardia`).
+
+### Los 10 defectos del 20-nov, hoy
+
+| # | Hoy | Evidencia |
+|---|---|---|
+| 1 | Sin re-mirar | Necesita `tardia` y sus bloques SQL |
+| 2 | Sin re-mirar | Necesita `retomar` y `10-reinicio-marcela.sql` |
+| 3 | **Arreglado** | Tras el rechazo dice «No pudimos inscribir tu tarjeta» (`4-vuelta-tras-rechazo`) |
+| 4 | **Arreglado** | El título queda a 24 px y el contador y el precio a 45 px, en escritorio y en celular |
+| 5 | **Arreglado** | El aviso de PRUEBA tiene fondo y borde (`4-pasarela-de-prueba`) |
+| 6 | **Arreglado** | Esencial y Profesional tienen «Contratar» (JQ-17) |
+| 7 | **Arreglado** | El cupón se cotiza por plan y «Contratar» lo lleva. Profesional: 12.990 − 3.897 = 9.093; Esencial: 7.990 − 2.397 = 5.593 (`3-cupon-*`) |
+| 8 | **Sigue** | Sin sesión, la sección del Fundador no dice que los meses son gratis (`DEFECTO-sin-sesion-1`) |
+| 9 | **Arreglado** | Ningún texto visible de `/planes` sale sin tilde |
+| 10 | Sin re-mirar | Está en la fase `sin-ficha`; el enlace `/crear-cuenta?volver=/planes` sí está bien |
+
+### Defectos nuevos (todos en zona de Pablo: no se tocó el código)
+
+| # | Qué | Prioridad | Dónde |
+|---|---|---|---|
+| 11 | **Al contratar un plan pagado, la pasarela y la vuelta hablan del cupo de fundador.** Tras «Contratar» en el Profesional ($12.990), la pasarela dice «Inscribir el medio de pago. Al inscribirlo, tu cupo de fundador queda asegurado para cuando terminen tus 3 meses gratis. Hoy no se te cobra nada». Si se rechaza, la vuelta dice «No pudimos inscribir tu tarjeta… Tu cupo sigue siendo tuyo». La pasarela simulada es solo de desarrollo, pero `/planes/listo` es la vuelta de verdad. | **Alta** | `PagoSimulado.tsx`; `Planes.tsx` (`PlanesListo`), que no distingue un pago de plan de una inscripción de cupo (`10-contratar-*`) |
+| 12 | **«Mes gratis» y «3 meses gratis» se mezclan.** Con la reserva a la vista, `/planes` dice «tus 3 meses gratis empiezan…» y, en la bajada, «tu primer mes es gratis». La vuelta (aprobado y rechazado) dice «termine tu mes gratis». La letra chica de «Quiero mi cupo» dice «tu primer mes es gratis», y «El cupo ya es tuyo» dice «Tu mes gratis dura hasta…». | Media | `Planes.tsx:460`, `:527`, `:545`, y `PlanesListo` (`DEFECTO-rechazo-1`, `9-vuelta-aprobado`, `9-vuelta-rechazado`) |
+| 13 | **Tras rechazar la tarjeta, la vuelta promete el cupo «hasta que termine tu mes gratis»**, pero solo está **reservado** hasta una hora (30 min) y ningún mes gratis empezó. El contador lo confirma: tras el rechazo sigue en 49 de 50. | Media | `PlanesListo`, caso `rechazado` (`DEFECTO-rechazo-3`) |
+| 14 | **Regla 9: la reserva dura 30 minutos en el código y 25 en los documentos.** `ServicioSuscripciones.DuracionReservaPorDefecto` = 30 min, y la pantalla dice «Te guardamos el cupo 30 minutos». RN-S7-02 (plan del cupo fundador) y la especificación dicen 25. | Baja (documentos) | `ServicioSuscripciones.cs:44`; `docs/superpowers/plans/2026-11-13-cupo-fundador.md:1467`; `docs/superpowers/specs/2026-11-13-cupo-fundador-design.md:32,123,192` |
+
+Lo que sí funciona, visto hoy:
+- El contador «Quedan N de 50» coincide con `/api/planes`, y una reserva lo baja.
+- El cupón inexistente da error sin borrar lo escrito, y con el campo vacío no se manda nada.
+- La pantalla de agotado, simulando la respuesta de la API, muestra el Fundador cerrado y sin botón.
+- Un `?resultado=` desconocido no dice «Listo».
+- El rechazo no cambia el plan de la cuenta.
+- Ningún error de JavaScript ni respuesta 5xx en ninguna fase.
+
+**Estado que quedó en la base local:** la fase `rechazo` dejó a `demo-marcela-soto` con el cupo N° 1 **reservado** (vencía a las 15:20 del 11-dic, hora local), y `contratar-rechazo` dejó un intento de cobro **rechazado**. La reserva vence sola. No cambió el plan de ninguna cuenta.
+
+---
+
 ## Resumen
 
 | # | Qué | Prioridad | Dónde |

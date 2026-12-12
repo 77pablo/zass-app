@@ -35,6 +35,9 @@
  * tardia-seguir: la confirmación tardía de un cupo que ya tomó otra persona).
  * agotado-pantalla: si 20-ocupar.sql abortó por falta de perfiles, recorre solo la pantalla
  * de agotado interceptando /api/planes, sin tocar la base.
+ * 11-dic, sin bloques SQL: vuelta-estados (los cuatro estados de /planes/listo) y
+ * contratar-rechazo («Contratar» el Profesional y rechazar; deja un intento rechazado, sin cambiar
+ * el plan). Con ZASS_CAPTURAS las capturas van a esa carpeta en vez de registros/capturas/jq7.
  *
  * Salida: 0 sin ERROR (puede haber DEFECTO) · 1 hubo un ERROR · 2 pausa sin terminal (correr el
  * bloque y seguir con la fase que indica) · 3 el front o la API no responden.
@@ -47,7 +50,8 @@ import { chromium, request } from 'playwright'
 const FRONT = (process.env.ZASS_FRONT ?? 'http://localhost:5173').replace(/\/$/, '')
 const API = 'https://localhost:7277'
 const raiz = resolve(import.meta.dirname, '..', '..')
-const carpeta = resolve(raiz, 'registros', 'capturas', 'jq7')
+// 11-dic: ZASS_CAPTURAS permite guardarlas fuera del repositorio (p. ej. C:\\Users\\joaqu\\zass-capturas\\jq7).
+const carpeta = process.env.ZASS_CAPTURAS ?? resolve(raiz, 'registros', 'capturas', 'jq7')
 const archivoPendiente = resolve(carpeta, 'pendiente.json')
 mkdirSync(carpeta, { recursive: true })
 
@@ -322,6 +326,17 @@ async function tomarCupo(pagina, { dobleClic = false } = {}) {
   else await boton.click()
 
   try {
+    // Desde el 22-nov «Quiero mi cupo» solo RESERVA: aparece el aviso con «Inscribir mi tarjeta»
+    // (o «Pagar», sin meses gratis) y ESE botón lleva a la pasarela.
+    const seguir = pagina.getByRole('button', { name: /inscribir mi tarjeta|^pagar /i })
+    await seguir.waitFor({ timeout: 15000 })
+    const reserva = await pagina.locator('.planes-fundador [role="status"]').filter({ hasText: /reservado/i }).first().innerText().catch(() => '')
+    observar(`aviso de la reserva: «${reserva.replace(/\s+/g, ' ').slice(0, 300)}»`)
+    await capturar(pagina, 'reserva-aviso')
+    const enPantalla = await pagina.locator('main').innerText()
+    await defecto('con la reserva a la vista, la pantalla no mezcla «3 meses gratis» con «primer mes gratis»',
+      !(/3 meses gratis/i.test(enPantalla) && /(primer|tu) mes (es )?gratis/i.test(enPantalla)), pagina)
+    await seguir.click()
     await pagina.waitForURL(/pago\/inscripcion/, { timeout: 20000 })
   } catch {
     const url = respuestas[0]?.cuerpo?.urlParaPagar
@@ -352,7 +367,11 @@ async function revisarAspectoDePlanes(pagina, { conGratis }) {
   for (const [nombre, tam] of [['escritorio', ESCRITORIO], ['celular', CELULAR]]) {
     await pagina.setViewportSize(tam)
     await pagina.waitForTimeout(300)
-    const x = async (sel) => (await pagina.locator(sel).first().boundingBox())?.x ?? null
+    // Sin el count, un selector que no existe deja a boundingBox esperando 30 s (11-dic).
+    const x = async (sel) => {
+      const l = pagina.locator(sel).first()
+      return (await l.count()) > 0 ? (await l.boundingBox())?.x ?? null : null
+    }
     const h1 = await x('main h1')
     const contador = await x('.planes-cupos')
     const precio = await x('.plan-precio')
@@ -373,12 +392,18 @@ async function revisarAspectoDePlanes(pagina, { conGratis }) {
 
   const texto = await pagina.locator('main').innerText()
   const sinTilde = [...new Set((texto.match(/\b(suscripcion|busquedas?|dias|periodo|cancelacion)\b/gi) ?? []).map((p) => p.toLowerCase()))]
+  // #258 (3 meses gratis para fundadores): ningún texto de la misma pantalla puede decir otra cosa.
+  const tresMeses = /3 meses gratis/i.test(texto)
+  const unMes = /(primer|tu) mes (es )?gratis/i.test(texto)
+  observar(`meses gratis en pantalla: «3 meses» ${tresMeses ? 'sí' : 'no'} · «primer/tu mes gratis» ${unMes ? 'sí' : 'no'}`)
+  await defecto('la pantalla no mezcla «3 meses gratis» con «primer mes gratis»', !(tresMeses && unMes), pagina)
   await defecto(`los textos visibles llevan tilde (sin tilde: ${sinTilde.join(', ') || 'ninguno'})`, sinTilde.length === 0, pagina)
 
   if (conGratis) {
-    const fundador = pagina.locator('.plan-tarjeta--destacada')
+    // Desde JQ-17 la columna destacada es el Profesional: el fundador vive en .planes-fundador.
+    const fundador = pagina.locator('.planes-fundador')
     const dice = (await fundador.count()) > 0 && /gratis/i.test(await fundador.innerText())
-    await defecto('la tarjeta del Fundador dice que el primer mes es gratis', dice, pagina)
+    await defecto('la sección del Fundador dice que los meses de prueba son gratis', dice, pagina)
   }
 }
 
@@ -448,7 +473,7 @@ async function sinFicha() {
 }
 
 async function cupon() {
-  titulo('cupon', 'LANZAMIENTO30 sobre el plan mensual')
+  titulo('cupon', 'LANZAMIENTO30 sobre cada plan contratable (JQ-17)')
   const pagina = await nuevaPagina()
   await entrar(pagina, MARCELA)
   await irA(pagina, '/planes')
@@ -460,25 +485,37 @@ async function cupon() {
   const desglose = pagina.locator('.cupon-desglose')
   const error = pagina.locator('.planes-cupon [role="alert"]')
 
-  await campo.fill(CUPON)
-  await aplicar.click()
-  await desglose.waitFor({ timeout: 10000 }).catch(() => {})
-  await capturar(pagina, '3-cupon-valido')
-  const d = (await desglose.count()) > 0 ? await desglose.innerText() : ''
-  observar(`desglose: «${d.replace(/\s+/g, ' ')}»`)
-  await defecto('el desglose dice el precio del plan, 7.990', d.includes('7.990'), pagina)
-  await defecto('dice el 30 %', /30\s*%/.test(d), pagina)
-  await defecto('descuenta 2.397', d.includes('2.397'), pagina)
-  await defecto('y se pagan 5.593', d.includes('5.593'), pagina)
-  const hayComoPagar = (await pagina.locator('.planes-cupon button, .planes-cupon a').filter({ hasNotText: /aplicar/i }).count()) > 0
-  await defecto('después de aplicar el código hay una forma de pagar el plan con ese descuento', hayComoPagar, pagina)
+  // Los montos esperados salen del catálogo, no de números fijos: los precios cambiaron con JQ-17.
+  const catalogo = await pagina.evaluate(async () => (await (await fetch('/api/planes', { credentials: 'include' })).json()))
+  const miles = (n) => n.toLocaleString('es-CL')
+  let ultimoTotal = null
+  for (const radio of await pagina.locator('.cupon-plan label').all()) {
+    const nombre = (await radio.innerText()).trim()
+    const plan = catalogo.planes.find((p) => p.nombre === nombre)
+    if (!plan) { await defecto(`el plan «${nombre}» del cupón existe en /api/planes`, false, pagina); continue }
+    await radio.locator('input').check()
+    await campo.fill(CUPON)
+    await aplicar.click()
+    await desglose.waitFor({ timeout: 10000 }).catch(() => {})
+    await capturar(pagina, `3-cupon-${plan.codigo}`)
+    const d = (await desglose.count()) > 0 ? await desglose.innerText() : ''
+    observar(`desglose (${nombre}): «${d.replace(/\s+/g, ' ')}»`)
+    const descuento = Math.round(plan.precioMensual * 0.3)
+    ultimoTotal = miles(plan.precioMensual - descuento)
+    await defecto(`${nombre}: el desglose dice su precio, ${miles(plan.precioMensual)}`, d.includes(miles(plan.precioMensual)), pagina)
+    await defecto(`${nombre}: dice el 30 %`, /30\s*%/.test(d), pagina)
+    await defecto(`${nombre}: descuenta ${miles(descuento)} (redondeo al peso: revisar si no calza)`, d.includes(miles(descuento)), pagina)
+    await defecto(`${nombre}: y se pagan ${ultimoTotal}`, d.includes(ultimoTotal), pagina)
+  }
+  const contratar = pagina.locator('.plan-columna').getByRole('button', { name: /^contratar$/i })
+  await defecto('después de aplicar el código, cada plan contratable tiene «Contratar» (JQ-17)', (await contratar.count()) >= 2, pagina)
 
   await campo.fill('  lanzamiento30 ')
   await aplicar.click()
   await pagina.waitForTimeout(1500)
   await capturar(pagina, '3-cupon-minusculas-espacios')
   await defecto('en minúsculas y con espacios también sirve',
-    (await desglose.count()) > 0 && (await desglose.innerText()).includes('5.593'), pagina)
+    ultimoTotal !== null && (await desglose.count()) > 0 && (await desglose.innerText()).includes(ultimoTotal), pagina)
 
   await campo.fill('NOEXISTE99')
   await aplicar.click()
@@ -503,7 +540,62 @@ async function cupon() {
   await defecto('con el campo vacío no se manda nada', pagina.fallidas.length === antes, pagina)
   await capturar(pagina, '3-cupon-vacio')
 
-  observar('«Esta cuenta ya usó un código» no se puede recorrer: hace falta pagar un mes con el cupón y ninguna pantalla llama a API-68')
+  observar('«Esta cuenta ya usó un código» no se recorre: haría falta APROBAR un pago con el cupón, y eso cambia el plan de la cuenta demo')
+}
+
+// ------------------------------------------------------------------ 11-dic: fases nuevas
+
+/**
+ * Los cuatro estados de la vuelta del pago (/planes/listo): aprobado, rechazado, procesando y
+ * cualquier otro valor («revisar»). La pantalla solo lee ?resultado=, así que se recorre sin tocar
+ * la base.
+ */
+async function vueltaEstados() {
+  titulo('vuelta-estados', 'los cuatro estados de /planes/listo')
+  const pagina = await nuevaPagina()
+  await entrar(pagina, MARCELA)
+  for (const resultado of ['aprobado', 'rechazado', 'procesando', 'otro-valor']) {
+    await irA(pagina, `/planes/listo?resultado=${resultado}`)
+    await capturar(pagina, `9-vuelta-${resultado}`)   // capturar ya saca escritorio y celular
+    const texto = (await pagina.locator('main').innerText()).replace(/\s+/g, ' ')
+    observar(`${resultado}: «${texto.slice(0, 260)}»`)
+    await defecto(`${resultado}: no habla de «mes gratis» (el fundador tiene 3 meses desde #258)`, !/\bmes gratis\b/i.test(texto), pagina)
+    await revisarMargen(pagina, `la vuelta «${resultado}»`)
+  }
+  await defecto('un valor desconocido no dice «Listo» (se trata como revisar)', !/^listo/i.test(await pagina.locator('main h1').innerText()), pagina)
+}
+
+/**
+ * «Contratar» el Profesional (JQ-17) y simular un RECHAZO. No cambia el plan de la cuenta: el
+ * intento queda rechazado. Mira qué le dice la vuelta a quien NO estaba tomando un cupo.
+ */
+async function contratarRechazo() {
+  titulo('contratar-rechazo', '«Contratar» un plan y rechazar en la pasarela de prueba')
+  const pagina = await nuevaPagina()
+  await entrar(pagina, MARCELA)
+  await irA(pagina, '/planes')
+  const antes = await miSuscripcion(pagina)
+  observar(`suscripción antes: ${resumen(antes)}`)
+  const boton = pagina.locator('.plan-columna--destacada').getByRole('button', { name: /^contratar$/i })
+  await exigir('el plan destacado tiene «Contratar»', (await boton.count()) > 0, pagina)
+  await boton.click()
+  await pagina.waitForURL(/pago\//, { timeout: 20000 }).catch(() => {})
+  await capturar(pagina, '10-contratar-pasarela')
+  const pasarela = (await pagina.locator('main').innerText()).replace(/\s+/g, ' ')
+  observar(`pasarela al contratar (${new URL(pagina.url()).pathname}): «${pasarela.slice(0, 260)}»`)
+  await defecto('al contratar, la pasarela no habla de inscribir la tarjeta del cupo', !/cupo/i.test(pasarela), pagina)
+  const rechazar = pagina.getByRole('button', { name: /simular un rechazo/i })
+  await exigir('la pasarela ofrece «Simular un rechazo»', (await rechazar.count()) > 0, pagina)
+  await rechazar.click()
+  await pagina.waitForURL(/planes\/listo/, { timeout: 20000 }).catch(() => {})
+  await capturar(pagina, '10-contratar-vuelta-rechazo')
+  const vuelta = (await pagina.locator('main').innerText()).replace(/\s+/g, ' ')
+  observar(`vuelta tras rechazar un plan pagado: «${vuelta.slice(0, 300)}»`)
+  await defecto('tras rechazar el pago de un plan, la vuelta no habla de tarjeta inscrita ni de cupo de fundador',
+    !/inscribir tu tarjeta|cupo/i.test(vuelta), pagina)
+  const despues = await miSuscripcion(pagina)
+  observar(`suscripción después: ${resumen(despues)}`)
+  await defecto('el rechazo no cambió el plan de la cuenta', resumen(antes) === resumen(despues))
 }
 
 async function rechazo() {
@@ -542,10 +634,14 @@ async function rechazo() {
   const vuelta = await pagina.locator('main').innerText()
   observar(`tras el rechazo la persona llega a ${new URL(pagina.url()).pathname} y lee: «${vuelta.replace(/\s+/g, ' ').slice(0, 200)}»`)
   await defecto('tras un RECHAZO la pantalla no dice que el medio de pago quedó inscrito', !/quedó inscrito/i.test(vuelta), pagina)
-  await defecto('tras un rechazo la pantalla dice que no se pudo', /no se (pudo|complet)|rechaz/i.test(vuelta), pagina)
+  await defecto('tras un rechazo la pantalla dice que no se pudo', /no (se )?pud|no se complet|rechaz/i.test(vuelta), pagina)
 
+  // Desde el N3 del 22-nov, un rechazo de la tarjeta NO suelta la reserva: el cupo sigue reservado
+  // hasta su hora de vencimiento (30 min) y se puede probar con otra tarjeta. Ya no es defecto.
   const despues = await cuposQueQuedan(pagina)
-  await defecto(`el rechazo devuelve el cupo al tiro: el contador vuelve a ${antes} (fue ${despues})`, despues === antes)
+  observar(`tras el rechazo el contador queda en ${despues} (antes ${antes}): la reserva sigue hasta su vencimiento`)
+  await defecto('tras el rechazo de una reserva, la vuelta no promete el cupo «hasta que termine tu mes gratis» (solo está reservado)',
+    !/hasta que termine tu mes gratis/i.test(vuelta), pagina)
 
   const s = await miSuscripcion(pagina)
   observar(`suscripción de Marcela tras el rechazo: ${resumen(s)}`)
@@ -891,6 +987,8 @@ const FASES = {
   'agotado-seguir': agotadoSeguir,
   'agotado-fin': agotadoFin,
   'agotado-pantalla': agotadoPantalla,
+  'vuelta-estados': vueltaEstados,
+  'contratar-rechazo': contratarRechazo,
   tomar,
   retomar,
   tardia,
