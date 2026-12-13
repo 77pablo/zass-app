@@ -29,7 +29,7 @@ identificador del documento hoy es **API-65**.
 | Reservar, confirmar, liberar, contar disponibles | `Aplicacion/Suscripciones/ServicioSuscripciones.cs:299-355` | hecho |
 | Índice único parcial que impide dos cupos por perfil | `ux_cupo_fundador_perfil` | hecho |
 | Liberar reservas vencidas en el trabajo diario | `ServicioSuscripciones.cs:295` | hecho |
-| Reserva de 25 min, tope 24 h | `DuracionReservaPorDefecto`, `DuracionReservaMaxima` | hecho |
+| Reserva de 30 min, tope 24 h | `DuracionReservaPorDefecto`, `DuracionReservaMaxima` | hecho |
 | Plan `fundador` (id 3, $5.990, 50 cupos) | migraciones `PlanesDePagoSembrados`, `CuposFundadorA50` | hecho |
 | 60 solicitantes simultáneos reparten 50 cupos sin repetir | `CuposFundadorIntegracionPruebas` | hecho, en verde |
 
@@ -120,7 +120,7 @@ La prueba de arquitectura que lo vigila va con el resto de `Zass.Arquitectura.Pr
 1. **`/planes`** pide API-66 y muestra los dos planes y «quedan N de 50».
 2. El prestador aprieta **«Quiero mi cupo»** → API-67:
    - exige sesión y CSRF; el perfil se saca **de la sesión**, nunca de un id del cuerpo;
-   - reserva el cupo por **25 minutos** (`DuracionReservaPorDefecto`);
+   - reserva el cupo por **30 minutos** (`DuracionReservaPorDefecto`; decisión de Pablo del 22-nov-2026, antes 25);
    - si ya no quedan, responde `409` y la pantalla muestra el plan fundador cerrado;
    - llama a `IniciarInscripcionAsync` y devuelve `{ numeroDeCupo, urlParaRedirigir }`.
 3. La persona inscribe su medio de pago (pantalla propia con la simulada, sitio del banco con la
@@ -138,7 +138,7 @@ La prueba de arquitectura que lo vigila va con el resto de `Zass.Arquitectura.Pr
      que le quedaban. Es `RN-S7-07`;
    - guarda la `ReferenciaPasarela` en la suscripción (ya existe la columna);
    - **todo en una transacción**: o se confirma el cupo y se arma la suscripción, o no pasa nada.
-5. Si el aviso nunca llega, a los 25 minutos **el trabajo diario libera el cupo** —
+5. Si el aviso nunca llega, a los 30 minutos **el trabajo diario libera el cupo** —
    `LiberarReservasFundadorVencidasAsync`, que ya existe y ya corre.
 
 **El mes gratis son 30 días y viven en una constante del flujo fundador**, no en `dias_prueba` del
@@ -189,7 +189,7 @@ Los textos visibles se proponen, no se deciden: van en el PR bajo «Textos nuevo
 
 1. **`docs/01-casos-de-uso/subsistema-7-suscripciones-y-pagos.md`**, nuevo. Con las reglas:
    `RN-S7-01` el cupo se confirma al inscribir el medio de pago, no al reservarlo · `RN-S7-02` la
-   reserva dura 25 minutos y vencida libera el cupo · `RN-S7-03` el mes gratis son 30 días en
+   reserva dura 30 minutos y vencida libera el cupo · `RN-S7-03` el mes gratis son 30 días en
    estado `Prueba` sobre el plan fundador · `RN-S7-04` el aviso de la pasarela es idempotente por
    referencia · `RN-S7-05` el monto no se cree del cuerpo, se compara con el plan · `RN-S7-06` al
    llegar a 50 el plan fundador se cierra y no se reabre · `RN-S7-07` tomar el cupo **cambia de
