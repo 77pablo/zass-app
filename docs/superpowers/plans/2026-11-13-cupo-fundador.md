@@ -1464,7 +1464,7 @@ Aquí la documentación **es** la especificación. Hoy no existe `subsistema-7`,
 | Regla | Qué dice |
 |---|---|
 | RN-S7-01 | El cupo fundador se confirma al **inscribir el medio de pago**, no al reservarlo ni al primer pago |
-| RN-S7-02 | La reserva dura **25 minutos**; vencida sin confirmar, el cupo vuelve a estar disponible |
+| RN-S7-02 | La reserva dura **30 minutos** (decisión de Pablo del 22-nov-2026; antes 25); vencida sin confirmar, el cupo vuelve a estar disponible |
 | RN-S7-03 | El mes gratis son **30 días** en estado `Prueba` sobre el plan fundador |
 | RN-S7-04 | Confirmar es **idempotente**: el intento ya resuelto no vuelve a extender nada, y el índice único `ux_pago_intento` lo garantiza en la base |
 | RN-S7-05 | El monto confirmado **se compara** con el que se fijó en el servidor; si no coincide, no se extiende nada |
