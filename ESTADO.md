@@ -4,26 +4,22 @@
 
 > ## PUNTO DE GUARDADO — 12-dic-2026
 >
-> **Rama:** main (`a3cf4d1`). Árbol limpio.
+> **Rama de origen:** main (`f48d613`). Los 8 PRs de la sesión del 12-dic (#263 a #268, #271, #272) **ya están fusionados**; comprobado con `gh pr list --state merged`.
 >
-> **Todo el código para abrir zass.cl está escrito.** No queda nada por programar.
+> **Posterior al guardado del 12-dic:** `f48d613` «fix(csp): permitir beacon de Cloudflare Web Analytics» (13-dic, 01:06). No se sabe si ya está desplegado en Cloudflare Pages: confirmarlo antes de la prueba final.
 >
-> **8 PRs listos para merge (CI verde, marcados ready for review):**
-> - #271 (render.yaml docs, N1) y #272 (docs sesión 12-dic, N1) — de Pablo, necesitan `--admin`
-> - #263 (Mi cuenta), #264 (Eliminar cuenta), #265 (Cupones), #266 (Demo data),
->   #267 (MaxTarjetas), #268 (Pago navegador) — de Joaquín, necesitan approve + merge
+> **Todo el código para abrir zass.cl está escrito.** Único PR abierto: **#129** (textos legales, borrador, con un check en rojo). Espera revisión de abogado.
 >
-> **Auto-mode no deja aprobar ni mergear PRs.** Pablo tiene que hacerlo en GitHub:
-> approve → squash and merge, en orden: #271 → #272 → #267 → #268 → #266 → #263 → #264 → #265.
-> Si alguno marca conflicto después del anterior, Claude hace el rebase.
+> **Lo que falta (sin código, lo hace Pablo en Render y Cloudflare):**
+> 1. VAPID: 3 variables en Render (`Zass__Push__ClavePublica`, `Zass__Push__ClavePrivada`, `Zass__Push__Sujeto`).
+> 2. R2: crear el bucket y poner 5 variables en Render (`Zass__Archivos__Proveedor=r2`, `R2CuentaId`, `R2ClaveAcceso`, `R2Secreto`, `R2Balde`).
+> 3. Rotar secretos (P-6): Resend → Neon → Cloudflare, desplegando y verificando después de cada uno.
+> 4. Desplegar la API en Render y el sitio en Cloudflare.
+> 5. Prueba final (P-8): recorrer `PRUEBA-FINAL-P8.md` en producción, celular (390 px) y escritorio (1280 px).
+> 6. Quitar el mantenimiento (P-9): Cloudflare, `MANTENIMIENTO` = `0`.
+> 7. Textos legales (#129) revisados por abogado antes de abrir.
 >
-> **Textos aprobados por Pablo:** #263 (Mi cuenta) y #265 (Cupones) — regla 12 OK.
->
-> **Docs nuevos en PR #272:** `PRUEBA-FINAL-P8.md` (checklist 49 pasos),
-> `INFRA-PARA-ABRIR.md` (VAPID, R2, secretos, deploy), ESTADO/PLAN actualizados.
->
-> **Después de mergear:** VAPID (3 vars) → R2 (5 vars) → rotar secretos → desplegar →
-> prueba final (P-8) → quitar mantenimiento (P-9) → zass.cl abierto.
+> Guía de infraestructura: `INFRA-PARA-ABRIR.md`.
 
 **Sesión anterior:** 11-dic: CI rojo arreglado (EXIF), P-11 verificado, defectos de pago corregidos, dependabot desbloqueado, #269 mergeada. Ver **«Sesión del 11-dic-2026»** justo debajo.
 
