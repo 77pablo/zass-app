@@ -42,7 +42,7 @@ export function OfrecerServicios() {
         <div className="tarjeta">
           <h1 className="titulo">Ofrece tus servicios</h1>
           <p className="bajada">
-            Aparece ante quien te busca cerca de ti. Es la misma cuenta: sigues pudiendo buscar a otras personas.
+            Cuando abramos a clientes, aparecerás ante quien te busque cerca de ti. Es la misma cuenta: sigues pudiendo buscar a otras personas.
           </p>
           {fallo && <Aviso>{fallo}</Aviso>}
           {estado === 'dentro' ? (

@@ -56,7 +56,7 @@ export function Ecosistema() {
       <div className="landing-eco-resplandor" aria-hidden="true" />
       <div className="landing-eco-contenedor">
         <div className="landing-eco-arriba">
-          <p className="landing-eco-rotulo"><span aria-hidden="true" />Ecosistema industrial</p>
+          <p className="landing-eco-rotulo"><span aria-hidden="true" />Oficios</p>
           <button
             type="button" className="landing-eco-pausa" disabled={quieta}
             aria-label={pausada ? 'Reanudar animación' : 'Pausar animación'} onClick={() => setPausada((p) => !p)}

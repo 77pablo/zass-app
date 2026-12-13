@@ -45,7 +45,7 @@ function caracteristicasDe(plan: Plan): Caracteristica[] {
   return [
     { texto: `Hasta ${plan.maxServicios} servicios en tu ficha`, incluida: true },
     { texto: tarjetas, incluida: true },
-    { texto: 'Agenda en línea y reseñas', incluida: true },
+    { texto: 'Agenda en línea. Reseñas (próximamente)', incluida: true },
     { texto: 'Credenciales verificadas', incluida: plan.permiteCredenciales },
     { texto: 'Estadísticas de tu ficha', incluida: plan.permiteEstadisticas },
     {
