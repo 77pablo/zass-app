@@ -1,4 +1,6 @@
-# Plan de trabajo de Joaquín — al 6 de diciembre de 2026
+# Plan de trabajo de Joaquín — al 13 de diciembre de 2026
+
+> **Estado al 13-dic:** toda la cola del 6-dic está fusionada en `main` (#263 a #268). Los defectos 11 a 14 del pago se corrigieron en #270. Pendiente: defecto 8 del informe del 20-nov, y los defectos 1, 2 y 10 sin volver a mirar (necesitan los bloques SQL). Issue #243 cerrada con este resumen.
 
 El plan del equipo entero está en `PLAN-TERMINAR-LA-WEB.md`. Este archivo es tu cola y tu permiso para avanzar. Manda sobre
 cualquier lista anterior (`TRASPASO.md`, `TRASPASO-12-NOV.md`, versiones viejas de este archivo):
@@ -27,17 +29,17 @@ accesibilidad (`axe` en 0, teclado en orden).
 
 | Orden | ID | Qué | Estado | Origen |
 |---|---|---|---|---|
-| 1 | **JQ-26** | **«Mi cuenta»** | ✅ PR #263, revisado, listo para merge | Era ES-4 |
-| 2 | **JQ-27** | **Eliminar mi cuenta** | ✅ PR #264, revisado, listo para merge | Era ES-5 |
+| 1 | **JQ-26** | **«Mi cuenta»** | ✅ PR #263, fusionado | Era ES-4 |
+| 2 | **JQ-27** | **Eliminar mi cuenta** | ✅ PR #264, fusionado | Era ES-5 |
 | 3 | **JQ-5** | **Que contactar quede registrado** | ✅ Ya en main (Ficha.tsx:133 llama registrarContacto) | Pendiente |
-| 4 | **JQ-6** | **Datos de demostración creíbles** | ✅ PR #266, revisado, listo para merge | Pendiente |
-| 5 | **JQ-28** | **Cupones desde el panel interno** | ✅ PR #265, revisado, listo para merge | Era ES-8 |
+| 4 | **JQ-6** | **Datos de demostración creíbles** | ✅ PR #266, fusionado | Pendiente |
+| 5 | **JQ-28** | **Cupones desde el panel interno** | ✅ PR #265, fusionado | Era ES-8 |
 | 6 | **JQ-3** | **Recordatorios de cita** (24 h y 2 h) | ✅ Ya en main (RecordatoriosDeCita.cs) | Pendiente |
-| 7 | **JQ-4** | **Tarjetas NFC el resto** | ✅ PR #267, revisado, CI rojo (push con main pendiente) | Pendiente |
-| 8 | **JQ-7** | **El camino del pago en navegador** | ✅ PR #268, revisado, CI rojo (push con main pendiente) | Pendiente |
+| 7 | **JQ-4** | **Tarjetas NFC el resto** | ✅ PR #267, fusionado | Pendiente |
+| 8 | **JQ-7** | **El camino del pago en navegador** | ✅ PR #268, fusionado; defectos 11 a 14 corregidos en #270 | Pendiente |
 | 9 | — | **Mejorar el estilo** | A criterio de Joaquín | — |
 
-**Joaquín terminó toda su cola.** Los 6 PRs están revisados por Claude y listos para merge. Solo falta que Pablo apruebe los pushes de #267/#268 y los textos de #263/#265.
+**Joaquín terminó toda su cola.** Los seis PRs están fusionados. Queda pendiente, para Joaquín o para Pablo: el defecto 8 del informe del 20-nov, y volver a mirar los defectos 1, 2 y 10 cuando estén los bloques SQL. Además, la reserva del pago dura 30 min en el código y 25 min en RN-S7-02: la decisión de documentación es de Pablo.
 
 ### Lo que ya está hecho (no repetir)
 
