@@ -23,9 +23,13 @@ Este documento separa tres cosas: **hechos técnicos comprobados**, **cuestiones
 | **Transferencias** | Neon (base de datos) y Render (API) en Estados Unidos. Resend en Brasil. Cloudflare atiende desde varios países. |
 | **Almacenamiento en el navegador** | `zass-busquedas` (búsquedas recientes), la sesión y los archivos del sitio (service worker). |
 
-### Hallazgo importante sobre `zass-busquedas`
+### `zass-busquedas`: tres hechos distintos
 
-`main` **sí** declara `zass-busquedas` en `Privacidad.tsx`, línea 103. Eso llegó con el PR #98. En cambio, la rama del PR #129 **no** la declara. Si el #129 se fusiona tal como está, **borraría esa declaración**. Hay que corregirlo antes de fusionar.
+1. **Fusión simulada (`git merge-tree`, sin escribir en ninguna rama):** al fusionar el PR #129 con `main`, la declaración de `zass-busquedas` **se conserva** en `Privacidad.tsx`. La fusión no la elimina.
+2. **Archivo de la rama del PR #129, visto aislado:** su `Privacidad.tsx` **no** declara directamente `zass-busquedas`. Revisada sola, esa versión está incompleta. La declaración de `main` (línea 103, llegada con el PR #98) es la que se conserva en la fusión.
+3. **Resultado real de la integración:** no debe afirmarse que fusionar el PR #129 elimine esa declaración. Una lectura anterior, que lo daba por borrado, venía de comparar la rama directamente contra `main`, y esa comparación no refleja lo que hace la fusión.
+
+**Conclusión:** la fusión no borra `zass-busquedas`, así que no hay motivo para bloquear el PR #129 por ese punto. La revisión jurídica sigue pendiente, y el PR no se fusiona por esta razón. Esta corrección documental no autoriza fusionar el PR #129.
 
 ---
 
@@ -69,7 +73,7 @@ Los términos afirman algo que el producto contradice en parte.
 
 1. Recibe tus respuestas y las incorpora a los textos.
 2. Completa los datos que faltan (responsable, plazos, garantías, procedimiento de derechos).
-3. Corrige la contradicción de los términos y la declaración de `zass-busquedas` en el PR #129.
+3. Corrige la contradicción de los términos. La declaración de `zass-busquedas` se conserva al fusionar (ver sección A); el archivo aislado de la rama del PR #129 sí conviene completarlo antes de cualquier decisión de fusión.
 4. Comprueba si la agenda está activa en producción.
 5. Vuelve a probar y, solo entonces, decide si fusiona el PR #129.
 6. Recién después se quita el modo de mantenimiento y se abre zass.cl.
