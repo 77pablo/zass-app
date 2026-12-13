@@ -1,59 +1,83 @@
-# ZASS! — Revisión legal de la política de privacidad
+# ZASS! — Revisión legal: privacidad y términos de uso
 
 **Para:** abogado/a de Pablo Espinoza
 **Plataforma:** ZASS! (plataforma web que conecta a quien ofrece un servicio con quien lo busca cerca, en Chile)
-**Qué se revisa:** los textos de `/privacidad` y `/terminos` propuestos en el PR #129 del repositorio `77pablo/zass-app`
-**Estado:** borrador. Nada de esto está publicado ni aprobado. Mientras no se apruebe, zass.cl no debe abrirse al público.
+**Qué se revisa:** `/privacidad` y `/terminos`. Los textos propuestos están en el PR #129 de `77pablo/zass-app`.
+**Estado:** borrador. Nada está publicado ni aprobado. Mientras no se apruebe, zass.cl no debe abrirse al público.
+
+Este documento separa tres cosas: **hechos técnicos comprobados**, **cuestiones que están pendientes** y **decisiones que debe tomar el abogado**.
 
 ---
 
-## 1. Lo que hay que decidir (con tu criterio legal)
+## A. Hechos técnicos comprobados
 
-| # | Tema | Qué dice hoy el borrador | Qué necesitamos |
-|---|---|---|---|
-| 1 | **Transferencia internacional de datos** (sección 6) | Neon (base de datos) y Render (API) en Estados Unidos; Resend (correo) en Brasil; Cloudflare atiende desde varios países | Que definas las garantías de la transferencia según la Ley 21.719. Hoy el texto dice `[garantías por completar]` |
-| 2 | **Plazo de conservación** | No está fijado. El sistema no borra contactos, reseñas ni citas viejas | Un plazo por tipo de dato (contactos, reseñas, citas, registros de auditoría, registros de seguridad) |
-| 3 | **Responsable del tratamiento** | `[Razón social y RUT por completar]` | Los datos legales de quien responde por la plataforma |
-| 4 | **Brevo** (proveedor de correo) | El texto lo menciona como posible proveedor, pero hoy no está activo | ¿Se nombra o se quita? El país de Brevo también está sin confirmar |
-| 5 | **Frase sobre contactar desde la ficha** | Depende de una función que aún no está publicada (WhatsApp, llamar o correo desde la ficha) | Confirmar si la frase se deja o se quita hasta que la función esté publicada |
-| 6 | **Sección 5, «Para qué usamos tus datos»** | Dice que los correos son para confirmar el correo y recuperar la contraseña | El sistema también envía avisos de citas y de cobro. ¿Se amplía la lista? |
-| 7 | **Almacenamiento en el navegador** | El sitio guarda en el navegador sus archivos (service worker) y, en algunos casos, búsquedas recientes y la sesión | Si hay que nombrarlo en la sección 4 (cookies y almacenamiento local) |
-| 8 | **Consulta a HIBP** (base de datos de contraseñas filtradas) | El sistema consulta de forma anónima si una contraseña aparece en filtraciones conocidas | Si se menciona en la política y cómo se describe |
+| Tema | Qué está comprobado |
+|---|---|
+| **PR #98** (almacenamiento local `zass-busquedas`) | **Fusionado en `main` el 22-nov-2026.** Ya no está pendiente. |
+| **PR #129** (textos legales) | Borrador (*draft*). Es `MERGEABLE`, sin conflictos de fusión. Tiene el check de Gitleaks en rojo. No está aprobado. |
+| **Zona y radio de preferencia** | Se guardan para recordarlos. |
+| **Contactos con un prestador** | Se guarda quién contactó, a quién, cuándo y por qué medio. No se guarda el contenido de la conversación ni el teléfono. |
+| **Reseñas** | Se guardan la calificación, el comentario y los aspectos marcados. La reseña pública no muestra el autor. |
+| **Citas** | Se guardan el servicio, el día, la hora, la nota del buscador y los cambios de la cita. |
+| **Proveedores de correo** | Resend está activo. El código también admite Brevo, que hoy no está activo. |
+| **Transferencias** | Neon (base de datos) y Render (API) en Estados Unidos. Resend en Brasil. Cloudflare atiende desde varios países. |
+| **Almacenamiento en el navegador** | `zass-busquedas` (búsquedas recientes), la sesión y los archivos del sitio (service worker). |
 
----
+### Hallazgo importante sobre `zass-busquedas`
 
-## 2. Qué dice el borrador sobre contactos, reseñas y citas (fila «Quien busca»)
-
-El texto propuesto describe lo siguiente, comprobado contra el código:
-
-- **Zona y radio de preferencia:** se guardan para recordarlos.
-- **Contacto con un prestador** (llamar, escribir o similar): se guarda quién contactó, a quién, cuándo y por qué medio. **No** se guarda el contenido de la conversación ni el teléfono.
-- **Reseñas:** se guardan la calificación, el comentario y los aspectos marcados. La reseña se publica sin el nombre de quien la escribió.
-- **Citas:** se guardan el servicio, el día, la hora, la nota del buscador y los cambios de la cita.
-
-**Pregunta:** ¿la descripción es suficiente y exacta para cumplir con el deber de informar?
+`main` **sí** declara `zass-busquedas` en `Privacidad.tsx`, línea 103. Eso llegó con el PR #98. En cambio, la rama del PR #129 **no** la declara. Si el #129 se fusiona tal como está, **borraría esa declaración**. Hay que corregirlo antes de fusionar.
 
 ---
 
-## 3. Anexos
+## B. Términos de uso: contradicciones
 
-- **PR #129** (textos propuestos, con el detalle antes/después y la comprobación contra el código): https://github.com/77pablo/zass-app/pull/129
-- **Auditoría de los textos legales** (análisis interno del 18-nov, lo que estaba falso o incompleto): `AUDITORIA-TEXTOS-LEGALES.md` en el repositorio de trabajo.
-- Textos completos: `frontend/src/paginas/legal.ts` y `frontend/src/paginas/Privacidad.tsx` en la rama del PR #129.
+Los términos afirman algo que el producto contradice en parte.
 
----
+1. **`frontend/src/paginas/Terminos.tsx`, línea 30:** «Hoy ZASS! no procesa pagos entre personas ni administra agendas o citas».
+2. **Misma página, línea 43:** dice que «tus citas y tus reseñas siguen guardados» si la cuenta se da de baja.
+3. **`/planes` (página de precios):** ofrece «Agenda en línea» como parte del plan Profesional.
+4. **El código** tiene el módulo de agenda y citas (MOD-06).
 
-## 4. Qué se hará después de tu revisión
-
-1. Pablo recibe tus respuestas y las incorpora a los textos.
-2. Se completan los datos que faltan (responsable, plazos, garantías).
-3. Se corrige lo que la auditoría encontró (son cuatro afirmaciones falsas o incompletas ya identificadas).
-4. Se prueba de nuevo y se fusiona el PR #129.
-5. Recién entonces se quita el modo de mantenimiento y se abre zass.cl.
+**Lo que falta comprobar antes de decidir el texto:** si la agenda está activa en producción. Eso no está verificado. Hasta que se compruebe, no se puede saber cuál de las dos frases es la falsa. Los términos no deben publicarse mientras la contradicción siga.
 
 ---
 
-## 5. Lo que este documento NO es
+## C. Cuestiones contractuales pendientes (términos de uso)
+
+1. **Responsabilidad de ZASS! frente a prestadores y clientes.** El borrador separa a ZASS! de los acuerdos entre usuarios, pero no dice qué responsabilidades propias tiene la plataforma. Es el punto de mayor riesgo jurídico.
+2. **Renovación automática y cobros recurrentes.** Hoy no está explicado cómo se renueva la suscripción, con qué aviso y cómo se cobra.
+3. **Procedimiento de cancelación.** No está escrito cómo se da de baja un usuario.
+4. **Consecuencias de la baja** sobre la ficha, los datos, las citas y las reseñas. Los términos dicen que las citas y reseñas siguen guardadas, pero no dicen por cuánto tiempo ni en qué condiciones.
+
+---
+
+## D. Cuestiones de privacidad pendientes (decisiones del abogado)
+
+1. **Responsable del tratamiento:** razón social y RUT. Hoy dice `[Razón social y RUT por completar]`.
+2. **Transferencias internacionales:** qué garantías se usan según la Ley 21.719. Hoy dice `[garantías por completar]`.
+3. **Plazo de conservación** de contactos, reseñas, citas, registros de auditoría y registros de seguridad. El sistema no borra datos viejos, y el texto no lo dice.
+4. **Ejercicio de derechos:** acceso, rectificación, supresión, oposición, portabilidad y bloqueo. Hay que confirmar que el procedimiento para ejercerlos sea completo y efectivo.
+5. **Brevo:** ¿se nombra en la política como posible proveedor, o se quita hasta que esté activo? El país de Brevo también está sin confirmar.
+6. **Frase sobre contactar desde la ficha:** depende de una función que aún no está publicada (WhatsApp, llamada o correo desde la ficha). ¿Se deja o se quita?
+7. **Sección 5 («Para qué usamos tus datos»):** dice que los correos son para confirmar el correo y recuperar la contraseña. El sistema también envía avisos de citas y de cobro. ¿Se amplía la lista?
+8. **Almacenamiento en el navegador:** ¿hay que nombrar `zass-busquedas` y el service worker en la sección 4? Ver el hallazgo de la sección A.
+9. **Consulta a HIBP** (contraseñas filtradas): si se menciona en la política y cómo se describe.
+
+---
+
+## E. Qué hará Pablo después de tu revisión
+
+1. Recibe tus respuestas y las incorpora a los textos.
+2. Completa los datos que faltan (responsable, plazos, garantías, procedimiento de derechos).
+3. Corrige la contradicción de los términos y la declaración de `zass-busquedas` en el PR #129.
+4. Comprueba si la agenda está activa en producción.
+5. Vuelve a probar y, solo entonces, decide si fusiona el PR #129.
+6. Recién después se quita el modo de mantenimiento y se abre zass.cl.
+
+---
+
+## F. Lo que este documento NO es
 
 - No es una asesoría legal.
-- No reemplaza la revisión de un abogado: es la lista de lo que necesita revisar.
+- No es la aprobación jurídica del lanzamiento. Esa la da un abogado humano habilitado.
+- No declara que la agenda esté operativa en producción: eso no está comprobado.
