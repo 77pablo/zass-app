@@ -1,5 +1,7 @@
-# Plan de trabajo de Joaquín — al 13 de diciembre de 2026
+# Plan de trabajo de Joaquín — al 14 de diciembre de 2026
 
+> **Estado al 14-dic:** la cola nueva está en «Actualización del 14-dic». Lo de abajo es historia.
+>
 > **Estado al 13-dic:** toda la cola del 6-dic está fusionada en `main` (#263 a #268). Los defectos 11 a 14 del pago se corrigieron en #270. Pendiente: defecto 8 del informe del 20-nov, y los defectos 1, 2 y 10 sin volver a mirar (necesitan los bloques SQL). Issue #243 cerrada con este resumen.
 
 El plan del equipo entero está en `PLAN-TERMINAR-LA-WEB.md`. Este archivo es tu cola y tu permiso para avanzar. Manda sobre
@@ -8,6 +10,49 @@ esas tienen cosas que ya están hechas.
 
 **Si retomas desde cero, dile a Claude: «sigue con plan-joaquin de zass».** Él lee esto,
 `ESTADO.md` y `CONTRIBUIR.md`, y sigue por la primera tarea sin terminar.
+
+---
+
+## 🆕 Actualización del 14-dic — TU COLA NUEVA (lee esta sección primero)
+
+**Lo que ya está en `main` (no lo repitas).** Lo comprobé contra `origin/main` el 14-dic:
+
+- Todo lo de los planes del 6, 20 y 21-nov: JQ-3 a JQ-9, JQ-11 a JQ-18, JQ-20, JQ-22 a JQ-28.
+- Los borradores heredados: #171, #130, #106, #107, #98, #103, #128. El #76 (eliminar cuenta) lo cerró Esteban.
+- Paneles y pantallas: #159 (panel interno), #163 (indicadores), #167 (métricas), #149 (bloqueo de tarjetas).
+- **JQ-10 ya está en `main`.** `TarjetaPersona.tsx` muestra la comuna siempre y los kilómetros al lado. **No uses** la rama `web/busqueda-accesibilidad` ni el commit `b0e7b8d` para eso.
+- **JQ-15 ya está en `main`.** `Portada.tsx` pasa `urlFoto` a `Monograma` y `BarraDeBusqueda.tsx` también.
+- **JQ-16 ya está en `main`.** Existe `ServicioBorradoresAbandonados`, y lo corre el planificador.
+- **JQ-25 ya está en `main`.** `App.tsx` usa `lazy`. Falta medir el peso (tarea JQ-35).
+
+**Pendientes reales que tienen dueño tuyo.** Trabaja en orden. Un PR por tarea, con mutación anotada y CI en verde.
+
+| Orden | ID | Qué | Nivel | Entrega |
+|---|---|---|---|---|
+| 1 | **JQ-30** | Correr `frontend/pruebas-navegador/verificacion-interna.mjs` contra el panel interno (JQ-21 de antes). Recorrer cola → tomar → abrir documento → verificar | N1 | Resultado pegado en un comentario del issue #243 |
+| 2 | **JQ-31** | Correr las pruebas de navegador que hay: `esqueletos.mjs`, `camino-del-pago.mjs`, `cupo-fundador.mjs`, `humo-produccion.mjs`. Ojo: `humo-produccion.mjs` solo lectura; no escribas en producción | N1 | Tabla pasa/falla. Lo que falle, con captura |
+| 3 | **JQ-32** | Revisar **#279** (dependencias npm del frontend, CI en verde): `npm run prueba`, `npx tsc -b`, build, y las pantallas Buscar, Ficha y Planes a 390 px. **No lo fusiones**: avísame cuando esté revisado | N1 | Comentario en el PR con lo visto |
+| 4 | **JQ-33** | Cerrar **#277** (comunas en celular): verificar «Aún nadie» en una línea a 390 px. Si está bien, quita el borrador con captura; si no, anota qué falla | N2 | Captura y decisión en el PR |
+| 5 | **JQ-34** | **Accesibilidad** de las páginas públicas: Portada, Buscar, Ficha, Planes, Oficios, Comunas, Favoritos, Mis citas, Entrar, Crear cuenta, 404 y mantenimiento. `axe` en 0 errores, teclado en orden, foco visible, contraste AA | N1 | Tabla de hallazgos con captura. Arreglar lo que sea CSS o componente compartido |
+| 6 | **JQ-35** | **Rendimiento en celular**: Lighthouse (móvil) en Portada, Buscar y Ficha, y el tamaño del bundle inicial después de JQ-25 (meta: bajo 500 kB) | N1 | Números antes y después |
+| 7 | **JQ-36** | **Revisión visual** a 390 y 1280 px de lo que aún no se ha visto en navegador: Mi cuenta (JQ-26), la pantalla de eliminar cuenta (JQ-27; solo recorrer la confirmación, **no borrar** cuentas reales), Cupones (JQ-28), Mis tarjetas, Galería de trabajos (JQ-18), Avisos y preferencias (`/avisos`, ES-3, de Esteban) | N2 | Capturas y lista de defectos. Arreglar los de tu carril |
+| 8 | **JQ-37** | **Estados vacíos y de error**: Mis citas vacío, Favoritos vacío, búsqueda sin resultados, error de red y sesión caducada. Cada uno con mensaje y una acción clara, nunca una pantalla en blanco. Usa `Esqueleto` donde haya carga | N2 | PR con capturas de cada estado |
+| 9 | **JQ-38** | **Alta de prestador de punta a punta** en navegador: crear cuenta → ofrecer un oficio → subir foto y credencial → ver el estado. Anota cada fricción (texto confuso, paso sin salida, error sin explicación) | N2 | Lista de fricciones con captura. Arregla las de interfaz |
+| 10 | **JQ-39** | **Pruebas de interfaz**: revisar que cada `.prueba.tsx` de las pantallas que tocaste tenga su mutación anotada. Donde falte, agrégala y muestra que cae | N1 | PR con la lista de mutaciones |
+| 11 | **JQ-40** | **Estilo libre** en Portada y Ficha: jerarquía, espaciado, foco visible. Tu criterio, pero dentro de los requisitos de siempre (390 y 1280 px, accesible) | N2 | Captura antes y después |
+
+**Condicionales: no los empieces sin el OK de Pablo.**
+
+- **JQ-41 · #276** (textos de portada y planes). Cuando Pablo lo apruebe: actualízalo con `main` y ajusta los textos. Hasta entonces, no lo toques. Los textos los propone Claude y los decide Pablo.
+- **JQ-42 · Precio de planes** ($3.990 normal / $2.990 fundador). Pablo aún no decide el precio. Cuando lo decida, **no escribas cifras a mano en la pantalla**: `/planes` lee la API. El cambio de precio es N3 (migración y cobros), y eso lo hace Claude con Pablo.
+
+**Pendientes que NO son tuyos (no los toques):**
+
+- Defectos 1, 2 y 8 del informe del 20-nov: no encuentro el informe en el repo. Si lo tienes, pégalo en el issue #243 antes de tocar nada. Si no, pregúntale a Pablo.
+- #129 (textos legales): congelado. #278 (estado al cierre): de Pablo. #280 (dependencias NuGet): de Claude.
+- Todo lo de N3: migraciones, pagos, secretos, `Program.cs`, correo e infraestructura.
+
+**Reglas de siempre:** rama corta desde `main`; el nivel en el título (`[N1]`, `[N2]`); mutación anotada; CI en verde, sin fusionar en rojo; y si una tarea toca N3, para y pregunta.
 
 ---
 
