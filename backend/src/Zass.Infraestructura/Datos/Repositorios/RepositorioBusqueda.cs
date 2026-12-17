@@ -94,7 +94,11 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                 CROSS JOIN LATERAL (
                     SELECT ST_Distance(
                         COALESCE(
-                            p.ubicacion_exacta,
+                            -- Auditoria 17-dic, hallazgo 1: el punto exacto se mide redondeado a
+                            -- una celda de 0,01 grados (unos 1,1 km). El punto de quien busca es
+                            -- continuo: sin esto, moviendolo de a metros con el radio fijo se
+                            -- encuentra el borde y, con tres bordes, la casa del prestador.
+                            ST_SnapToGrid(p.ubicacion_exacta::geometry, 0.01)::geography,
                             ST_SetSRID(ST_MakePoint(zp.centro_longitud, zp.centro_latitud), 4326)::geography
                         ),
                         (SELECT g FROM punto)
@@ -314,7 +318,11 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                 CROSS JOIN LATERAL (
                     SELECT ST_Distance(
                         COALESCE(
-                            p.ubicacion_exacta,
+                            -- Auditoria 17-dic, hallazgo 1: el punto exacto se mide redondeado a
+                            -- una celda de 0,01 grados (unos 1,1 km). El punto de quien busca es
+                            -- continuo: sin esto, moviendolo de a metros con el radio fijo se
+                            -- encuentra el borde y, con tres bordes, la casa del prestador.
+                            ST_SnapToGrid(p.ubicacion_exacta::geometry, 0.01)::geography,
                             ST_SetSRID(ST_MakePoint(zp.centro_longitud, zp.centro_latitud), 4326)::geography
                         ),
                         (SELECT g FROM punto)

@@ -15,8 +15,6 @@ public sealed record EditarPerfilPrestadorCmd(
     string? Whatsapp,
     string? SitioWeb,
     string? Direccion,
-    double? Latitud,
-    double? Longitud,
     int Version);
 
 /// <summary>
@@ -152,12 +150,20 @@ public sealed class ServicioPerfiles
         {
             // RN-S1-06. La direccion literal entra cifrada y no se indexa. Lo que se
             // consulta son latitud y longitud, que alimentan la columna geography.
+            //
+            // El punto NUNCA lo pone el cliente. Hasta el 17-dic-2026 se guardaban las
+            // coordenadas que llegaban en la peticion: cualquier prestador podia ponerse en el
+            // centro de un barrio y salir primero ahi (auditoria del 17-dic, hallazgo 1).
+            //
+            // CU-03 paso 5 pide que lo calcule el sistema geocodificando (A-07, CS-10). Eso
+            // queda PENDIENTE de N-08: no hay proveedor, y llamar a Geografia desde aqui es una
+            // flecha MOD-01 -> MOD-04 que dependencias-entre-modulos.md no tiene (decision de
+            // Pablo, 17-dic: se agrega junto con el proveedor). Mientras, una direccion nueva
+            // deja la ubicacion declarada y borra el punto viejo, que ya no la describe.
             perfil.DireccionCifrada = _cifrado.Cifrar(cmd.Direccion.Trim());
-            perfil.Latitud = cmd.Latitud;
-            perfil.Longitud = cmd.Longitud;
-            perfil.OrigenUbicacion = cmd.Latitud is null
-                ? OrigenUbicacion.Declarada
-                : OrigenUbicacion.Geocodificada;
+            perfil.Latitud = null;
+            perfil.Longitud = null;
+            perfil.OrigenUbicacion = OrigenUbicacion.Declarada;
         }
 
         perfil.Version++;

@@ -85,21 +85,8 @@ public class ValidadoresPruebas
         Assert.True(_sesion.Validate(new IniciarSesionCmd("pablo@correo.cl", "x")).IsValid);
     }
 
-    [Theory]
-    [InlineData(-91.0, -72.6)]
-    [InlineData(91.0, -72.6)]
-    [InlineData(-38.7, -181.0)]
-    [InlineData(-38.7, 181.0)]
-    public void Unas_coordenadas_imposibles_se_rechazan(double latitud, double longitud)
-    {
-        Assert.False(_perfil.Validate(Perfil(latitud: latitud, longitud: longitud)).IsValid);
-    }
-
-    [Fact]
-    public void Una_latitud_sin_longitud_se_rechaza_porque_media_coordenada_no_ubica_nada()
-    {
-        Assert.False(_perfil.Validate(Perfil(latitud: -38.74, longitud: null)).IsValid);
-    }
+    // Las reglas de latitud y longitud se fueron con los campos (auditoria 17-dic, hallazgo 1):
+    // el cliente ya no manda coordenadas, el servidor las calcula geocodificando la direccion.
 
     [Theory]
     [InlineData("javascript:alert(1)")]
@@ -178,8 +165,6 @@ public class ValidadoresPruebas
     }
 
     private static EditarPerfilPrestadorCmd Perfil(
-        double? latitud = null,
-        double? longitud = null,
         string? sitioWeb = null,
         string? telefono = null,
         string? descripcion = null) => new(
@@ -190,9 +175,7 @@ public class ValidadoresPruebas
             CorreoPublico: null,
             Whatsapp: null,
             SitioWeb: sitioWeb,
-            Direccion: latitud is null ? null : "Avenida Alemania 0231",
-            Latitud: latitud,
-            Longitud: longitud,
+            Direccion: null,
             Version: 0);
 
     // ------------------------------------------------ Registro completo (20-nov-2026)
