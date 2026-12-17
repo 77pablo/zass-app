@@ -1,35 +1,38 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 16/17 de diciembre de 2026: **backend reordenado en 5 PRs, 2 issues de pruebas resueltos**. Ver punto de guardado del 17-dic justo abajo.
+**Última sesión:** 17 de diciembre de 2026: **8 PRs revisados y fusionados (5 refactors del backend, #282 y #288 cerrados), CI de `main` verde**. Ver punto de guardado del 17-dic justo abajo.
 
 > ## PUNTO DE GUARDADO — 17-dic-2026
 >
-> **Para retomar:** esta rama (`docs/estado-17-dic`) solo trae este bloque. Las demás ramas y PRs:
+> **Fusionados hoy en `main`** (squash, con `--admin` autorizado por Pablo, cada uno revisado antes por Claude):
 >
-> | Qué | Dónde | Estado |
+> | PR | Qué | Cómo se revisó |
 > |---|---|---|
-> | #283 `Puertos.cs` un tipo por archivo (N2) | PR | CI verde, **sin fusionar** |
-> | #284 `ServicioAgenda` partial por caso de uso (N2) | PR | CI verde, **sin fusionar** |
-> | #285 `ZassDbContext` partial por subsistema (N3) | PR | CI verde, `has-pending-model-changes` limpio, **sin fusionar** |
-> | #286 `Migrador.cs` a `Zass.Api/Configuracion/` (N3) | PR | CI verde, **sin fusionar** |
-> | #287 `ServicioCobros` partial por sección (N3) | PR | CI verde, **sin fusionar** |
-> | #289 `asyncUtilTimeout` 5 s, cierra #282 (N1) | PR | CI verde, **sin fusionar** |
-> | #290 arreglo de #288 (aislar pruebas de las `Zass__*`) (N1) | PR (rama `fix/pruebas-integracion-288`) | CI verde (backend 16 min), **sin fusionar**. Worktree ya quitado |
+> | #286 | `Migrador.cs` a `Zass.Api/Configuracion/` (N3) | movido al 100 %, mismo `namespace` |
+> | #285 | `ZassDbContext` partial por subsistema (N3) | ninguna línea de código perdida ni nueva; cada archivo es un tramo contiguo del original; orden de `OnModelCreating` intacto |
+> | #287 | `ServicioCobros` partial por sección (N3) | igual que #285; el único inicializador que cruza archivos es un `const` |
+> | #283 | `Puertos.cs` un tipo por archivo (N2) | las 939 líneas, sin pérdidas ni agregados |
+> | #284 | `ServicioAgenda` partial por caso de uso (N2) | igual que #285 |
+> | #289 | `asyncUtilTimeout` 5 s, cierra #282 (N1) | solo configuración de pruebas |
+> | #290 | aislar pruebas de integración de las `Zass__*`, cierra #288 (N1) | mutaciones + CI |
+> | #278 | ESTADO al cierre del 13-dic (N1) | solo docs |
 >
-> `main` exige revisión: no se fusiona con `--admin` sin OK explícito de Pablo. #278 a #281 siguen abiertos (revisados el 16-dic, sin problemas; #279 no causa regresiones).
+> **CI de `main` con todo junto (`18302a6`): verde**, con conteo comprobado: Aplicación 1331/1331, Arquitectura 20/20, Integración 1383/1383 (las 1381 de antes + 2 de #290), 0 saltadas.
 >
-> **Comprobado el 16/17-dic:**
-> - Producción viva, en solo lectura: zass.cl, `/planes`, `/ofrecer-servicios`, `/entrar`, `/terminos`, `/privacidad` dan 200; `/api/salud` dice `vivo`; HSTS, CSP y `X-Frame-Options` presentes; portada a 390 px sin errores de consola.
-> - Pruebas de integración locales: los mismos 75 fallos en `main` y con los refactors (comparados prueba por prueba). Causa (#288): **variables de usuario de Windows en este PC** `Zass__Archivos__Proveedor`, `Zass__Archivos__R2Balde`, `Zass__Archivos__R2CuentaId` y `Zass__Push__{ClavePublica,ClavePrivada,Sujeto}`; faltan `R2ClaveAcceso` y `R2Secreto`, así que la API elige R2 y cae al arrancar. Sin ellas: **1381/1381**.
+> **Producción no cambió:** Render tiene `autoDeploy: false`. Lo fusionado son refactors y pruebas, sin migraciones nuevas; desplegarlo no es urgente.
+>
+> **Siguen abiertos:** #279 (npm, dependabot), #280 (NuGet, dependabot), #281 (cola de Joaquín), revisados el 16-dic sin problemas; #276, #277 y #129 en borrador.
+>
+> **No verificado en local:** la suite de integración en este PC. Smart App Control bloquea `Zass.Integracion.Pruebas.dll` (también recompilada desde cero) y xUnit lo informa como *Skipping* con código de salida 0, **sin correr ninguna prueba**. Antes de creer un verde local, mirar el total de pruebas y buscar `Skipping`.
 >
 > **Pendiente de Pablo:**
-> 1. **Borrar esas 6 variables de usuario de este PC** (Panel de control → Variables de entorno). Son para Render (`INFRA-PARA-ABRIR.md`). Guardar antes la clave privada VAPID si no está en otro lado. Con ellas, `ver-zass.bat` también falla en local.
-> 2. Revisar y fusionar #283 a #290 y #278 a #281.
+> 1. **Borrar las 6 variables de usuario de Windows** `Zass__Archivos__{Proveedor,R2Balde,R2CuentaId}` y `Zass__Push__{ClavePublica,ClavePrivada,Sujeto}` (Panel de control → Variables de entorno). Son para Render (`INFRA-PARA-ABRIR.md`); guardar antes la clave privada VAPID si no está en otro lado. Con ellas, `ver-zass.bat` falla en local (las pruebas ya no, gracias a #290).
+> 2. Decidir #279, #280 y #281.
 > 3. Lo de siempre: VAPID y R2 **en Render**, rotación de secretos (P-6), P-8, P-9, abogado (#129).
 >
-> **Entorno de este PC (cambió el 16-dic):** el backend apunta a **net10.0**; se instaló **.NET SDK 10.0.405** junto al 8. Smart App Control bloqueó una vez una DLL de pruebas recién compilada en `zass-app-1` («Una directiva de Control de aplicaciones bloqueó este archivo»); recompilar el código original la desbloqueó. No lanzar `iniciar-postgres.bat` desde una tarea en segundo plano y luego detenerla: apaga PostgreSQL de golpe (pasó, se recuperó solo).
+> **Entorno de este PC (cambió el 16-dic):** el backend apunta a **net10.0**; está instalado **.NET SDK 10.0.405** junto al 8. No lanzar `iniciar-postgres.bat` desde una tarea en segundo plano y luego detenerla: apaga PostgreSQL de golpe.
 >
-> **Siguiente paso exacto (actualizado 17-dic):** #290 abierto y en verde. Falta que Pablo borre las 6 variables `Zass__*` de su usuario y decida cómo fusionar (revisión de Joaquín o `--admin` con OK explícito).
+> **Siguiente paso exacto:** que Pablo borre las 6 variables; después, decidir #279 a #281.
 
 > ## ESTADO AL CIERRE — 13-dic-2026
 >
