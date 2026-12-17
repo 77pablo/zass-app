@@ -45,8 +45,24 @@ public interface IRepositorioUsuarios
     /// <summary>
     /// Pone el contador en cero tras entrar bien, solo si la cuenta NO esta bloqueada en ese
     /// instante. Devuelve falso si lo esta (el bloqueo pudo nacer despues de leer la cuenta).
+    /// Tambien pone en cero los fallos y la escalada del segundo paso de MFA (auditoria
+    /// 17-dic-2026, hallazgo 4): se llama al entrar bien, sea sin MFA o tras el segundo paso. La
+    /// contraseña correcta sola, con MFA activo, NO la llama.
     /// </summary>
     Task<bool> ReiniciarIntentosSiNoBloqueadaAsync(Guid usuarioId, DateTime ahora, CancellationToken ct = default);
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4: suma un codigo malo del segundo paso del inicio de sesion
+    /// a su PROPIO contador (mfa_fallos_seguidos), en UNA sentencia atomica, con las mismas reglas
+    /// que <see cref="SumarIntentoFallidoAsync"/>: bloqueada no cuenta nada, y solo el fallo que
+    /// llega a <paramref name="fallosParaBloquear"/> bloquea. Ese fallo deja bloqueada_hasta en
+    /// <c>ahora + min(primerBloqueo · 2^mfa_bloqueos_seguidos, tope)</c>, el contador en cero y la
+    /// escalada un nivel mas arriba. Devuelve el fin del bloqueo SOLO para el fallo que lo disparo
+    /// (uno por bloqueo); nulo en los demas casos.
+    /// </summary>
+    Task<DateTime?> SumarFalloDelSegundoPasoAsync(
+        Guid usuarioId, DateTime ahora, int fallosParaBloquear, TimeSpan primerBloqueo, TimeSpan tope,
+        CancellationToken ct = default);
 
     // --- MFA (decision de Pablo, 22-nov-2026). Las tres son atomicas: gastan o no gastan. ---
 

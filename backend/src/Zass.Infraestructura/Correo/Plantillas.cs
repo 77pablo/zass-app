@@ -104,7 +104,8 @@ public static class Plantillas
              or TipoNotificacion.MfaDesactivado
              or TipoNotificacion.MfaCodigosRegenerados
              or TipoNotificacion.MfaQuitadoPorAdministrador
-             or TipoNotificacion.CuentaBloqueadaPorIntentos;
+             or TipoNotificacion.CuentaBloqueadaPorIntentos
+             or TipoNotificacion.MfaCodigoFallido;
 
     /// <summary>
     /// Los que llevan un secreto en la carga. Importa porque de esos el cuerpo se purga en
@@ -148,6 +149,8 @@ public static class Plantillas
         TipoNotificacion.CuentaBloqueadaPorIntentos => CuentaBloqueadaPorIntentos(
             nombre, EnlaceParaPedirContrasena(urlPublica),
             conContrasenaCorrecta: CargaDeAviso.LeerCampo(carga, "contrasenaCorrecta") == "si"),
+        // Auditoria 17-dic-2026, hallazgo 4. No pide nada de la carga: el enlace es fijo.
+        TipoNotificacion.MfaCodigoFallido => MfaCodigoFallido(nombre, EnlaceParaPedirContrasena(urlPublica)),
         // Con el token (desde el 25-nov-2026) lleva el enlace «No fui yo». Sin el —los encolados
         // antes, o una carga ya purgada— sale el texto anterior, que manda a cambiar la contraseña.
         TipoNotificacion.MfaActivado => CargaDeAviso.LeerToken(carga) is { } tr
@@ -399,6 +402,38 @@ public static class Plantillas
             "Crear una contraseña nueva", enlaceContrasena,
             pie);
         return new(Zass.Aplicacion.Identidad.ServicioSesion.AsuntoDelBloqueoConContrasenaCorrecta, texto, html);
+    }
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4: alguien escribio bien la contraseña y fallo el codigo del
+    /// segundo paso. Sale con el PRIMER fallo del dia, no al bloquear: lo urgente es que la dueña
+    /// cambie la contraseña. No dice cuanto dura el bloqueo porque crece con cada bloqueo seguido.
+    /// </summary>
+    public static CorreoRenderizado MfaCodigoFallido(string nombre, string enlaceContrasena)
+    {
+        // TEXTO PROPUESTO, pendiente de Pablo
+        const string parrafo =
+            "Alguien escribió bien la contraseña de tu cuenta de ZASS!, pero falló el código de la "
+            + "verificación en dos pasos, así que no pudo entrar. Si fuiste tú y te equivocaste de "
+            + "código, no tienes que hacer nada.";
+        // TEXTO PROPUESTO, pendiente de Pablo
+        const string pie =
+            "Si NO fuiste tú, otra persona conoce tu contraseña: crea una nueva ahora mismo y no la uses "
+            + "en ningún otro sitio. Si sigue probando códigos, bloqueamos la cuenta por un tiempo, cada "
+            + "vez más largo; crear una contraseña nueva también la desbloquea.";
+        var texto =
+            $"Hola {nombre}:\n\n" +
+            $"{parrafo}\n\n{enlaceContrasena}\n\n" +
+            $"{pie}\n\n" +
+            "— El equipo de ZASS!";
+        // El titulo y el boton son los mismos del aviso de bloqueo con la contraseña correcta.
+        var html = Marco(
+            "Alguien usó tu contraseña",
+            $"Hola {H(nombre)}:",
+            parrafo,
+            "Crear una contraseña nueva", enlaceContrasena,
+            pie);
+        return new(Zass.Aplicacion.Identidad.ServicioMfa.AsuntoDelCodigoFallido, texto, html);
     }
 
     /// <summary>

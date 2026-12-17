@@ -176,4 +176,100 @@ public class BloqueoDelSegundoPasoPruebas
         await FallarSegundoPasoAsync(1);
         Assert.Equal(2, CorreosALaDuena());
     }
+
+    // ------------------------------------------------------------ Con los miembros nuevos
+
+    /// <summary>Candado de las constantes, con literales (no derivados de lo que vigila).</summary>
+    [Fact]
+    public void Son_cinco_fallos_quince_minutos_y_tope_de_veinticuatro_horas()
+    {
+        Assert.Equal(5, ServicioMfa.FallosDelSegundoPasoParaBloquear);
+        Assert.Equal(TimeSpan.FromMinutes(15), ServicioMfa.PrimerBloqueoDelSegundoPaso);
+        Assert.Equal(TimeSpan.FromHours(24), ServicioMfa.TopeDelBloqueoDelSegundoPaso);
+        // El de la contraseña no se mueve: sigue en 30 y 15 minutos.
+        Assert.Equal(30, ServicioSesion.IntentosParaBloquear);
+    }
+
+    /// <summary>
+    /// Contadores separados: los codigos malos no suman al de la contraseña (con 30 sigue sin
+    /// poder bloquear cuentas ajenas quien solo prueba contraseñas).
+    /// </summary>
+    [Fact]
+    public async Task Los_fallos_del_segundo_paso_no_suman_al_contador_de_la_contrasena()
+    {
+        var u = ConMfa();
+
+        await FallarSegundoPasoAsync(4);
+
+        Assert.Equal(0, u.IntentosFallidos);
+        Assert.Equal(4, u.MfaFallosSeguidos);
+    }
+
+    /// <summary>«Seguidos»: entrar bien por el segundo paso pone el contador en cero.</summary>
+    [Fact]
+    public async Task Un_segundo_paso_correcto_reinicia_el_contador_de_fallos()
+    {
+        var u = ConMfa();
+        await FallarSegundoPasoAsync(4);
+
+        var bien = await _mfa.SegundoPasoAsync(new SegundoPasoCmd(
+            await DesafioAsync(), Totp.Codigo(SecretoRfc, Totp.PasoDe(_reloj.Ahora))));
+        Assert.True(bien.Exito, bien.Mensaje);
+        Assert.Equal(0, u.MfaFallosSeguidos);
+
+        await FallarSegundoPasoAsync(4);
+        Assert.False(u.EstaBloqueada(_reloj.Ahora));
+    }
+
+    /// <summary>
+    /// La contraseña correcta sola (con MFA activo) NO reinicia nada: si lo hiciera, bastaria
+    /// alternarla con los codigos para probar sin fin.
+    /// </summary>
+    [Fact]
+    public async Task La_contrasena_correcta_sola_no_reinicia_los_fallos_del_segundo_paso()
+    {
+        var u = ConMfa();
+        await FallarSegundoPasoAsync(4);
+
+        await DesafioAsync();
+        Assert.Equal(4, u.MfaFallosSeguidos);
+
+        await FallarSegundoPasoAsync(1);
+        Assert.True(u.EstaBloqueada(_reloj.Ahora));
+    }
+
+    /// <summary>Los fallos durante el bloqueo no cuentan, ni lo alargan, ni suben la escalada.</summary>
+    [Fact]
+    public async Task Los_fallos_durante_el_bloqueo_no_lo_alargan_ni_suben_la_escalada()
+    {
+        var u = ConMfa();
+        var desafio = await DesafioAsync();
+        for (var i = 0; i < 5; i++)
+            await _mfa.SegundoPasoAsync(new SegundoPasoCmd(desafio, CodigoMalo));
+        var hasta = u.BloqueadaHasta;
+
+        for (var i = 0; i < 20; i++)
+            Assert.False((await _mfa.SegundoPasoAsync(new SegundoPasoCmd(desafio, CodigoMalo))).Exito);
+
+        Assert.Equal(hasta, u.BloqueadaHasta);
+        Assert.Equal(1, u.MfaBloqueosSeguidos);
+        Assert.Equal(0, u.MfaFallosSeguidos);
+        Assert.Single(_auditoria.Registros, e => e.Accion == "cuenta_bloqueada_por_intentos");
+    }
+
+    /// <summary>El correo es el propio del codigo fallido, con su asunto, y no lleva token.</summary>
+    [Fact]
+    public async Task El_correo_del_fallo_es_el_del_codigo_fallido()
+    {
+        var u = ConMfa();
+
+        await FallarSegundoPasoAsync(1);
+
+        var aviso = Assert.Single(_cola.Encoladas);
+        Assert.Equal(TipoNotificacion.MfaCodigoFallido, aviso.Tipo);
+        Assert.Equal(u.Id, aviso.DestinatarioId);
+        Assert.Equal(CanalNotificacion.Correo, aviso.Canal);
+        Assert.Equal(ServicioMfa.AsuntoDelCodigoFallido, aviso.Asunto);
+        Assert.Equal("{}", aviso.Cuerpo);
+    }
 }

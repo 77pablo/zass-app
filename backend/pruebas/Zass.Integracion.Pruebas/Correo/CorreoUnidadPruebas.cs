@@ -416,6 +416,8 @@ public class CorreoUnidadPruebas
             TipoNotificacion.MfaQuitadoPorAdministrador,
             // ServicioSesion/ServicioMfa, desde el 25-nov-2026: la cuenta se bloqueo por intentos.
             TipoNotificacion.CuentaBloqueadaPorIntentos,
+            // ServicioMfa, desde el 17-dic-2026 (auditoria, hallazgo 4): codigo malo en el segundo paso.
+            TipoNotificacion.MfaCodigoFallido,
         };
         // Ya no queda ninguno pendiente a conciencia: PerfilPublicado era el ultimo y tiene
         // plantilla desde el 13-nov-2026. Si manana se encola un tipo nuevo sin plantilla, esta
@@ -465,6 +467,28 @@ public class CorreoUnidadPruebas
         Assert.Contains("por 15 minutos", r.Texto);
         Assert.Contains("crea una nueva ahora mismo", r.Texto);
         Assert.Contains("href=\"https://zass.cl/recuperar-contrasena\"", r.Html);
+        Assert.DoesNotContain("Sin la contraseña correcta no puede entrar", r.Texto);
+    }
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4: un codigo malo en el segundo paso. Quien probaba tenia la
+    /// contraseña: el correo lo dice, pide cambiarla, no tranquiliza y no promete una duracion de
+    /// bloqueo (crece con cada bloqueo seguido). Sin ningun secreto.
+    /// </summary>
+    [Fact]
+    public void El_aviso_del_codigo_fallido_pide_cambiar_la_contrasena_y_no_promete_minutos()
+    {
+        Assert.True(Plantillas.TienePlantilla(TipoNotificacion.MfaCodigoFallido));
+        Assert.False(Plantillas.LlevaToken(TipoNotificacion.MfaCodigoFallido));
+
+        var r = Plantillas.Renderizar(TipoNotificacion.MfaCodigoFallido, "Luis <b>Pérez</b>", "https://zass.cl/", "{}")!;
+        Assert.Equal("Alguien escribió tu contraseña de ZASS! y falló el código de verificación", r.Asunto);
+        Assert.Contains("escribió bien la contraseña", r.Texto);
+        Assert.Contains("crea una nueva ahora mismo", r.Texto);
+        Assert.Contains("href=\"https://zass.cl/recuperar-contrasena\"", r.Html);
+        Assert.DoesNotContain("minutos", r.Texto);
+        Assert.DoesNotContain("token", r.Texto, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<b>", r.Html);
         Assert.DoesNotContain("Sin la contraseña correcta no puede entrar", r.Texto);
     }
 

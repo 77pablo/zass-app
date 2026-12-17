@@ -112,7 +112,46 @@ public sealed class RepositorioUsuariosEfCore : IRepositorioUsuarios
             .Where(u => u.Id == usuarioId && (u.BloqueadaHasta == null || u.BloqueadaHasta <= ahora))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(u => u.IntentosFallidos, 0)
-                .SetProperty(u => u.BloqueadaHasta, (DateTime?)null), ct) == 1;
+                .SetProperty(u => u.BloqueadaHasta, (DateTime?)null)
+                .SetProperty(u => u.MfaFallosSeguidos, 0)
+                .SetProperty(u => u.MfaBloqueosSeguidos, 0), ct) == 1;
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4. Un solo UPDATE, como <see cref="SumarIntentoFallidoAsync"/>:
+    /// Postgres toma el candado de la fila y, si otro fallo la cambio mientras esperaba, vuelve a
+    /// evaluar el WHERE y los CASE con la fila nueva. Cinco fallos simultaneos cuentan cinco y solo
+    /// uno bloquea; los que llegan despues del bloqueo no cuentan (el WHERE ya no los deja).
+    /// Los CASE ven los valores VIEJOS: la duracion sale del nivel de escalada ANTES de este bloqueo
+    /// (15 · 2^0 el primero). El exponente se acota en 20 para que el desplazamiento no se desborde;
+    /// el tope lo deja en 24 h mucho antes. El fin del bloqueo se devuelve desde un CTE para que solo
+    /// el fallo que bloqueo traiga una fila.
+    /// </summary>
+    public async Task<DateTime?> SumarFalloDelSegundoPasoAsync(
+        Guid usuarioId, DateTime ahora, int fallosParaBloquear, TimeSpan primerBloqueo, TimeSpan tope,
+        CancellationToken ct = default)
+    {
+        var primerosMinutos = (long)primerBloqueo.TotalMinutes;
+        var topeMinutos = (long)tope.TotalMinutes;
+        var filas = await _ctx.Database.SqlQuery<DateTime>($"""
+            WITH fallo AS (
+                UPDATE usuarios
+                   SET mfa_fallos_seguidos   = CASE WHEN mfa_fallos_seguidos + 1 >= {fallosParaBloquear}
+                                                    THEN 0 ELSE mfa_fallos_seguidos + 1 END,
+                       mfa_bloqueos_seguidos = CASE WHEN mfa_fallos_seguidos + 1 >= {fallosParaBloquear}
+                                                    THEN mfa_bloqueos_seguidos + 1 ELSE mfa_bloqueos_seguidos END,
+                       bloqueada_hasta       = CASE WHEN mfa_fallos_seguidos + 1 >= {fallosParaBloquear}
+                                                    THEN {ahora} + make_interval(mins => LEAST(
+                                                             {primerosMinutos}::bigint << LEAST(mfa_bloqueos_seguidos, 20),
+                                                             {topeMinutos}::bigint)::int)
+                                                    ELSE bloqueada_hasta END
+                 WHERE id = {usuarioId}
+                   AND (bloqueada_hasta IS NULL OR bloqueada_hasta <= {ahora})
+                RETURNING mfa_fallos_seguidos, bloqueada_hasta
+            )
+            SELECT bloqueada_hasta AS "Value" FROM fallo WHERE mfa_fallos_seguidos = 0
+            """).ToListAsync(ct);
+        return filas.Count == 1 ? filas[0] : null;
+    }
 
     public Task<Usuario?> PorDesafioMfaAsync(string hashDesafio, CancellationToken ct = default) =>
         ConRoles().FirstOrDefaultAsync(u => u.MfaDesafioHash == hashDesafio, ct);
