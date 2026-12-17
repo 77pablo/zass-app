@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Zass.Aplicacion.Comun;
 using Zass.Aplicacion.Puertos;
@@ -61,8 +62,9 @@ public sealed class ServicioMfa
 
     // TEXTO PROPUESTO, pendiente de Pablo
     /// <summary>Asunto del correo a la dueña cuando alguien falla el codigo del segundo paso.</summary>
+    /// <summary>Texto aprobado por Pablo el 17-dic-2026 (opcion A): neutro, sin «alguien».</summary>
     public const string AsuntoDelCodigoFallido =
-        "Alguien escribió tu contraseña de ZASS! y falló el código de verificación";
+        "Intento de ingreso a tu cuenta de ZASS!: el código no fue correcto";
 
     private const string FalloSegundoPaso =
         "El código no es válido o el tiempo para ingresarlo terminó. Vuelve a intentarlo.";
@@ -542,15 +544,21 @@ public sealed class ServicioMfa
         await _unidad.GuardarAsync(ct);
     }
 
-    /// <summary>El correo a la dueña por un codigo malo en el segundo paso. Uno por dia y cuenta.</summary>
+    /// <summary>
+    /// El correo a la dueña por un codigo malo en el segundo paso. Uno por dia y cuenta, y el dia
+    /// es el de Chile (no el UTC: ahi cambiaria a las 20:00 o 21:00). La carga lleva la hora del
+    /// intento, tambien en hora de Chile, que el correo muestra: con ella la dueña sabe si fue ella.
+    /// </summary>
     public static Notificacion AvisoDeCodigoFallido(Guid usuarioId, DateTime ahora) => new()
     {
         DestinatarioId = usuarioId,
         Tipo = TipoNotificacion.MfaCodigoFallido,
         Canal = CanalNotificacion.Correo,
-        ClaveIdempotencia = $"mfa-codigo-fallido:{usuarioId:N}:{ahora:yyyy-MM-dd}",
+        ClaveIdempotencia =
+            $"mfa-codigo-fallido:{usuarioId:N}:{HoraDeChile.DiaLocal(ahora).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
         Asunto = AsuntoDelCodigoFallido,
-        Cuerpo = "{}",
+        Cuerpo = CargaDeAviso.ConCampos(
+            ("hora", HoraDeChile.ALocal(ahora).ToString("HH:mm", CultureInfo.InvariantCulture))),
         ProgramadaPara = ahora,
     };
 
