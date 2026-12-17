@@ -77,6 +77,16 @@ public sealed class RepositorioUsuariosEfCore : IRepositorioUsuarios
     public Task<Usuario?> PorRutAsync(string rut, CancellationToken ct = default) =>
         _ctx.Usuarios.FirstOrDefaultAsync(u => u.Rut == rut, ct);
 
+    public async Task<IReadOnlyList<TitularDeCuenta>> TitularesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0) return Array.Empty<TitularDeCuenta>();
+        return await _ctx.Usuarios.AsNoTracking()
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new TitularDeCuenta(u.Id, u.Tipo, u.Rut, u.RazonSocial))
+            .ToListAsync(ct);
+    }
+
     public Task<Rol?> RolPorCodigoAsync(string codigo, CancellationToken ct = default) =>
         _ctx.Roles.FirstOrDefaultAsync(r => r.Codigo == codigo, ct);
 

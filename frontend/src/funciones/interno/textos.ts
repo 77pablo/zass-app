@@ -1,5 +1,5 @@
 import type {
-  DecisionDeModeracion, MotivoDeRechazo, ResultadoDeVerificacion, TipoDeCredencialInterna,
+  DecisionDeModeracion, MotivoDeRechazo, ResultadoDeVerificacion, TipoDeCredencialInterna, TipoDeCuenta,
 } from './servicio'
 import { MOTIVOS_DE_REPORTE } from '../resenas/servicio'
 
@@ -57,6 +57,22 @@ export const AYUDA_DETALLE_VERIFICAR = 'Opcional.'
 export const FALTA_MOTIVO = 'Elige el motivo del rechazo.'
 export const BOTON_RESOLVER = 'Guardar resolución'
 export const RESOLVIENDO = 'Guardando…'
+
+// Auditoría 17-dic-2026, hallazgo 3: con qué cuenta tiene que calzar el documento. La casilla la
+// APROBÓ Pablo, literal; el resto es PROPUESTA.
+export const TITULO_CUENTA = 'Cuenta del prestador'
+export const ETIQUETA_RUT_CUENTA = 'RUT de la cuenta'
+export const RUT_NO_REGISTRADO = 'no registrado'
+export const ETIQUETA_TIPO_CUENTA = 'Tipo de cuenta'
+export const ETIQUETA_RAZON_SOCIAL = 'Razón social'
+export const TIPO_DE_CUENTA: Record<TipoDeCuenta, string> = {
+  Particular: 'Particular',
+  Empresa: 'Empresa',
+}
+export const CUENTA_SIN_RUT =
+  'Esta cuenta no tiene RUT registrado: no se puede verificar hasta que lo complete. Sí puedes rechazarla o pedir antecedentes.'
+export const CASILLA_RUT_CONFIRMADO =
+  'Confirmo que el documento corresponde al RUT de esta cuenta (si es empresa: a la empresa o a su persona de contacto).'
 
 export const RESULTADOS: { valor: ResultadoDeVerificacion; texto: string }[] = [
   { valor: 'Verificada', texto: 'Verificar' },

@@ -26,6 +26,13 @@ public interface IRepositorioUsuarios
     Task<bool> ExisteRutAsync(string rut, CancellationToken ct = default);
     /// <summary>La cuenta que tiene ese RUT (ya normalizado), o nulo.</summary>
     Task<Usuario?> PorRutAsync(string rut, CancellationToken ct = default);
+
+    /// <summary>
+    /// El titular de cada cuenta pedida, en UNA consulta y sin roles (auditoría 17-dic-2026,
+    /// hallazgo 3: la mesa del Verificador lo necesita por lote). Las que no existen no vienen.
+    /// </summary>
+    Task<IReadOnlyList<TitularDeCuenta>> TitularesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct = default);
     Task<Rol?> RolPorCodigoAsync(string codigo, CancellationToken ct = default);
     void Agregar(Usuario usuario);
 
