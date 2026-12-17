@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Zass.Aplicacion.Credenciales;
+using Zass.Aplicacion.Identidad;
 using Zass.Aplicacion.Pruebas.Dobles;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Credenciales;
@@ -34,7 +35,9 @@ public class VerificacionPruebas
     }
 
     private ServicioVerificacion Servicio(bool sinDocumentos = false) => new(
-        new RepositorioCredencialesEnMemoria(_base), _base, _reloj, _auditoria,
+        new RepositorioCredencialesEnMemoria(_base),
+        new ServicioIdentidad(new RepositorioUsuariosEnMemoria(_base), new RepositorioPerfilesEnMemoria(_base)),
+        _base, _reloj, _auditoria,
         new OpcionesVerificacion { PermitirSinDocumentos = sinDocumentos });
 
     private ServicioCredenciales Credenciales(bool sinDocumentos = false) => new(
@@ -364,6 +367,73 @@ public class VerificacionPruebas
         Assert.Equal(Fallas.NoEncontrado, r.Codigo);
         Assert.Equal(EstadoCredencial.EnRevision, propia.Estado);
         Assert.Contains(_auditoria.Registros, a => a.Accion == "intento_revisar_propia");
+    }
+
+    // ------------------------------------------------------------- RN-S2-09 con dos cuentas de la misma persona
+    // Auditoria 17-dic-2026, hallazgo 5: comparar solo el id deja que una verificadora con una segunda cuenta
+    // de prestadora apruebe lo suyo. La regla se pregunta a MOD-01 (IServicioIdentidad.EsMismaPersonaAsync).
+    // Aqui se usa el caso que main ya reconoce como misma persona (el mismo correo con otra capitalizacion),
+    // para no depender de como se amplie esa comparacion (alias +algo, puntos de Gmail).
+
+    private (Guid Verificadora, PerfilPrestador PerfilDeSuOtraCuenta) DosCuentasDeLaMismaPersona()
+    {
+        var verificadora = new Usuario { Id = Guid.NewGuid(), Correo = "Vero@Correo.cl", Nombre = "Vero" };
+        var otraCuenta = new Usuario { Id = Guid.NewGuid(), Correo = "vero@correo.cl", Nombre = "Vero" };
+        _base.Usuarios.Add(verificadora);
+        _base.Usuarios.Add(otraCuenta);
+        var perfil = new PerfilPrestador { UsuarioId = otraCuenta.Id, NombrePublico = "Vero Asesorias", Slug = "vero-asesorias" };
+        _base.PerfilesPrestador.Add(perfil);
+        return (verificadora.Id, perfil);
+    }
+
+    [Fact]
+    public async Task Tomar_la_de_otra_cuenta_de_la_misma_persona_responde_como_si_no_existiera_y_registra_el_intento()
+    {
+        var (vero, perfil) = DosCuentasDeLaMismaPersona();
+        var suya = EnRevision(perfil: perfil);
+
+        var r = await Servicio().TomarAsync(vero, suya.Id);
+        var inexistente = await Servicio().TomarAsync(vero, Guid.NewGuid());
+
+        Assert.False(r.Exito);
+        Assert.Equal(Fallas.NoEncontrado, r.Codigo);
+        Assert.Equal(inexistente.Mensaje, r.Mensaje);
+        Assert.Null(suya.ReservadaPor);
+        var reg = Assert.Single(_auditoria.Registros);
+        Assert.Equal("intento_revisar_propia", reg.Accion);
+        Assert.Equal(vero, reg.ActorId);
+    }
+
+    [Fact]
+    public async Task No_se_puede_resolver_la_de_otra_cuenta_de_la_misma_persona_ni_con_la_reserva_puesta()
+    {
+        var (vero, perfil) = DosCuentasDeLaMismaPersona();
+        var suya = EnRevision(perfil: perfil);
+        suya.Reservar(vero, _reloj.Ahora.AddMinutes(30));
+
+        var r = await Servicio().ResolverAsync(Verificar(vero, suya.Id));
+
+        Assert.Equal(Fallas.NoEncontrado, r.Codigo);
+        Assert.Equal("No encontramos esa credencial.", r.Mensaje);
+        Assert.Equal(EstadoCredencial.EnRevision, suya.Estado);
+        Assert.Null(suya.SelloPor);
+        Assert.Contains(_auditoria.Registros, a => a.Accion == "intento_revisar_propia" && a.ActorId == vero);
+    }
+
+    [Fact]
+    public async Task Ver_un_documento_de_otra_cuenta_de_la_misma_persona_responde_como_si_no_existiera()
+    {
+        var (vero, perfil) = DosCuentasDeLaMismaPersona();
+        var suya = EnRevision(perfil: perfil);
+        suya.Reservar(vero, _reloj.Ahora.AddMinutes(30));
+        var documento = suya.Documentos.Single();
+
+        var r = await Servicio().AbrirDocumentoAsync(vero, suya.Id, documento.Id);
+        var inexistente = await Servicio().AbrirDocumentoAsync(vero, suya.Id, Guid.NewGuid());
+
+        Assert.Equal(Fallas.NoEncontrado, r.Codigo);
+        Assert.Equal(inexistente.Mensaje, r.Mensaje);
+        Assert.DoesNotContain(_auditoria.Registros, a => a.Accion == "ver_documento");
     }
 
     [Fact]

@@ -164,7 +164,7 @@ export function Planes() {
   useTitulo('Planes y precios')
   useMeta({
     descripcion:
-      'Cuánto cuesta estar en ZASS!: el primer mes es gratis y los primeros 50 prestadores '
+      'Cuánto cuesta estar en ZASS!: los primeros 50 prestadores tienen 3 meses gratis y '
       + 'mantienen el precio de lanzamiento. Buscar es gratis, siempre.',
   })
 
