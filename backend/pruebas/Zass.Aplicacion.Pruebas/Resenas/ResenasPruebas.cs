@@ -202,6 +202,24 @@ public class ResenasPruebas
         Assert.Empty(_repo.Contactos);
     }
 
+    /// <summary>
+    /// Auditoria del 17-dic-2026, hallazgo 2: la cuenta alias del mismo correo (otra bandeja
+    /// no, la MISMA) no le sirve al prestador para contactarse ni, por lo tanto, reseñarse.
+    /// </summary>
+    [Fact]
+    public async Task El_prestador_no_puede_contactarse_desde_un_alias_de_su_correo()
+    {
+        _luis.Correo = "luis.prestador@gmail.com";
+        var alias = UnUsuario("buscador");
+        alias.Correo = "luisprestador+resenas@gmail.com";
+
+        var r = await _servicio.RegistrarContactoAsync(alias.Id, _perfil.Id, OrigenContacto.Ficha, CanalContacto.Telefono);
+
+        Assert.False(r.Exito);
+        Assert.Equal(Fallas.ReglaDeNegocio, r.Codigo);
+        Assert.Empty(_repo.Contactos);
+    }
+
     [Fact]
     public async Task Un_perfil_sin_publicar_o_inexistente_no_se_puede_contactar()
     {
