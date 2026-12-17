@@ -10,7 +10,7 @@ const MOTIVO_MINIMO = 10
 
 /**
  * API-92 (auditoría 17-dic-2026, hallazgo 3). Un administrador quita un RUT de la cuenta que lo
- * tiene, tras revisar el reclamo de su dueña (que llegó a privacidad@zass.cl). La API no borra la
+ * tiene, tras revisar el reclamo de su dueña (que llegó a somoszaschile@gmail.com). La API no borra la
  * cuenta ni toca su contraseña: solo el RUT, y le avisa por correo. Aquí se pide el RUT, el motivo
  * y una confirmación, igual que en «Quitar la verificación».
  */

@@ -2,6 +2,7 @@ import type {
   DecisionDeModeracion, MotivoDeRechazo, ResultadoDeVerificacion, TipoDeCredencialInterna,
 } from './servicio'
 import { MOTIVOS_DE_REPORTE } from '../resenas/servicio'
+import { CORREO_PRIVACIDAD } from '../../paginas/legal'
 
 /*
  * JQ-11. Textos del panel interno. PROPUESTA: los aprueba Joaquín (van en «Textos nuevos» del PR).
@@ -161,7 +162,7 @@ export const MFA_QUITADA = 'Listo. Le llegará un correo para crear una contrase
 export const SECCION_LIBERAR_RUT = 'Liberar RUT'
 export const SECCION_LIBERAR_RUT_BAJADA = 'Para cuando la dueña de un RUT reclama que otra cuenta lo está usando.'
 export const INTRO_LIBERAR_RUT =
-  'Úsalo solo después de revisar el reclamo que llegó a privacidad@zass.cl y confirmar que el RUT es de quien '
+  `Úsalo solo después de revisar el reclamo que llegó a ${CORREO_PRIVACIDAD} y confirmar que el RUT es de quien `
   + 'reclama. Se quita el RUT de la cuenta que lo tiene (no se borra la cuenta ni se toca su contraseña) y se le '
   + 'avisa por correo. Queda en la auditoría con el motivo.'
 export const ETIQUETA_RUT_LIBERAR = 'RUT'

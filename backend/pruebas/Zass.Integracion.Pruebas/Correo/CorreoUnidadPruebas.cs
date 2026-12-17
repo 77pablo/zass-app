@@ -597,11 +597,11 @@ public class CorreoUnidadPruebas
             "Revisamos un reclamo y comprobamos que el RUT que estaba en tu cuenta de ZASS! pertenece a otra "
             + "persona, así que lo quitamos. Tu cuenta sigue activa; para seguir usándola, completa tus datos "
             + "con tu propio RUT.", r.Texto);
-        Assert.Contains("Si crees que es un error, respóndenos a privacidad@zass.cl.", r.Texto);
+        Assert.Contains("Si crees que es un error, respóndenos a somoszaschile@gmail.com.", r.Texto);
         Assert.Contains("https://zass.cl/entrar", r.Texto);
         Assert.Contains("Completar mis datos", r.Html);
         Assert.Contains("https://zass.cl/entrar", r.Html);
-        Assert.Contains("privacidad@zass.cl", r.Html);
+        Assert.Contains("somoszaschile@gmail.com", r.Html);
         Assert.DoesNotContain("<b>", r.Html);
         Assert.Contains("&lt;b&gt;", r.Html);
         Assert.DoesNotContain("Luis", r.Asunto);

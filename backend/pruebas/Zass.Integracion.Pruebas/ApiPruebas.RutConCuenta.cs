@@ -101,7 +101,7 @@ public partial class ApiPruebas
         Assert.DoesNotContain(duena, texto, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(duena.Split('@')[0], texto, StringComparison.OrdinalIgnoreCase);
         // La unica arroba permitida es la del correo de reclamos (17-dic-2026, hallazgo 3).
-        Assert.DoesNotContain("@", texto.Replace("privacidad@zass.cl", ""));
+        Assert.DoesNotContain("@", texto.Replace("somoszaschile@gmail.com", ""));
         Assert.DoesNotContain("7777", texto);
         Assert.DoesNotContain(NombreDeLaDuena, texto);
         Assert.DoesNotContain("Quintanilla", texto);

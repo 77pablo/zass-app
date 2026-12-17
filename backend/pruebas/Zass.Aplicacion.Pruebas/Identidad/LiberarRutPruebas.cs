@@ -9,7 +9,7 @@ namespace Zass.Aplicacion.Pruebas.Identidad;
 /// Auditoria del 17-dic-2026, hallazgo 3 (RUT ajeno). Quien registraba el RUT de otra persona y
 /// confirmaba SU correo se quedaba con el para siempre: la dueña de verdad veia «Este RUT ya tiene
 /// una cuenta» y el aviso le llegaba al correo del usurpador. Decision de Pablo (opcion A): reclamo
-/// a privacidad@zass.cl y un administrador libera el RUT (API-92).
+/// a somoszaschile@gmail.com y un administrador libera el RUT (API-92).
 ///
 /// <para>
 /// Lo que vigilan: liberar deja la cuenta sin RUT (y nada mas: ni credenciales, ni perfil, ni la
@@ -200,7 +200,7 @@ public class LiberarRutPruebas
         Assert.Equal(
             "Este RUT ya tiene una cuenta en ZASS!. Enviamos un mensaje al correo con que se creó esa cuenta, "
             + "con un enlace para entrar y otro para crear una contraseña nueva. Si este RUT es tuyo y no "
-            + "creaste esa cuenta, escríbenos a privacidad@zass.cl y lo revisamos.",
+            + "creaste esa cuenta, escríbenos a somoszaschile@gmail.com y lo revisamos.",
             ServicioRegistro.MensajeRutConCuenta);
     }
 
@@ -213,7 +213,7 @@ public class LiberarRutPruebas
     {
         Assert.Equal(
             "Ya existe una cuenta con ese RUT. Si es tuya, entra con tu correo. Si este RUT es tuyo y no "
-            + "creaste esa cuenta, escríbenos a privacidad@zass.cl y lo revisamos.",
+            + "creaste esa cuenta, escríbenos a somoszaschile@gmail.com y lo revisamos.",
             ServicioRegistro.MensajeRutOcupado);
     }
 
@@ -225,6 +225,6 @@ public class LiberarRutPruebas
         var r = await _servicio.RegistrarAsync(RegistroCon("duena@correo.cl", RutAjeno));
 
         Assert.Equal(Fallas.RutConCuenta, r.Codigo);
-        Assert.EndsWith("Si este RUT es tuyo y no creaste esa cuenta, escríbenos a privacidad@zass.cl y lo revisamos.", r.Mensaje);
+        Assert.EndsWith("Si este RUT es tuyo y no creaste esa cuenta, escríbenos a somoszaschile@gmail.com y lo revisamos.", r.Mensaje);
     }
 }
