@@ -344,7 +344,7 @@ export function Planes() {
     }
     if (puerta === 'sin-sesion') {
       return (
-        <Link className="boton boton--lleno" to="/crear-cuenta?volver=/planes">
+        <Link className="boton boton--lleno" to="/crear-cuenta" state={{ despues: '/planes' }}>
           Quiero este plan
         </Link>
       )
@@ -549,7 +549,7 @@ export function Planes() {
             </>
           )}
           {!cerrado && puerta === 'sin-sesion' && (
-            <Link className="boton boton--amarillo boton--lleno" to="/crear-cuenta?volver=/planes">
+            <Link className="boton boton--amarillo boton--lleno" to="/crear-cuenta" state={{ despues: '/planes' }}>
               Crear mi cuenta
             </Link>
           )}
