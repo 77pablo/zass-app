@@ -1,6 +1,38 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 12 de diciembre de 2026: **todo el código escrito, 6 PRs de Joaquín revisados, docs en PR #272**. Ver punto de guardado abajo.
+**Última sesión:** 17 de diciembre de 2026: **8 PRs revisados y fusionados (5 refactors del backend, #282 y #288 cerrados), CI de `main` verde**. Ver punto de guardado del 17-dic justo abajo.
+
+> ## PUNTO DE GUARDADO — 17-dic-2026
+>
+> **Fusionados hoy en `main`** (squash, con `--admin` autorizado por Pablo, cada uno revisado antes por Claude):
+>
+> | PR | Qué | Cómo se revisó |
+> |---|---|---|
+> | #286 | `Migrador.cs` a `Zass.Api/Configuracion/` (N3) | movido al 100 %, mismo `namespace` |
+> | #285 | `ZassDbContext` partial por subsistema (N3) | ninguna línea de código perdida ni nueva; cada archivo es un tramo contiguo del original; orden de `OnModelCreating` intacto |
+> | #287 | `ServicioCobros` partial por sección (N3) | igual que #285; el único inicializador que cruza archivos es un `const` |
+> | #283 | `Puertos.cs` un tipo por archivo (N2) | las 939 líneas, sin pérdidas ni agregados |
+> | #284 | `ServicioAgenda` partial por caso de uso (N2) | igual que #285 |
+> | #289 | `asyncUtilTimeout` 5 s, cierra #282 (N1) | solo configuración de pruebas |
+> | #290 | aislar pruebas de integración de las `Zass__*`, cierra #288 (N1) | mutaciones + CI |
+> | #278 | ESTADO al cierre del 13-dic (N1) | solo docs |
+>
+> **CI de `main` con todo junto (`18302a6`): verde**, con conteo comprobado: Aplicación 1331/1331, Arquitectura 20/20, Integración 1383/1383 (las 1381 de antes + 2 de #290), 0 saltadas.
+>
+> **Producción no cambió:** Render tiene `autoDeploy: false`. Lo fusionado son refactors y pruebas, sin migraciones nuevas; desplegarlo no es urgente.
+>
+> **Siguen abiertos:** #279 (npm, dependabot), #280 (NuGet, dependabot), #281 (cola de Joaquín), revisados el 16-dic sin problemas; #276, #277 y #129 en borrador.
+>
+> **No verificado en local:** la suite de integración en este PC. Smart App Control bloquea `Zass.Integracion.Pruebas.dll` (también recompilada desde cero) y xUnit lo informa como *Skipping* con código de salida 0, **sin correr ninguna prueba**. Antes de creer un verde local, mirar el total de pruebas y buscar `Skipping`.
+>
+> **Pendiente de Pablo:**
+> 1. **Borrar las 6 variables de usuario de Windows** `Zass__Archivos__{Proveedor,R2Balde,R2CuentaId}` y `Zass__Push__{ClavePublica,ClavePrivada,Sujeto}` (Panel de control → Variables de entorno). Son para Render (`INFRA-PARA-ABRIR.md`); guardar antes la clave privada VAPID si no está en otro lado. Con ellas, `ver-zass.bat` falla en local (las pruebas ya no, gracias a #290).
+> 2. Decidir #279, #280 y #281.
+> 3. Lo de siempre: VAPID y R2 **en Render**, rotación de secretos (P-6), P-8, P-9, abogado (#129).
+>
+> **Entorno de este PC (cambió el 16-dic):** el backend apunta a **net10.0**; está instalado **.NET SDK 10.0.405** junto al 8. No lanzar `iniciar-postgres.bat` desde una tarea en segundo plano y luego detenerla: apaga PostgreSQL de golpe.
+>
+> **Siguiente paso exacto:** que Pablo borre las 6 variables; después, decidir #279 a #281.
 
 > ## ESTADO AL CIERRE — 13-dic-2026
 >
