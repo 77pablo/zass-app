@@ -105,7 +105,8 @@ public static class Plantillas
              or TipoNotificacion.MfaCodigosRegenerados
              or TipoNotificacion.MfaQuitadoPorAdministrador
              or TipoNotificacion.CuentaBloqueadaPorIntentos
-             or TipoNotificacion.MfaCodigoFallido;
+             or TipoNotificacion.MfaCodigoFallido
+             or TipoNotificacion.RutLiberadoPorAdministrador;
 
     /// <summary>
     /// Los que llevan un secreto en la carga. Importa porque de esos el cuerpo se purga en
@@ -166,6 +167,8 @@ public static class Plantillas
         TipoNotificacion.MfaQuitadoPorAdministrador => CargaDeAviso.LeerToken(carga) is { } tq
             ? MfaQuitadoPorAdministrador(nombre, EnlaceDeRecuperacion(urlPublica, tq), EnlaceParaPedirContrasena(urlPublica))
             : null,
+        // No pide nada de la carga: el enlace es fijo (API-92, 17-dic-2026).
+        TipoNotificacion.RutLiberadoPorAdministrador => RutLiberadoPorAdministrador(nombre, EnlaceDeEntrada(urlPublica)),
         // Sin nombre de credencial en la carga sale igual, con «una de tus credenciales».
         TipoNotificacion.CredencialVencida => CredencialVencida(
             nombre, CargaDeAviso.LeerCampo(carga, "credencial"), EnlaceDelPanel(urlPublica)),
@@ -557,6 +560,34 @@ public static class Plantillas
             pie,
             otra, enlacePedirOtro);
         return new("Quitamos la verificación en dos pasos de tu cuenta de ZASS!", texto, html);
+    }
+
+    /// <summary>
+    /// API-92 (auditoria 17-dic-2026, hallazgo 3): un administrador quito de esta cuenta un RUT que
+    /// era de otra persona. Asunto, cuerpo, pie y boton: textos aprobados por Pablo. El titulo (h1)
+    /// es PROPUESTO. No hay una pagina propia de «completar datos» (ES-2 aparece sola al entrar a
+    /// una cuenta con datos pendientes), asi que el boton lleva a «Entrar». No lleva el RUT.
+    /// </summary>
+    public static CorreoRenderizado RutLiberadoPorAdministrador(string nombre, string enlaceEntrar)
+    {
+        const string parrafo =
+            "Revisamos un reclamo y comprobamos que el RUT que estaba en tu cuenta de ZASS! pertenece a "
+            + "otra persona, así que lo quitamos. Tu cuenta sigue activa; para seguir usándola, completa "
+            + "tus datos con tu propio RUT.";
+        const string pie =
+            "Si crees que es un error, respóndenos a " + Zass.Aplicacion.Comun.ContactoZass.CorreoPrivacidad + ".";
+        var texto =
+            $"Hola {nombre}:\n\n" +
+            $"{parrafo}\n\n{enlaceEntrar}\n\n" +
+            $"{pie}\n\n" +
+            "— El equipo de ZASS!";
+        var html = Marco(
+            "Quitamos el RUT de tu cuenta",
+            $"Hola {H(nombre)}:",
+            parrafo,
+            "Completar mis datos", enlaceEntrar,
+            pie);
+        return new("Quitamos el RUT de tu cuenta de ZASS!", texto, html);
     }
 
     /// <summary>
