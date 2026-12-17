@@ -494,7 +494,8 @@ public class CorreoUnidadPruebas
             + "ningún otro sitio.", r.Texto);
         Assert.Contains("Crear una contraseña nueva también desbloquea la cuenta.", r.Texto);
         Assert.Contains("Hoy a las 15:40", r.Html);
-        Assert.Contains("Crear una contraseña nueva</a>", r.Html);
+        // El HTML escapa la ñ (&#241;): se compara ya decodificado.
+        Assert.Contains("Crear una contraseña nueva</a>", System.Net.WebUtility.HtmlDecode(r.Html));
         Assert.Contains("href=\"https://zass.cl/recuperar-contrasena\"", r.Html);
         foreach (var t in new[] { r.Asunto, r.Texto, r.Html })
         {
