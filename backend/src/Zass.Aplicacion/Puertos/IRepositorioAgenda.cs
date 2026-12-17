@@ -109,6 +109,16 @@ public interface IRepositorioAgenda
     /// </summary>
     Task<bool> ClaveDeCitaUsadaAsync(string claveIdempotencia, CancellationToken ct = default);
 
+    /// <summary>
+    /// RN-S4-06 bajo concurrencia (auditoría 17-dic-2026, hallazgo 6): pone en fila, hasta que
+    /// termine la transacción, a los pedidos de ESTE buscador a ESTE prestador. El candado del
+    /// bloque no alcanza: pedidos simultáneos a horas distintas toman candados distintos y todos
+    /// contarían cero. Se llama dentro de la transacción y justo antes de
+    /// <see cref="CitasActivasEntreAsync"/>. A otras parejas no las frena.
+    /// </summary>
+    Task TomarTurnoDeParejaAsync(
+        Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default);
+
     /// <summary>Cuántas activas tiene ese buscador con ese prestador (RN-S4-06, tope de 3).</summary>
     Task<int> CitasActivasEntreAsync(
         Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default);

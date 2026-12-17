@@ -164,6 +164,10 @@ public sealed class RepositorioAgendaEnMemoria : IRepositorioAgenda
         string claveIdempotencia, CancellationToken ct = default) =>
         Task.FromResult(_base.Citas.Any(c => c.ClaveIdempotencia == claveIdempotencia));
 
+    /// <summary>No imita el candado, igual que TomarBloqueAsync: lo prueba la integración.</summary>
+    public Task TomarTurnoDeParejaAsync(
+        Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default) => Task.CompletedTask;
+
     public Task<int> CitasActivasEntreAsync(
         Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default) =>
         Task.FromResult(_base.Citas.Count(
