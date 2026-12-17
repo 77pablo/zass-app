@@ -321,6 +321,15 @@ describe('Planes', () => {
     expect(screen.queryByRole('button', { name: /quiero mi cupo/i })).toBeNull()
   })
 
+  it('la descripción para buscadores dice 3 meses gratis, como la página, y no «el primer mes»', async () => {
+    pintar()
+    await screen.findByText('ZASS! Profesional')
+
+    const descripcion = document.head.querySelector<HTMLMetaElement>('meta[name="description"]')!.content
+    expect(descripcion).toContain('3 meses gratis')
+    expect(descripcion).not.toMatch(/primer mes/i)
+  })
+
   it('sin sesión invita a crear cuenta y a volver aquí', async () => {
     pintar(sesion('fuera'))
 
