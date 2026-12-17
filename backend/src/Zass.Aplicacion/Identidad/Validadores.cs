@@ -261,6 +261,10 @@ public sealed class ValidadorQuitarMfa : AbstractValidator<QuitarMfaCmd>
     }
 }
 
+public sealed class ValidadorLiberarRut : AbstractValidator<LiberarRutCmd>
+{
+}
+
 public sealed class ValidadorDesactivarMfa : AbstractValidator<DesactivarMfaCmd>
 {
     public ValidadorDesactivarMfa()

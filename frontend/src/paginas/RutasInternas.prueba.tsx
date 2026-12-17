@@ -40,6 +40,7 @@ describe('JQ-11/12/13: cada ruta de /interno con el rol que pide su API', () => 
     ['/interno/reportes', 'moderador', 'Reseñas reportadas'],
     ['/interno/tarjetas', 'administrador', 'Emitir tarjetas'],
     ['/interno/auditoria', 'administrador', 'Auditoría'],
+    ['/interno/liberar-rut', 'administrador', 'Liberar RUT'],
   ])('%s abre con el rol %s', async (ruta, rol, titulo) => {
     pintar(ruta, ['buscador', rol])
     // waitFor y no findBy: la pantalla de carga pone un h1 con el mismo título y luego lo reemplaza.
@@ -52,6 +53,7 @@ describe('JQ-11/12/13: cada ruta de /interno con el rol que pide su API', () => 
     ['/interno/reportes', ['verificador', 'administrador']],
     ['/interno/tarjetas', ['verificador', 'moderador']],
     ['/interno/auditoria', ['verificador', 'moderador']],
+    ['/interno/liberar-rut', ['verificador', 'moderador']],
     ['/interno/lo-que-sea', ['verificador', 'moderador', 'administrador']],
   ])('%s, sin su rol (con %j), es una página que no existe', async (ruta, roles) => {
     pintar(ruta, ['buscador', ...roles])

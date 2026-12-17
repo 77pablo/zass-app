@@ -418,6 +418,8 @@ public class CorreoUnidadPruebas
             TipoNotificacion.CuentaBloqueadaPorIntentos,
             // ServicioMfa, desde el 17-dic-2026 (auditoria, hallazgo 4): codigo malo en el segundo paso.
             TipoNotificacion.MfaCodigoFallido,
+            // ServicioRegistro, desde el 17-dic-2026 (API-92): un administrador libero el RUT.
+            TipoNotificacion.RutLiberadoPorAdministrador,
         };
         // Ya no queda ninguno pendiente a conciencia: PerfilPublicado era el ultimo y tiene
         // plantilla desde el 13-nov-2026. Si manana se encola un tipo nuevo sin plantilla, esta
@@ -573,6 +575,39 @@ public class CorreoUnidadPruebas
         Assert.Contains("https://zass.cl/recuperar-contrasena", r.Texto);
 
         Assert.Null(Plantillas.Renderizar(TipoNotificacion.MfaQuitadoPorAdministrador, "Ana", "https://zass.cl/", CargaDeAviso.Purgada));
+    }
+
+    // ------------------------------------------------------- RUT liberado (17-dic-2026)
+
+    /// <summary>
+    /// API-92 (auditoria 17-dic-2026, hallazgo 3): el aviso a la cuenta a la que un administrador le
+    /// quito un RUT ajeno. Textos aprobados por Pablo, comparados con literales: si cambia la
+    /// constante del correo de privacidad, esta prueba cae. Sin token, y sale con cualquier carga.
+    /// </summary>
+    [Fact]
+    public void El_aviso_de_RUT_liberado_lleva_los_textos_aprobados_y_ningun_secreto()
+    {
+        Assert.True(Plantillas.TienePlantilla(TipoNotificacion.RutLiberadoPorAdministrador));
+        Assert.False(Plantillas.LlevaToken(TipoNotificacion.RutLiberadoPorAdministrador));
+
+        var r = Plantillas.Renderizar(TipoNotificacion.RutLiberadoPorAdministrador, "Luis <b>Pérez</b>", "https://zass.cl/", "{}")!;
+
+        Assert.Equal("Quitamos el RUT de tu cuenta de ZASS!", r.Asunto);
+        Assert.Contains(
+            "Revisamos un reclamo y comprobamos que el RUT que estaba en tu cuenta de ZASS! pertenece a otra "
+            + "persona, así que lo quitamos. Tu cuenta sigue activa; para seguir usándola, completa tus datos "
+            + "con tu propio RUT.", r.Texto);
+        Assert.Contains("Si crees que es un error, respóndenos a privacidad@zass.cl.", r.Texto);
+        Assert.Contains("https://zass.cl/entrar", r.Texto);
+        Assert.Contains("Completar mis datos", r.Html);
+        Assert.Contains("https://zass.cl/entrar", r.Html);
+        Assert.Contains("privacidad@zass.cl", r.Html);
+        Assert.DoesNotContain("<b>", r.Html);
+        Assert.Contains("&lt;b&gt;", r.Html);
+        Assert.DoesNotContain("Luis", r.Asunto);
+
+        foreach (var carga in new[] { "", CargaDeAviso.Purgada, "texto suelto" })
+            Assert.NotNull(Plantillas.Renderizar(TipoNotificacion.RutLiberadoPorAdministrador, "Ana", "https://zass.cl", carga));
     }
 
     // ------------------------------------------------------- correo con cuenta (25-nov-2026)

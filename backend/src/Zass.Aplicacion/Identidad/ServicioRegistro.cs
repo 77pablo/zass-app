@@ -44,6 +44,12 @@ public sealed record CompletarDatosCuentaCmd(
 public sealed record CuentaCreadaDto(Guid UsuarioId, string Rol);
 
 /// <summary>
+/// API-92 (auditoria 17-dic-2026, hallazgo 3): un administrador quita un RUT de la cuenta que lo
+/// tiene, tras revisar el reclamo de su dueña. El motivo queda en la auditoria.
+/// </summary>
+public sealed record LiberarRutCmd(string Rut, string Motivo);
+
+/// <summary>
 /// CU-01. Crea la cuenta en estado pendiente_verificacion, le da el rol publico que pidio
 /// y encola el correo de verificacion (CS-01).
 ///
@@ -419,6 +425,10 @@ public sealed class ServicioRegistro
         await _unidad.GuardarAsync(ct);
         return Resultado.Ok();
     }
+
+    public Task<Resultado> LiberarRutPorAdministradorAsync(
+        Guid administradorId, LiberarRutCmd cmd, string? ip = null, CancellationToken ct = default) =>
+        throw new NotImplementedException();
 
     /// <summary>
     /// ES-2. Completa los datos que le faltan a una cuenta creada antes del registro completo
