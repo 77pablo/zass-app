@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Zass.Aplicacion.Credenciales;
+using Zass.Aplicacion.Identidad;
 using Zass.Aplicacion.Pruebas.Dobles;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Credenciales;
@@ -34,7 +35,9 @@ public class VerificacionPruebas
     }
 
     private ServicioVerificacion Servicio(bool sinDocumentos = false) => new(
-        new RepositorioCredencialesEnMemoria(_base), _base, _reloj, _auditoria,
+        new RepositorioCredencialesEnMemoria(_base),
+        new ServicioIdentidad(new RepositorioUsuariosEnMemoria(_base), new RepositorioPerfilesEnMemoria(_base)),
+        _base, _reloj, _auditoria,
         new OpcionesVerificacion { PermitirSinDocumentos = sinDocumentos });
 
     private ServicioCredenciales Credenciales(bool sinDocumentos = false) => new(
