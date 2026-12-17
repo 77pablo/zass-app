@@ -1,4 +1,5 @@
 using Zass.Aplicacion.Identidad;
+using Zass.Aplicacion.Puertos;
 using Zass.Aplicacion.Pruebas.Dobles;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Identidad;
@@ -270,6 +271,42 @@ public class BloqueoDelSegundoPasoPruebas
         Assert.Equal(u.Id, aviso.DestinatarioId);
         Assert.Equal(CanalNotificacion.Correo, aviso.Canal);
         Assert.Equal(ServicioMfa.AsuntoDelCodigoFallido, aviso.Asunto);
-        Assert.Equal("{}", aviso.Cuerpo);
+        // La carga lleva la hora del intento (texto aprobado por Pablo el 17-dic: «Hoy a las {hora}»).
+        Assert.NotNull(CargaDeAviso.LeerCampo(aviso.Cuerpo, "hora"));
+    }
+
+    /// <summary>
+    /// La hora del correo y el «uno por dia» van en hora de CHILE, no del servidor (UTC). Los
+    /// instantes son a proposito de madrugada UTC: ahi el dia UTC ya cambio y el de Chile no, asi
+    /// que una hora o un dia en UTC no aciertan por casualidad. Uno en verano (UTC-3) y otro en
+    /// invierno (UTC-4): un desfase fijo tampoco acierta.
+    /// </summary>
+    [Theory]
+    [InlineData("2026-12-18T01:30:00Z", "22:30", "2026-12-17")]
+    [InlineData("2026-07-01T01:30:00Z", "21:30", "2026-06-30")]
+    public void El_aviso_lleva_la_hora_y_el_dia_de_Chile(string instanteUtc, string hora, string dia)
+    {
+        var ahora = DateTime.Parse(instanteUtc, null, System.Globalization.DateTimeStyles.AdjustToUniversal);
+        var id = Guid.NewGuid();
+
+        var aviso = ServicioMfa.AvisoDeCodigoFallido(id, ahora);
+
+        Assert.Equal(hora, CargaDeAviso.LeerCampo(aviso.Cuerpo, "hora"));
+        Assert.Equal($"mfa-codigo-fallido:{id:N}:{dia}", aviso.ClaveIdempotencia);
+    }
+
+    /// <summary>
+    /// «Uno por dia» es un dia de Chile: las 10:00 y las 22:30 del mismo dia chileno caen en dos
+    /// dias UTC distintos, y no deben mandar dos correos.
+    /// </summary>
+    [Fact]
+    public void Dos_fallos_del_mismo_dia_de_Chile_comparten_la_clave_aunque_cambie_el_dia_UTC()
+    {
+        var id = Guid.NewGuid();
+        var manana = new DateTime(2026, 12, 17, 13, 0, 0, DateTimeKind.Utc);  // 10:00 en Chile
+        var noche = new DateTime(2026, 12, 18, 1, 30, 0, DateTimeKind.Utc);   // 22:30 en Chile
+
+        Assert.Equal(ServicioMfa.AvisoDeCodigoFallido(id, manana).ClaveIdempotencia,
+                     ServicioMfa.AvisoDeCodigoFallido(id, noche).ClaveIdempotencia);
     }
 }
