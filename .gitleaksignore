@@ -33,3 +33,7 @@ ca75dca724c830f4a964fcd126f019174cb729de:frontend/src/paginas/MiSeguridad.prueba
 # secreto TOTP de prueba del RFC 6238 (base32 de «12345678901234567890»), igual que los del #215.
 08d5b1e9c1ae4a7369161b7df4ab7d7d1f48d56d:backend/src/Zass.Aplicacion/Identidad/ServicioBorradoDeDatos.cs:generic-api-key:20
 08d5b1e9c1ae4a7369161b7df4ab7d7d1f48d56d:backend/pruebas/Zass.Aplicacion.Pruebas/Identidad/CuentaPruebas.cs:generic-api-key:478
+
+# PR #296 (MFA, auditoria 17-dic hallazgo 4), commit 4f1776c: el mismo vector de prueba publico del RFC 6238
+# («12345678901234567890» en Base32) que ya usan MfaPruebas.cs y CuentaPruebas.cs. No es un secreto.
+4f1776c3359669b8de70bfee20840463cac3a7c4:backend/pruebas/Zass.Aplicacion.Pruebas/Identidad/BloqueoDelSegundoPasoPruebas.cs:generic-api-key:25
