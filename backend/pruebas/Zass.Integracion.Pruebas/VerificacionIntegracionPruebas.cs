@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Zass.Aplicacion.Credenciales;
+using Zass.Aplicacion.Identidad;
 using Zass.Aplicacion.Suscripciones;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Credenciales;
@@ -37,11 +38,14 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
 
     private static ZassDbContext Contexto() => ContextoDePrueba.Crear();
 
+    private static ServicioIdentidad Identidad(ZassDbContext ctx) =>
+        new(new RepositorioUsuariosEfCore(ctx), new RepositorioPerfilesEfCore(ctx));
+
     private static (ServicioVerificacion Servicio, ZassDbContext Ctx) UnServicio(bool sinDocumentos = true)
     {
         var ctx = Contexto();
         return (new ServicioVerificacion(
-            new RepositorioCredencialesEfCore(ctx), new UnidadDeTrabajoEfCore(ctx),
+            new RepositorioCredencialesEfCore(ctx), Identidad(ctx), new UnidadDeTrabajoEfCore(ctx),
             new RelojUtc(), new AuditorEfCore(ctx),
             new OpcionesVerificacion { PermitirSinDocumentos = sinDocumentos }), ctx);
     }
@@ -412,7 +416,7 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
         var id = await EnRevisionAsync(perfil, conDocumento: true);
         using (var tomar = Contexto())
         {
-            var s = new ServicioVerificacion(new RepositorioCredencialesEfCore(tomar), new UnidadDeTrabajoEfCore(tomar),
+            var s = new ServicioVerificacion(new RepositorioCredencialesEfCore(tomar), Identidad(tomar), new UnidadDeTrabajoEfCore(tomar),
                 new RelojUtc(), new AuditorEfCore(tomar), new OpcionesVerificacion());
             Assert.True((await s.TomarAsync(ana, id)).Exito);
         }

@@ -46,8 +46,6 @@ public class ValidadoresIdentidadPruebas
         string? whatsapp = null,
         string? sitioWeb = null,
         string? direccion = null,
-        double? latitud = null,
-        double? longitud = null,
         int version = 0) => new(
             NombrePublico: nombrePublico,
             Descripcion: descripcion,
@@ -57,8 +55,6 @@ public class ValidadoresIdentidadPruebas
             Whatsapp: whatsapp,
             SitioWeb: sitioWeb,
             Direccion: direccion,
-            Latitud: latitud,
-            Longitud: longitud,
             Version: version);
 
     private static EditarPerfilBuscadorCmd Buscador(
@@ -495,47 +491,8 @@ public class ValidadoresIdentidadPruebas
         Assert.True(result.IsValid);
     }
 
-    [Theory]
-    [InlineData(-91.0, -72.6)]
-    [InlineData(91.0, -72.6)]
-    [InlineData(-38.7, -181.0)]
-    [InlineData(-38.7, 181.0)]
-    public void Coordenadas_imposibles_se_rechazan(double latitud, double longitud)
-    {
-        var result = _perfil.Validate(Perfil(latitud: latitud, longitud: longitud));
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "Latitud" || e.PropertyName == "Longitud");
-    }
-
-    [Fact]
-    public void Latitud_sin_longitud_se_rechaza()
-    {
-        var result = _perfil.Validate(Perfil(latitud: -38.74, longitud: null));
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "Longitud");
-    }
-
-    [Fact]
-    public void Longitud_sin_latitud_se_rechaza()
-    {
-        var result = _perfil.Validate(Perfil(latitud: null, longitud: -72.6));
-        Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e => e.PropertyName == "Latitud");
-    }
-
-    [Fact]
-    public void Coordenadas_validas_juntas_pasan()
-    {
-        var result = _perfil.Validate(Perfil(latitud: -38.74, longitud: -72.6));
-        Assert.True(result.IsValid);
-    }
-
-    [Fact]
-    public void Coordenadas_nulas_pasan_es_opcional()
-    {
-        var result = _perfil.Validate(Perfil(latitud: null, longitud: null));
-        Assert.True(result.IsValid);
-    }
+    // Las reglas de latitud y longitud se fueron con los campos (auditoria 17-dic, hallazgo 1):
+    // el cliente ya no manda coordenadas, el servidor las calcula geocodificando la direccion.
 
     #endregion
 

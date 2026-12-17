@@ -1,6 +1,32 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 17 de diciembre de 2026: **8 PRs revisados y fusionados (5 refactors del backend, #282 y #288 cerrados), CI de `main` verde**. Ver punto de guardado del 17-dic justo abajo.
+**Última sesión:** 17 de diciembre de 2026 (tarde): **auditoría de seguridad con 5 hallazgos; 4 PRs de arreglo (#293 a #296) con rojo, verde y mutaciones en CI, ninguno fusionado; #279 a #281 fusionados**. Ver el punto de guardado de la tarde justo abajo; el de la mañana sigue debajo.
+
+> ## PUNTO DE GUARDADO — 17-dic-2026, tarde
+>
+> **Fusionados en `main` (con `--admin` autorizado por Pablo, CI verde fresco antes de cada uno):** #281 (cola de Joaquín), #279 (npm), #280 (NuGet). **CI de `main` en `2978128`: verde**, Aplicación 1331/1331, Arquitectura 20/20, Integración 1383/1383, 0 saltadas.
+>
+> **Auditoría de seguridad (17-dic), hallazgos y PRs** — ninguno fusionado; `main` exige revisión:
+>
+> | # | Hallazgo | Sev. | PR | Estado |
+> |---|---|---|---|---|
+> | 1 | API-19 guardaba las coordenadas del cliente (ranking manipulable; triangulación de la casa con puntos exactos) | Media-Alta | **#293** | Listo. Rojo + verde + 3 mutantes. Sin geocodificar en Identidad (flecha MOD-01→MOD-04 no documentada: se agrega con N-08); búsqueda a celda de 0,01° (decisión de Pablo; costo: ±1 franja en el borde) |
+> | 2 | «Misma persona» = correo exacto: alias `+algo`/puntos de Gmail permitían reseñarse a sí mismo | Media | **#294** | Listo. Rojo + verde + 3 mutantes. Falta la parte con migración (`correo_canonico` único), DESPUÉS de #296 |
+> | 3 | Se puede registrar el RUT real de otra persona, sin recuperación | Baja-Media | — | Decisión de negocio, pendiente |
+> | 4 | Segundo paso del MFA: 30 códigos cada 15 min para siempre (~50 % en 80 días con la contraseña) | Media | **#296** | Rojo + verde (Aplicación 1343, Integración 1388). **Migración** `BloqueoPropioDelSegundoPaso` (2 columnas en `usuarios`), pendiente en Neon. **Textos del correo `MfaCodigoFallido` pendientes de Pablo** (por eso sigue en borrador). 4 mutantes, todos caen |
+> | 5 | El verificador se excluía solo por id (cuenta alias) | Baja | **#295** | Listo. Rojo + verde + 1 mutante |
+>
+> Limpio en la auditoría: SQL parametrizado, HTML del SSR escapado, pagos con HMAC, sin IDOR, subidas con tamaño y bytes mágicos, `npm audit`/NuGet limpios, tokens de restablecimiento bien. **No revisado:** agenda bajo concurrencia.
+>
+> **Otros PRs abiertos:** #292 (descripción para buscadores de `/planes`: «3 meses gratis»; verde). Defecto 10 de JQ-7 (volver a `/planes` tras crear cuenta) arreglado en local, rama `web/planes-volver-tras-crear-cuenta` (worktree `zass-planes-desc`), sin commit: espera OK de Pablo.
+>
+> **Verificado en producción (solo lectura):** el beacon de Cloudflare (CSP del 13-dic) funciona: `beacon.min.js` 200, `/cdn-cgi/rum` 204, sin errores de CSP. Ese pendiente queda cerrado.
+>
+> **Smart App Control** ahora también bloquea `Zass.Dominio.dll` en los worktrees: ninguna prueba de backend corre en este PC. Toda evidencia sale del CI (rojo en una rama `integracion/…`, verde en la del PR, mutantes en `integracion/mut-…`, que se borran después).
+>
+> **Pendiente de Pablo:** aprobar los textos del correo de #296 y decidir si se borra la variante sin uso de `AvisoDeBloqueo`; revisar/fusionar #292 a #296; hallazgo 3; lo del punto de la mañana (6 variables de Windows, VAPID/R2 en Render, P-6, P-8, P-9, abogado).
+>
+> **Siguiente paso exacto:** que Pablo apruebe los textos del correo de #296 y revise #292 a #296; con #296 fusionado, la migración de `correo_canonico` (avisar antes). Documentación pendiente: `seguridad.md` y API-79 todavía dicen que los fallos del MFA suman al bloqueo de 30.
 
 > ## PUNTO DE GUARDADO — 17-dic-2026
 >

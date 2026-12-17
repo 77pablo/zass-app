@@ -87,8 +87,6 @@ public class PerfilPruebas
             Whatsapp: null,
             SitioWeb: null,
             Direccion: null,
-            Latitud: null,
-            Longitud: null,
             Version: perfil.Version));
 
         Assert.True(r.Exito, r.Mensaje);
@@ -133,13 +131,12 @@ public class PerfilPruebas
         var (usuarioId, perfil) = await PrestadorAsync();
 
         await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
-            perfil.Version, direccion: "Avenida Alemania 0231", latitud: -38.74, longitud: -72.60));
+            perfil.Version, direccion: "Avenida Alemania 0231"));
 
         Assert.NotNull(perfil.DireccionCifrada);
         var comoTexto = System.Text.Encoding.UTF8.GetString(perfil.DireccionCifrada!);
         Assert.DoesNotContain("Alemania", comoTexto);
         Assert.Equal("Avenida Alemania 0231", _cifrado.Descifrar(perfil.DireccionCifrada!));
-        Assert.Equal(-38.74, perfil.Latitud);
     }
 
     [Fact]
@@ -150,7 +147,7 @@ public class PerfilPruebas
         var (usuarioId, perfil) = await PrestadorAsync();
         CompletarMinimoPublicable(perfil);
         await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
-            perfil.Version, direccion: "Avenida Alemania 0231", latitud: -38.74, longitud: -72.60));
+            perfil.Version, direccion: "Avenida Alemania 0231"));
 
         var r = await _perfiles.MiPerfilPrestadorAsync(usuarioId);
 
@@ -362,12 +359,32 @@ public class PerfilPruebas
         Assert.Equal((short)10, _base.PerfilesBuscador.Single().RadioPreferidoKm);
     }
 
+    /// <summary>
+    /// Auditoria del 17-dic-2026, hallazgo 1: el cliente ya no pone el punto. Una direccion
+    /// nueva deja la ubicacion declarada y BORRA el punto que hubiera, porque describia la
+    /// direccion anterior. El dia de N-08 lo pondra el geocodificador del servidor.
+    /// </summary>
+    [Fact]
+    public async Task Una_direccion_nueva_deja_la_ubicacion_declarada_y_borra_el_punto_viejo()
+    {
+        var (usuarioId, perfil) = await PrestadorAsync();
+        perfil.Latitud = -38.7359;
+        perfil.Longitud = -72.5904;
+        perfil.OrigenUbicacion = OrigenUbicacion.Geocodificada;
+
+        var r = await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
+            perfil.Version, direccion: "Avenida Alemania 0231"));
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Null(perfil.Latitud);
+        Assert.Null(perfil.Longitud);
+        Assert.Equal(OrigenUbicacion.Declarada, perfil.OrigenUbicacion);
+    }
+
     private static EditarPerfilPrestadorCmd Edicion(
         int version,
         string nombre = "Estudio Espinoza",
-        string? direccion = null,
-        double? latitud = null,
-        double? longitud = null) => new(
+        string? direccion = null) => new(
             NombrePublico: nombre,
             Descripcion: null,
             RubroId: 1,
@@ -376,7 +393,5 @@ public class PerfilPruebas
             Whatsapp: null,
             SitioWeb: null,
             Direccion: direccion,
-            Latitud: latitud,
-            Longitud: longitud,
             Version: version);
 }

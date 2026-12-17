@@ -331,6 +331,15 @@ describe('Planes', () => {
     expect(screen.queryByRole('button', { name: /quiero mi cupo/i })).toBeNull()
   })
 
+  it('la descripción para buscadores dice 3 meses gratis, como la página, y no «el primer mes»', async () => {
+    pintar()
+    await screen.findByText('ZASS! Profesional')
+
+    const descripcion = document.head.querySelector<HTMLMetaElement>('meta[name="description"]')!.content
+    expect(descripcion).toContain('3 meses gratis')
+    expect(descripcion).not.toMatch(/primer mes/i)
+  })
+
   /*
    * Defecto 10 del informe JQ-7: el enlace iba a /crear-cuenta?volver=/planes, y nadie lee
    * «volver»: CrearCuenta y Entrar toman el destino del ESTADO de navegación (destinoDe). La

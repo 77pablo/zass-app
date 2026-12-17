@@ -1,3 +1,4 @@
+using Zass.Aplicacion.Comun;
 using Zass.Aplicacion.Puertos;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Identidad;
@@ -107,12 +108,18 @@ public sealed class ServicioIdentidad : IServicioIdentidad
     }
 
     /// <summary>
-    /// Hoy solo detecta la misma cuenta. Desde el 20-nov-2026 el registro pide RUT (unico), asi
-    /// que dos cuentas NUEVAS no pueden ser de la misma persona; las cuentas de antes no lo
-    /// tienen. Usar el RUT aqui queda pendiente.
-    /// Devolver falso para dos cuentas de la misma persona es un falso negativo conocido:
-    /// deja pasar un conflicto de interes en vez de inventarse uno. Ampliarlo exige
-    /// decidir primero QUE dato lo probaria, y esa decision no esta tomada.
+    /// Dos cuentas son de la misma persona si su correo llega a la misma BANDEJA
+    /// (<see cref="Texto.CorreoCanonico"/>; decision de Pablo tras la auditoria del 17-dic-2026,
+    /// hallazgo 2).
+    ///
+    /// <para>
+    /// Lo que NO detecta, a sabiendas: dos bandejas distintas de la misma persona. El RUT unico
+    /// no lo cierra, porque un RUT con digito verificador valido se puede inventar (el modulo 11
+    /// atrapa errores de tipeo, no prueba que la persona exista). El telefono de la cuenta
+    /// tampoco, mientras se guarde sin normalizar. Un falso negativo deja pasar un conflicto de
+    /// interes; inventarse uno bloquearia a una persona real, por eso se amplia solo con un dato
+    /// que lo pruebe.
+    /// </para>
     /// </summary>
     public async Task<bool> EsMismaPersonaAsync(
         Guid usuarioA, Guid usuarioB, CancellationToken ct = default)
@@ -123,7 +130,10 @@ public sealed class ServicioIdentidad : IServicioIdentidad
         var b = await _usuarios.PorIdAsync(usuarioB, ct);
         if (a is null || b is null) return false;
 
-        return string.Equals(a.Correo, b.Correo, StringComparison.OrdinalIgnoreCase);
+        // Auditoria del 17-dic-2026, hallazgo 2: la misma BANDEJA es la misma persona. Con el
+        // correo exacto, «pablo+2@gmail.com» o «p.ablo@gmail.com» pasaban por otra persona y un
+        // prestador se reseñaba a si mismo desde una cuenta alias.
+        return Texto.CorreoCanonico(a.Correo) == Texto.CorreoCanonico(b.Correo);
     }
 
     public async Task<PerfilPublicoDto?> PerfilPublicoAsync(

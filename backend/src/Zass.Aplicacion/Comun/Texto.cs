@@ -10,6 +10,39 @@ public static class Texto
     public static string NormalizarCorreo(string correo) => correo.Trim().ToLowerInvariant();
 
     /// <summary>
+    /// La BANDEJA a la que llega un correo, para decidir si dos cuentas son de la misma persona
+    /// (auditoria del 17-dic-2026, hallazgo 2). No reemplaza a <see cref="NormalizarCorreo"/>:
+    /// el correo se sigue guardando como la persona lo escribio, y con el se entra.
+    ///
+    /// <para>
+    /// Quita la subdireccion («+algo»), que casi todos los proveedores entregan en la misma
+    /// casilla, y en Gmail ademas los puntos y el dominio googlemail.com, que Gmail ignora. Fuera
+    /// de Gmail un punto SI distingue casillas (pablo.e@ y pabloe@ de una empresa), asi que ahi
+    /// no se toca.
+    /// </para>
+    /// </summary>
+    public static string CorreoCanonico(string correo)
+    {
+        var limpio = NormalizarCorreo(correo);
+        var arroba = limpio.LastIndexOf('@');
+        if (arroba <= 0) return limpio;
+
+        var local = limpio[..arroba];
+        var dominio = limpio[(arroba + 1)..];
+
+        var mas = local.IndexOf('+');
+        if (mas > 0) local = local[..mas];
+
+        if (dominio is "gmail.com" or "googlemail.com")
+        {
+            local = local.Replace(".", "", StringComparison.Ordinal);
+            dominio = "gmail.com";
+        }
+
+        return $"{local}@{dominio}";
+    }
+
+    /// <summary>
     /// Clave con la que se decide si dos nombres de servicio son el mismo: sin tildes,
     /// en minusculas y con los espacios comprimidos.
     ///
