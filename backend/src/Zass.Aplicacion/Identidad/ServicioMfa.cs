@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Zass.Aplicacion.Comun;
 using Zass.Aplicacion.Puertos;
@@ -28,8 +29,11 @@ public sealed record CodigosDeRespaldoDto(string[] Codigos);
 /// Lo que importa y no se ve:
 /// - un mismo codigo TOTP no sirve dos veces (el ultimo paso aceptado se guarda y se compara de
 ///   forma atomica), ni un codigo de respaldo tampoco (se borra al usarlo, en la misma sentencia);
-/// - los fallos del segundo paso cuentan para el MISMO bloqueo de 30 intentos / 15 minutos de la
-///   contrasena (ServicioSesion), y entrar bien solo reinicia el contador tras el segundo paso;
+/// - los fallos del segundo paso del inicio de sesion tienen su PROPIO contador (auditoria
+///   17-dic-2026, hallazgo 4): 5 seguidos bloquean la cuenta, y cada bloqueo seguido dura el doble
+///   (15 min, 30, 1 h... tope 24 h). Entrar bien por el segundo paso reinicia los dos. Los fallos
+///   del panel (alta, desactivar, codigos, cambiar contraseña) siguen sumando al bloqueo de 30
+///   intentos / 15 minutos de la contraseña (ServicioSesion);
 /// - la respuesta de un fallo es una sola, sea el desafio vencido, el codigo malo o la cuenta
 ///   bloqueada.
 /// </para>
@@ -40,6 +44,27 @@ public sealed class ServicioMfa
     public const int CantidadDeCodigosDeRespaldo = 10;
     private const int LargoCodigoRespaldo = 10;   // 50 bits de azar
     private const string AlfabetoRespaldo = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sin 0/O ni 1/I
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4 (decision de Pablo, opcion a). Con 30 intentos cada 15
+    /// minutos para siempre y 3 codigos validos de 10^6 por intento (ventana TOTP ±1), quien ya tenia
+    /// la contraseña acertaba el codigo con ~50 % de probabilidad en 80 dias. El umbral de 30 existe
+    /// para que un extraño no bloquee cuentas ajenas probando contraseñas; aqui no aplica, porque
+    /// para fallar en el segundo paso hay que haber escrito bien la contraseña.
+    /// </summary>
+    public const int FallosDelSegundoPasoParaBloquear = 5;
+
+    /// <summary>El primer bloqueo del segundo paso. Cada bloqueo seguido dura el doble.</summary>
+    public static readonly TimeSpan PrimerBloqueoDelSegundoPaso = TimeSpan.FromMinutes(15);
+
+    /// <summary>Lo mas que dura un bloqueo del segundo paso, por mas seguidos que vayan.</summary>
+    public static readonly TimeSpan TopeDelBloqueoDelSegundoPaso = TimeSpan.FromHours(24);
+
+    // TEXTO PROPUESTO, pendiente de Pablo
+    /// <summary>Asunto del correo a la dueña cuando alguien falla el codigo del segundo paso.</summary>
+    /// <summary>Texto aprobado por Pablo el 17-dic-2026 (opcion A): neutro, sin «alguien».</summary>
+    public const string AsuntoDelCodigoFallido =
+        "Intento de ingreso a tu cuenta de ZASS!: el código no fue correcto";
 
     private const string FalloSegundoPaso =
         "El código no es válido o el tiempo para ingresarlo terminó. Vuelve a intentarlo.";
@@ -99,7 +124,7 @@ public sealed class ServicioMfa
             || !await _usuarios.GastarDesafioMfaAsync(usuario.Id, hashDesafio, ahora, ct)
             || !await _usuarios.ReiniciarIntentosSiNoBloqueadaAsync(usuario.Id, ahora, ct))
         {
-            await RegistrarFalloAsync(usuario, "inicio_sesion", ip, ct);
+            await RegistrarFalloDelSegundoPasoAsync(usuario, ip, ct);
             return Resultado.Falla<SesionAbiertaDto>(Fallas.NoAutorizado, FalloSegundoPaso);
         }
 
@@ -484,7 +509,64 @@ public sealed class ServicioMfa
         return CodigoAceptado.Ninguno;
     }
 
-    /// <summary>Suma el fallo al MISMO contador del bloqueo por intentos de la contrasena. Guarda.</summary>
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4. Un codigo malo en el segundo paso del inicio de sesion:
+    /// suma a su propio contador (bloqueo de 5, con escalada) y avisa a la dueña. Guarda.
+    ///
+    /// <para>
+    /// El correo sale con el fallo, no con el bloqueo: quien falla aqui YA tiene la contraseña, y
+    /// eso es lo que la dueña tiene que saber cuanto antes. Uno por dia como mucho (la clave lleva la
+    /// fecha UTC, como el de bloqueo). Por eso el bloqueo de aqui NO encola ademas el aviso de
+    /// «cuenta bloqueada» con la contraseña correcta: ese mismo dia ya salio este, que dice lo mismo
+    /// y no promete una duracion (con la escalada, «15 minutos» ya no seria cierto).
+    /// </para>
+    /// </summary>
+    private async Task RegistrarFalloDelSegundoPasoAsync(Usuario usuario, string? ip, CancellationToken ct)
+    {
+        var ahora = _reloj.Ahora;
+        var bloqueadaHasta = await _usuarios.SumarFalloDelSegundoPasoAsync(
+            usuario.Id, ahora, FallosDelSegundoPasoParaBloquear,
+            PrimerBloqueoDelSegundoPaso, TopeDelBloqueoDelSegundoPaso, ct);
+
+        _auditor.Registrar(Auditar.Entrada(
+            "mfa_fallido", "usuario", usuario.Id, ahora, actorId: usuario.Id,
+            contexto: new { paso = "inicio_sesion", bloqueada = usuario.EstaBloqueada(ahora) }, ip: ip));
+
+        if (bloqueadaHasta is { } hasta)
+            _auditor.Registrar(Auditar.Entrada(
+                "cuenta_bloqueada_por_intentos", "usuario", usuario.Id, ahora,
+                contexto: new { intentos = FallosDelSegundoPasoParaBloquear, bloqueadaHasta = hasta },
+                ip: ip));
+
+        // Solo se encola (un INSERT): enviarlo en linea delataria con el tiempo de respuesta.
+        await _avisos.EncolarSiNoExisteAsync(AvisoDeCodigoFallido(usuario.Id, ahora), ct);
+
+        await _unidad.GuardarAsync(ct);
+    }
+
+    /// <summary>
+    /// El correo a la dueña por un codigo malo en el segundo paso. Uno por dia y cuenta, y el dia
+    /// es el de Chile (no el UTC: ahi cambiaria a las 20:00 o 21:00). La carga lleva la hora del
+    /// intento, tambien en hora de Chile, que el correo muestra: con ella la dueña sabe si fue ella.
+    /// </summary>
+    public static Notificacion AvisoDeCodigoFallido(Guid usuarioId, DateTime ahora) => new()
+    {
+        DestinatarioId = usuarioId,
+        Tipo = TipoNotificacion.MfaCodigoFallido,
+        Canal = CanalNotificacion.Correo,
+        ClaveIdempotencia =
+            $"mfa-codigo-fallido:{usuarioId:N}:{HoraDeChile.DiaLocal(ahora).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}",
+        Asunto = AsuntoDelCodigoFallido,
+        Cuerpo = CargaDeAviso.ConCampos(
+            ("hora", HoraDeChile.ALocal(ahora).ToString("HH:mm", CultureInfo.InvariantCulture))),
+        ProgramadaPara = ahora,
+    };
+
+    /// <summary>
+    /// Suma el fallo al MISMO contador del bloqueo por intentos de la contrasena. Guarda. Lo usan
+    /// los pasos del panel (alta, desactivar, codigos, cambiar contraseña, baja): ahi el fallo puede
+    /// ser la contraseña. El segundo paso del inicio de sesion va por RegistrarFalloDelSegundoPasoAsync.
+    /// </summary>
     public async Task RegistrarFalloAsync(Usuario usuario, string paso, string? ip, CancellationToken ct)
     {
         var ahora = _reloj.Ahora;

@@ -141,7 +141,30 @@ public sealed class RepositorioUsuariosEnMemoria : IRepositorioUsuarios
         if (u is null || u.EstaBloqueada(ahora)) return Task.FromResult(false);
         u.IntentosFallidos = 0;
         u.BloqueadaHasta = null;
+        u.MfaFallosSeguidos = 0;
+        u.MfaBloqueosSeguidos = 0;
         return Task.FromResult(true);
+    }
+
+    // Las mismas reglas que el UPDATE atomico de RepositorioUsuariosEfCore (auditoria 17-dic-2026,
+    // hallazgo 4): bloqueada no cuenta; el fallo que bloquea dura primerBloqueo · 2^nivel, con tope.
+    public Task<DateTime?> SumarFalloDelSegundoPasoAsync(
+        Guid usuarioId, DateTime ahora, int fallosParaBloquear, TimeSpan primerBloqueo, TimeSpan tope,
+        CancellationToken ct = default)
+    {
+        var u = _base.Usuarios.FirstOrDefault(x => x.Id == usuarioId);
+        if (u is null || u.EstaBloqueada(ahora)) return Task.FromResult<DateTime?>(null);
+        if (u.MfaFallosSeguidos + 1 < fallosParaBloquear)
+        {
+            u.MfaFallosSeguidos++;
+            return Task.FromResult<DateTime?>(null);
+        }
+        var minutos = Math.Min((long)primerBloqueo.TotalMinutes << Math.Min(u.MfaBloqueosSeguidos, 20),
+            (long)tope.TotalMinutes);
+        u.MfaFallosSeguidos = 0;
+        u.MfaBloqueosSeguidos++;
+        u.BloqueadaHasta = ahora.AddMinutes(minutos);
+        return Task.FromResult<DateTime?>(u.BloqueadaHasta);
     }
 
     // Las mismas reglas que los UPDATE atomicos de RepositorioUsuariosEfCore.

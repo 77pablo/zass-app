@@ -96,33 +96,37 @@ public class AvisoDeBloqueoPruebas
         Assert.Equal(2, AvisosDeBloqueo());
     }
 
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4: los codigos malos del segundo paso tienen su propio
+    /// bloqueo (5) y su propio correo, que sale con el PRIMER fallo. Al bloquearse NO sale ademas el
+    /// de «cuenta bloqueada»: ese mismo dia ya salio el del codigo fallido, que dice lo mismo.
+    /// (Antes: 30 codigos malos bloqueaban y salia la variante «Alguien usó tu contraseña».)
+    /// </summary>
     [Fact]
-    public async Task Los_codigos_malos_del_segundo_paso_tambien_avisan_al_bloquear()
+    public async Task Los_codigos_malos_del_segundo_paso_avisan_con_su_correo_y_no_con_el_de_bloqueo()
     {
         var u = UnaCuenta();
         var alta = await _mfa.IniciarAltaAsync(u.Id);
         Assert.True((await _mfa.ConfirmarAltaAsync(u.Id,
             new ConfirmarMfaCmd(Clave, Totp.Codigo(alta.Valor!.Secreto, Totp.PasoDe(_reloj.Ahora))))).Exito);
 
-        for (var i = 0; i < ServicioSesion.IntentosParaBloquear; i++)
-        {
-            var desafio = (await _sesion.EntrarAsync(new IniciarSesionCmd("rosa@correo.cl", Clave))).Valor!.Desafio!;
+        var desafio = (await _sesion.EntrarAsync(new IniciarSesionCmd("rosa@correo.cl", Clave))).Valor!.Desafio!;
+        for (var i = 0; i < ServicioMfa.FallosDelSegundoPasoParaBloquear; i++)
             Assert.False((await _mfa.SegundoPasoAsync(new SegundoPasoCmd(desafio.Desafio, "ZZZZZ-ZZZZZ"))).Exito);
-        }
 
         Assert.True(u.EstaBloqueada(_reloj.Ahora));
-        var aviso = Assert.Single(_cola.Encoladas, n => n.Tipo == TipoNotificacion.CuentaBloqueadaPorIntentos);
-        // Bloqueada en el segundo paso: quien probaba YA tenia la contraseña. El correo lo dice.
-        Assert.Equal("si", CargaDeAviso.LeerCampo(aviso.Cuerpo, "contrasenaCorrecta"));
-        Assert.Equal(ServicioSesion.AsuntoDelBloqueoConContrasenaCorrecta, aviso.Asunto);
+        Assert.Equal(0, AvisosDeBloqueo());
+        var aviso = Assert.Single(_cola.Encoladas, n => n.Tipo == TipoNotificacion.MfaCodigoFallido);
+        Assert.Equal(u.Id, aviso.DestinatarioId);
+        Assert.Equal(ServicioMfa.AsuntoDelCodigoFallido, aviso.Asunto);
     }
 
     /// <summary>
     /// Si ese dia ya salio el aviso comun (bloqueo por contraseñas), el de «alguien tiene tu
-    /// contraseña» igual tiene que llegar: es otra noticia, y peor.
+    /// contraseña» igual tiene que llegar: es otra noticia, y peor. Va con otra clave.
     /// </summary>
     [Fact]
-    public async Task El_aviso_de_contrasena_correcta_llega_aunque_ese_dia_ya_saliera_el_comun()
+    public async Task El_aviso_del_codigo_fallido_llega_aunque_ese_dia_ya_saliera_el_comun()
     {
         var u = UnaCuenta();
         _reloj.Avanzar(TimeSpan.FromHours(1) - TimeSpan.FromTicks(_reloj.Ahora.TimeOfDay.Ticks)); // 01:00 UTC
@@ -134,13 +138,10 @@ public class AvisoDeBloqueoPruebas
         Assert.Equal(1, AvisosDeBloqueo());
         _reloj.Avanzar(ServicioSesion.DuracionDelBloqueo);
 
-        for (var i = 0; i < ServicioSesion.IntentosParaBloquear; i++)
-        {
-            var desafio = (await _sesion.EntrarAsync(new IniciarSesionCmd("rosa@correo.cl", Clave))).Valor!.Desafio!;
-            Assert.False((await _mfa.SegundoPasoAsync(new SegundoPasoCmd(desafio.Desafio, "ZZZZZ-ZZZZZ"))).Exito);
-        }
+        var desafio = (await _sesion.EntrarAsync(new IniciarSesionCmd("rosa@correo.cl", Clave))).Valor!.Desafio!;
+        Assert.False((await _mfa.SegundoPasoAsync(new SegundoPasoCmd(desafio.Desafio, "ZZZZZ-ZZZZZ"))).Exito);
 
-        Assert.Equal(2, AvisosDeBloqueo());
+        Assert.Single(_cola.Encoladas, n => n.Tipo == TipoNotificacion.MfaCodigoFallido);
     }
 
     [Fact]

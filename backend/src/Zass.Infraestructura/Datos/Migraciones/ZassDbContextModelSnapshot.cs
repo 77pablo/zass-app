@@ -18,7 +18,7 @@ namespace Zass.Infraestructura.Datos.Migraciones
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
@@ -5936,6 +5936,10 @@ namespace Zass.Infraestructura.Datos.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("mfa_activado_en");
 
+                    b.Property<int>("MfaBloqueosSeguidos")
+                        .HasColumnType("integer")
+                        .HasColumnName("mfa_bloqueos_seguidos");
+
                     b.PrimitiveCollection<string[]>("MfaCodigosRespaldo")
                         .HasColumnType("text[]")
                         .HasColumnName("mfa_codigos_respaldo");
@@ -5948,6 +5952,10 @@ namespace Zass.Infraestructura.Datos.Migraciones
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("mfa_desafio_hash");
+
+                    b.Property<int>("MfaFallosSeguidos")
+                        .HasColumnType("integer")
+                        .HasColumnName("mfa_fallos_seguidos");
 
                     b.Property<DateTime?>("MfaRevocacionExpiraEn")
                         .HasColumnType("timestamp with time zone")

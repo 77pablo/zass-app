@@ -34,6 +34,7 @@ public class PreferenciasAvisoPruebas
     [InlineData(TipoNotificacion.MfaCodigosRegenerados)]
     [InlineData(TipoNotificacion.MfaQuitadoPorAdministrador)]
     [InlineData(TipoNotificacion.CuentaBloqueadaPorIntentos)]
+    [InlineData(TipoNotificacion.MfaCodigoFallido)]
     public void Los_avisos_con_token_no_se_configuran(TipoNotificacion tipo) =>
         Assert.False(PreferenciasAviso.Configurable(tipo));
 
@@ -50,6 +51,7 @@ public class PreferenciasAvisoPruebas
             TipoNotificacion.MfaDesactivado, TipoNotificacion.MfaCodigosRegenerados,
             TipoNotificacion.MfaQuitadoPorAdministrador,
             TipoNotificacion.CuentaBloqueadaPorIntentos,
+            TipoNotificacion.MfaCodigoFallido,
         }.OrderBy(t => t), fijos);
     }
 

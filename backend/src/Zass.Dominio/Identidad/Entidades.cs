@@ -43,6 +43,16 @@ public class Usuario
 
     public bool EstaBloqueada(DateTime ahora) => BloqueadaHasta is { } hasta && hasta > ahora;
 
+    // Auditoria 17-dic-2026, hallazgo 4 (decision de Pablo): el segundo paso del inicio de sesion
+    // con MFA lleva su PROPIO contador, aparte del de la contraseña. Quien falla ahi ya escribio
+    // bien la contraseña: 5 codigos malos seguidos bloquean (el mismo BloqueadaHasta de arriba), y
+    // cada bloqueo seguido dura el doble, con tope de 24 h. Entrar bien por el segundo paso pone
+    // los dos en cero. Tambien los cambia SQL atomico (RepositorioUsuariosEfCore), no esta clase.
+    /// <summary>Codigos malos seguidos en el segundo paso desde el ultimo bloqueo o entrada correcta.</summary>
+    public int MfaFallosSeguidos { get; set; }
+    /// <summary>Bloqueos del segundo paso seguidos, sin una entrada correcta entre medio: fija cuanto dura el proximo.</summary>
+    public int MfaBloqueosSeguidos { get; set; }
+
     // Verificacion en dos pasos con TOTP (decision de Pablo, 22-nov-2026): obligatoria para
     // los roles del panel interno y opcional para el resto. El secreto se guarda cifrado con
     // AES-256-GCM (ICifradoDeDatos), nunca en claro. Quien cambia el ultimo paso aceptado, los
@@ -94,6 +104,9 @@ public class Usuario
         MfaDesafioExpiraEn = null;
         MfaRevocacionHash = null;
         MfaRevocacionExpiraEn = null;
+        // Sin verificacion no hay segundo paso: lo que quedaba de su escalada ya no tiene sentido.
+        MfaFallosSeguidos = 0;
+        MfaBloqueosSeguidos = 0;
     }
 
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;

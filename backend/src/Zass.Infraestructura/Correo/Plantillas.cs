@@ -104,7 +104,8 @@ public static class Plantillas
              or TipoNotificacion.MfaDesactivado
              or TipoNotificacion.MfaCodigosRegenerados
              or TipoNotificacion.MfaQuitadoPorAdministrador
-             or TipoNotificacion.CuentaBloqueadaPorIntentos;
+             or TipoNotificacion.CuentaBloqueadaPorIntentos
+             or TipoNotificacion.MfaCodigoFallido;
 
     /// <summary>
     /// Los que llevan un secreto en la carga. Importa porque de esos el cuerpo se purga en
@@ -148,6 +149,10 @@ public static class Plantillas
         TipoNotificacion.CuentaBloqueadaPorIntentos => CuentaBloqueadaPorIntentos(
             nombre, EnlaceParaPedirContrasena(urlPublica),
             conContrasenaCorrecta: CargaDeAviso.LeerCampo(carga, "contrasenaCorrecta") == "si"),
+        // Auditoria 17-dic-2026, hallazgo 4. No pide nada de la carga: el enlace es fijo.
+        // La hora va en la carga, ya en hora de Chile. Sin ella sale igual, sin inventar una hora.
+        TipoNotificacion.MfaCodigoFallido => MfaCodigoFallido(
+            nombre, CargaDeAviso.LeerCampo(carga, "hora"), EnlaceParaPedirContrasena(urlPublica)),
         // Con el token (desde el 25-nov-2026) lleva el enlace «No fui yo». Sin el —los encolados
         // antes, o una carga ya purgada— sale el texto anterior, que manda a cambiar la contraseña.
         TipoNotificacion.MfaActivado => CargaDeAviso.LeerToken(carga) is { } tr
@@ -399,6 +404,46 @@ public static class Plantillas
             "Crear una contraseña nueva", enlaceContrasena,
             pie);
         return new(Zass.Aplicacion.Identidad.ServicioSesion.AsuntoDelBloqueoConContrasenaCorrecta, texto, html);
+    }
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 4: alguien escribio bien la contraseña y fallo el codigo del
+    /// segundo paso. Sale con el PRIMER fallo del dia, no al bloquear: lo urgente es que la dueña
+    /// cambie la contraseña. No dice cuanto dura el bloqueo porque crece con cada bloqueo seguido.
+    /// </summary>
+    public static CorreoRenderizado MfaCodigoFallido(string nombre, string? hora, string enlaceContrasena)
+    {
+        // Texto aprobado por Pablo el 17-dic-2026 (opcion A). Neutro: no dice «alguien», que da por
+        // hecho a otra persona. Sin «no tienes que hacer nada»: sale UNA vez al dia, y un «no hagas
+        // nada» por la mañana taparia un intento ajeno por la tarde. El 5 sale de la constante.
+        const string intento =
+            "se ingresó bien la contraseña de tu cuenta de ZASS!, pero el código de la verificación "
+            + "en dos pasos no fue correcto, así que no se pudo entrar.";
+        var parrafo = hora is { Length: > 0 }
+            ? $"Hoy a las {hora} {intento}"
+            : char.ToUpperInvariant(intento[0]) + intento[1..];
+        var fuisteTu =
+            "¿Fuiste tú? Si te equivocaste de código, puedes ignorar este correo. Después de "
+            + $"{Zass.Aplicacion.Identidad.ServicioMfa.FallosDelSegundoPasoParaBloquear} códigos incorrectos "
+            + "seguidos bloqueamos la cuenta un rato, para protegerla.";
+        const string noFuisteTu =
+            "¿No fuiste tú? Otra persona conoce tu contraseña. Crea una nueva ahora mismo y no la uses "
+            + "en ningún otro sitio.";
+        const string pie = "Crear una contraseña nueva también desbloquea la cuenta.";
+        var texto =
+            $"Hola {nombre}:\n\n" +
+            $"{parrafo}\n\n{fuisteTu}\n\n{noFuisteTu}\n\n{enlaceContrasena}\n\n" +
+            $"{pie}\n\n" +
+            "— El equipo de ZASS!";
+        // El titulo sale del asunto aprobado; el boton es el del texto aprobado.
+        var html = Marco(
+            "Intento de ingreso a tu cuenta",
+            $"Hola {H(nombre)}:",
+            parrafo,
+            "Crear una contraseña nueva", enlaceContrasena,
+            pie,
+            masParrafos: [fuisteTu, noFuisteTu]);
+        return new(Zass.Aplicacion.Identidad.ServicioMfa.AsuntoDelCodigoFallido, texto, html);
     }
 
     /// <summary>
@@ -918,8 +963,10 @@ public static class Plantillas
 
     private static string Marco(string titulo, string saludo, string parrafo,
         string textoBoton, string enlace, string aviso,
-        string? textoOtroEnlace = null, string? otroEnlace = null)
+        string? textoOtroEnlace = null, string? otroEnlace = null, string[]? masParrafos = null)
     {
+        // Parrafos extra antes del boton: solo los usa el aviso del codigo fallido.
+        var mas = string.Concat((masParrafos ?? []).Select(p => $"<p style=\"margin:0 0 24px;\">{H(p)}</p>\n"));
         var e = H(enlace);
         // Un segundo enlace, como texto y no como boton: solo lo usa el aviso del RUT repetido.
         var otro = textoOtroEnlace is not null && otroEnlace is not null
@@ -937,7 +984,7 @@ public static class Plantillas
 <h1 style="margin:0 0 16px;font-size:20px;color:{Tinta};">{H(titulo)}</h1>
 <p style="margin:0 0 12px;">{saludo}</p>
 <p style="margin:0 0 24px;">{H(parrafo)}</p>
-<p style="margin:0 0 24px;"><a href="{e}" style="display:inline-block;background:{Amarillo};color:{Tinta};font-weight:bold;text-decoration:none;padding:12px 24px;border-radius:6px;">{H(textoBoton)}</a></p>
+{mas}<p style="margin:0 0 24px;"><a href="{e}" style="display:inline-block;background:{Amarillo};color:{Tinta};font-weight:bold;text-decoration:none;padding:12px 24px;border-radius:6px;">{H(textoBoton)}</a></p>
 <p style="margin:0 0 12px;font-size:14px;">Si el botón no funciona, copia y pega este enlace en tu navegador:<br><a href="{e}" style="color:{Tinta};word-break:break-all;">{e}</a></p>
 {otro}<p style="margin:0;font-size:14px;">{H(aviso)}</p>
 </td></tr></table></td></tr></table></body></html>
