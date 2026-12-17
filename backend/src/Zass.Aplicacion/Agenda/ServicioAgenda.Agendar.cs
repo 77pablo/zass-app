@@ -88,7 +88,11 @@ public sealed partial class ServicioAgenda : IServicioAgenda
             if (bloqueos.Any(x => x.DesdeEn < bloque.FinEn && bloque.InicioEn < x.HastaEn))
                 return Resultado.Falla<CitaDto>(Fallas.Conflicto, "El prestador bloqueó ese horario.");
 
-            // Flujo 4E, RN-S4-06.
+            // Flujo 4E, RN-S4-06. Primero el turno de la pareja (auditoría 17-dic-2026, hallazgo
+            // 6): con solo el candado del bloque, pedidos simultáneos a horas distintas contaban
+            // cero todos y una cuenta se quedaba con la agenda entera. No hay riesgo de abrazo
+            // mortal: cada pedido tiene UN bloque y siempre lo toma antes que este turno.
+            await _repo.TomarTurnoDeParejaAsync(cmd.BuscadorId, o.PerfilPrestadorId, t);
             var activas = await _repo.CitasActivasEntreAsync(cmd.BuscadorId, o.PerfilPrestadorId, t);
             if (activas >= MaximoCitasActivasPorPrestador)
                 return Resultado.Falla<CitaDto>(Fallas.Conflicto,
