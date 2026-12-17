@@ -53,12 +53,21 @@ describe('guardar los datos (API-19)', () => {
   // la acepta. Mandar `direccion: null` es lo que le dice "no toques la ubicacion": si
   // este campo faltara o fuera otra cosa, guardar el nombre podria borrar lo que otra
   // pantalla pusiera mas adelante.
-  it('manda direccion, latitud y longitud en nulo para no tocar la ubicacion', async () => {
+  it('manda direccion en nulo para no tocar la ubicacion', async () => {
     await guardarDatos(datos, 0)
 
-    expect(enviar.mock.calls[0][1]).toMatchObject({
-      direccion: null, latitud: null, longitud: null,
-    })
+    expect(enviar.mock.calls[0][1]).toMatchObject({ direccion: null })
+  })
+
+  // Desde el PR #293 (auditoria de seguridad 17-dic, hallazgo 1) el cliente ya no fija el
+  // punto del prestador: API-19 no tiene latitud ni longitud y el servidor las ignora.
+  // Mandarlas, aunque sea en nulo, haria creer que el cliente todavia decide la ubicacion.
+  it('no manda latitud ni longitud (el punto no lo fija el cliente)', async () => {
+    await guardarDatos(datos, 0)
+
+    const cuerpo = enviar.mock.calls[0][1]
+    expect(Object.keys(cuerpo)).not.toContain('latitud')
+    expect(Object.keys(cuerpo)).not.toContain('longitud')
   })
 
   // Un campo vacio y un campo ausente no son lo mismo para la API: "" se guardaria como

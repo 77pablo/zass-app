@@ -82,6 +82,38 @@ public class ServicioIdentidadPruebas
         Assert.False(await _identidad.EsMismaPersonaAsync(pablo, ana));
     }
 
+    /// <summary>
+    /// Auditoria del 17-dic-2026, hallazgo 2. Un alias llega a la MISMA bandeja, asi que la
+    /// verificacion de correo no lo frena: con «+algo» o con puntos en Gmail un prestador se
+    /// abria una segunda cuenta y se reseñaba a si mismo.
+    /// </summary>
+    [Theory]
+    [InlineData("pablo@gmail.com", "pablo+resenas@gmail.com")]
+    [InlineData("pablo.espinoza@gmail.com", "pabloespinoza@gmail.com")]
+    [InlineData("PabloEspinoza@gmail.com", "pablo.espinoza+2@googlemail.com")]
+    [InlineData("ana@correo.cl", "ana+zass@correo.cl")]
+    public async Task EsMismaPersona_ve_detras_de_un_alias_del_mismo_correo(string correo, string alias)
+    {
+        var dueno = await RegistrarAsync(correo, "prestador");
+        var otra = await RegistrarAsync(alias, "buscador");
+
+        Assert.True(await _identidad.EsMismaPersonaAsync(dueno, otra));
+        Assert.True(await _identidad.EsMismaPersonaAsync(otra, dueno));
+    }
+
+    /// <summary>
+    /// Y no se pasa de largo: fuera de Gmail un punto SI distingue a dos personas
+    /// (pablo.e@ y pabloe@ de una empresa pueden ser dos casillas distintas).
+    /// </summary>
+    [Fact]
+    public async Task Fuera_de_Gmail_un_punto_distingue_a_dos_personas()
+    {
+        var una = await RegistrarAsync("pablo.e@correo.cl", "prestador");
+        var otra = await RegistrarAsync("pabloe@correo.cl", "buscador");
+
+        Assert.False(await _identidad.EsMismaPersonaAsync(una, otra));
+    }
+
     [Fact]
     public async Task La_ficha_publica_no_lleva_coordenadas_ni_el_correo_de_la_cuenta()
     {

@@ -475,19 +475,25 @@ public class BusquedaIntegracionPruebas : IDisposable
     }
 
     /// <summary>
-    /// Y cuando SI hay punto exacto, manda el punto y no el centroide. Es la mitad que
-    /// queda lista para el dia que exista N-08.
+    /// Cuando SI hay punto exacto, se mide a su CELDA de 0,01 grados y no al punto (auditoria
+    /// 17-dic, hallazgo 1). Hasta entonces esta prueba exigia precision de metros, que era
+    /// justo la fuga: con el radio fijo y el punto de busqueda movido de a metros se
+    /// triangulaba la casa. Dos prestadores a unos 300 m uno del otro, en la misma celda,
+    /// tienen que quedar EXACTAMENTE a la misma distancia.
     /// </summary>
     [Fact]
-    public async Task Con_punto_exacto_la_distancia_se_mide_al_punto()
+    public async Task Con_punto_exacto_se_mide_a_la_celda_y_no_a_la_casa()
     {
-        // A dos cuadras de la plaza, pero con la zona principal igual de siempre.
-        await UnPrestadorBuscableAsync(latitud: -38.7362, longitud: -72.5907);
+        var a = await UnPrestadorBuscableAsync(latitud: -38.7362, longitud: -72.5907);
+        var b = await UnPrestadorBuscableAsync(latitud: -38.7385, longitud: -72.5885);
 
-        var fila = Assert.Single(await BuscarDesdeLaPlazaAsync());
+        var filas = await BuscarDesdeLaPlazaAsync();
 
-        Assert.NotNull(fila.Metros);
-        Assert.InRange(fila.Metros!.Value, 0, 150);
+        Assert.Equal(2, filas.Count);
+        var metrosA = filas.Single(f => f.Id == a.Id).Metros;
+        var metrosB = filas.Single(f => f.Id == b.Id).Metros;
+        Assert.NotNull(metrosA);
+        Assert.Equal(metrosA, metrosB);
     }
 
     [Fact]
@@ -527,9 +533,13 @@ public class BusquedaIntegracionPruebas : IDisposable
     [Fact]
     public async Task El_cursor_pagina_sin_repetir_ni_saltarse_a_nadie()
     {
+        // Tramos distintos medidos a la CELDA de 0,01 grados (desde #293): 0,2 km cae a 657 m
+        // (tramo 0), 2,2 km a 1.768 m (tramo 2) y 2,61 km a 2.880 m (tramo 3). Antes B estaba
+        // a 1,1 km, que cae en la MISMA celda que A: empataban y el orden lo decidia el
+        // identificador al azar, asi que la prueba pasaba o fallaba segun la corrida.
         var (laA, loA) = AlNorteDeLaPlaza(0.2);    // tramo 0
-        var (laB, loB) = AlNorteDeLaPlaza(1.1);    // tramo 1
-        var (laC, loC) = AlNorteDeLaPlaza(2.2);    // tramo 2
+        var (laB, loB) = AlNorteDeLaPlaza(2.2);    // tramo 2
+        var (laC, loC) = AlNorteDeLaPlaza(2.61);   // tramo 3
         var a = await UnPrestadorBuscableAsync(latitud: laA, longitud: loA);
         var b = await UnPrestadorBuscableAsync(latitud: laB, longitud: loB);
         var c = await UnPrestadorBuscableAsync(latitud: laC, longitud: loC);
@@ -537,6 +547,11 @@ public class BusquedaIntegracionPruebas : IDisposable
         var primera = await BuscarDesdeLaPlazaAsync(Consulta(_reloj.Ahora, limite: 2));
         var segunda = await BuscarDesdeLaPlazaAsync(
             Consulta(_reloj.Ahora, limite: 2), desde: Posicion(primera[^1]));
+
+        // La premisa, comprobada: si alguien mueve un punto a la celda de otro, esto cae SIEMPRE,
+        // en vez de dejar una prueba que pasa o falla segun el identificador que toco.
+        var tramos = primera.Concat(segunda).Select(f => f.Tramo).ToArray();
+        Assert.Equal(tramos.Distinct().Count(), tramos.Length);
 
         Assert.Equal(new[] { a.Id, b.Id }, primera.Select(f => f.Id).ToArray());
         Assert.Equal(c.Id, Assert.Single(segunda).Id);
@@ -690,11 +705,13 @@ public class BusquedaIntegracionPruebas : IDisposable
     [Fact]
     public async Task Dentro_del_mismo_tramo_manda_la_calidad_y_no_la_distancia_exacta()
     {
-        var (laCerca, loCerca) = AlNorteDeLaPlaza(2.61);    // "a 3 km"
-        var (laLejos, loLejos) = AlNorteDeLaPlaza(3.45);    // tambien "a 3 km"
-        var mas_cerca_sin_sello = await UnPrestadorBuscableAsync(latitud: laCerca, longitud: loCerca);
+        // Desde el 17-dic la distancia se mide a la CELDA de 0,01 grados del punto, no al punto
+        // (auditoria, hallazgo 1). Por eso los dos puntos se eligen por su celda, y bien adentro
+        // de ella: la celda (-38,74; -72,62) queda a 2.607 m y la (-38,74; -72,63) a 3.465 m.
+        // Las dos son "a 3 km", y entre ellas hay ~860 m que la calidad tiene que ganarle.
+        var mas_cerca_sin_sello = await UnPrestadorBuscableAsync(latitud: -38.7412, longitud: -72.6188);
         var mas_lejos_con_sello = await UnPrestadorBuscableAsync(
-            latitud: laLejos, longitud: loLejos, conCredencialVerificada: true);
+            latitud: -38.7388, longitud: -72.6312, conCredencialVerificada: true);
 
         var filas = await BuscarDesdeLaPlazaAsync();
 
@@ -706,12 +723,31 @@ public class BusquedaIntegracionPruebas : IDisposable
             filas.Select(f => f.Id).ToArray());
     }
 
+    /// <summary>
+    /// El costo aceptado del redondeo (decision de Pablo, 17-dic-2026: celda de 0,01 grados,
+    /// unos 1,1 km): en el borde de una franja la distancia mostrada puede correrse UNA. Un
+    /// prestador a 3,45 km reales al norte de la plaza cae en la celda (-38,71; -72,59), a unos
+    /// 3,99 km, y se muestra "a 4 km". Literal a proposito: si alguien achica o agranda la celda
+    /// sin decidirlo, esta prueba cae y lo obliga a mirar este comentario.
+    /// </summary>
+    [Fact]
+    public async Task El_redondeo_a_la_celda_puede_correr_la_distancia_una_franja()
+    {
+        var (lat, lon) = AlNorteDeLaPlaza(3.45);
+        await UnPrestadorBuscableAsync(latitud: lat, longitud: lon);
+
+        var fila = Assert.Single(await BuscarDesdeLaPlazaAsync());
+
+        Assert.Equal(4, fila.Tramo);
+        Assert.InRange(fila.Metros!.Value, 3_950, 4_030);
+    }
+
     /// <summary>En OTRO tramo, en cambio, manda la distancia aunque el mas lejano tenga sello.</summary>
     [Fact]
     public async Task En_otro_tramo_manda_la_distancia_aunque_el_lejano_este_verificado()
     {
         var (laCerca, loCerca) = AlNorteDeLaPlaza(0.45);    // "a menos de 1 km"
-        var (laLejos, loLejos) = AlNorteDeLaPlaza(3.45);    // "a 3 km"
+        var (laLejos, loLejos) = AlNorteDeLaPlaza(3.45);    // "a 4 km" una vez redondeado a la celda
         var cerca = await UnPrestadorBuscableAsync(latitud: laCerca, longitud: loCerca);
         var lejos = await UnPrestadorBuscableAsync(
             latitud: laLejos, longitud: loLejos, conCredencialVerificada: true);

@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { olvidarCsrf } from '../api/cliente'
 import { Contexto, type EstadoDeSesion, type Usuario } from '../sesion/contexto'
+import { destinoDe } from '../sesion/destino'
 import { Planes } from './Planes'
 
 /*
@@ -143,9 +144,18 @@ function sesion(estado: EstadoDeSesion, roles: string[] = []) {
   return { estado, usuario, recargar: async () => {}, salir: async () => {} }
 }
 
-/** Muestra a qué ruta se navegó (la pantalla de pago simulada no existe en esta prueba). */
+/**
+ * Muestra a qué ruta se navegó (la pantalla de pago simulada no existe en esta prueba) y el
+ * destino que CrearCuenta y Entrar sacarían del estado, con la misma función que usan ellas.
+ */
 function Ruta() {
-  return <p>RUTA:{useLocation().pathname}</p>
+  const { pathname, state } = useLocation()
+  return (
+    <>
+      <p>RUTA:{pathname}</p>
+      <p>{`DESTINO:${destinoDe(state) ?? 'ninguno'}`}</p>
+    </>
+  )
 }
 
 function pintar(valor = sesion('fuera')) {
@@ -321,12 +331,38 @@ describe('Planes', () => {
     expect(screen.queryByRole('button', { name: /quiero mi cupo/i })).toBeNull()
   })
 
-  it('sin sesión invita a crear cuenta y a volver aquí', async () => {
+  it('la descripción para buscadores dice 3 meses gratis, como la página, y no «el primer mes»', async () => {
+    pintar()
+    await screen.findByText('ZASS! Profesional')
+
+    const descripcion = document.head.querySelector<HTMLMetaElement>('meta[name="description"]')!.content
+    expect(descripcion).toContain('3 meses gratis')
+    expect(descripcion).not.toMatch(/primer mes/i)
+  })
+
+  /*
+   * Defecto 10 del informe JQ-7: el enlace iba a /crear-cuenta?volver=/planes, y nadie lee
+   * «volver»: CrearCuenta y Entrar toman el destino del ESTADO de navegación (destinoDe). La
+   * prueba anterior solo miraba que el href dijera «planes», y pasaba con el defecto vivo.
+   * Aquí se sigue el camino de verdad: clic, y lo que destinoDe saca en /crear-cuenta.
+   */
+  it('sin sesión «Crear mi cuenta» lleva a crear cuenta y, después, de vuelta a /planes', async () => {
     pintar(sesion('fuera'))
 
-    const enlace = await screen.findByRole('link', { name: /crear mi cuenta/i })
-    expect(enlace.getAttribute('href')).toContain('/crear-cuenta')
-    expect(enlace.getAttribute('href')).toContain('planes')
+    await userEvent.click(await screen.findByRole('link', { name: /crear mi cuenta/i }))
+
+    expect(await screen.findByText('RUTA:/crear-cuenta')).toBeTruthy()
+    expect(screen.getByText('DESTINO:/planes')).toBeTruthy()
+  })
+
+  it('sin sesión «Quiero este plan» de una columna también vuelve a /planes', async () => {
+    pintar(sesion('fuera'))
+
+    const [primero] = await screen.findAllByRole('link', { name: /quiero este plan/i })
+    await userEvent.click(primero)
+
+    expect(await screen.findByText('RUTA:/crear-cuenta')).toBeTruthy()
+    expect(screen.getByText('DESTINO:/planes')).toBeTruthy()
   })
 
   it('con sesión pero sin ficha de prestador manda a publicarla primero', async () => {

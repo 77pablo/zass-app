@@ -228,6 +228,40 @@ public class AgendaIntegracionPruebas : IAsyncLifetime
     }
 
     /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 6. RN-S4-06 (como mucho 3 horas activas con el mismo
+    /// prestador) se contaba bajo el candado del BLOQUE: ocho pedidos simultaneos de la misma
+    /// persona a ocho horas distintas tomaban ocho candados distintos, los ocho contaban cero y
+    /// los ocho pasaban. Asi una sola cuenta se quedaba con la agenda entera de un prestador.
+    /// Tienen que pasar exactamente tres; los demas, 409.
+    /// </summary>
+    [Fact]
+    public async Task La_misma_persona_pidiendo_ocho_horas_a_la_vez_se_queda_con_tres()
+    {
+        var bloques = new List<Guid>();
+        for (var i = 0; i < 8; i++)
+            bloques.Add(await UnBloqueLibreAsync(_reloj.Ahora.AddDays(1).AddHours(i)));
+        var replicas = bloques.Select(_ => UnaReplica()).ToList();
+
+        // Task.Run y una barrera, como en la prueba de las diez personas: sin ellas los pedidos
+        // se encadenan y la carrera no ocurre.
+        using var partida = new Barrier(replicas.Count);
+        var resultados = await Task.WhenAll(replicas.Zip(bloques).Select(par => Task.Run(() =>
+        {
+            partida.SignalAndWait();
+            return par.First.Agenda.AgendarAsync(new AgendarCmd(
+                _usuarioBuscador, par.Second, $"acaparar-{Guid.NewGuid():N}", null));
+        })));
+
+        Assert.Equal(3, resultados.Count(r => r.Exito));
+        Assert.All(resultados.Where(r => !r.Exito), r => Assert.Equal(Fallas.Conflicto, r.Codigo));
+
+        using var ctx = ContextoDePrueba.Crear();
+        Assert.Equal(3, await ctx.Citas.CountAsync(c => c.BuscadorId == _usuarioBuscador
+            && c.PerfilPrestadorId == _perfil
+            && (c.Estado == EstadoCita.Solicitada || c.Estado == EstadoCita.Confirmada)));
+    }
+
+    /// <summary>
     /// R-1, la capa que no depende del código. Se salta el servicio entero y se insertan dos
     /// citas activas sobre el mismo bloque a mano: la base tiene que rechazar la segunda.
     ///

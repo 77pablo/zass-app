@@ -171,17 +171,8 @@ public sealed class ValidadorEditarPerfilPrestador : AbstractValidator<EditarPer
             .MaximumLength(Limites.UrlMaxima)
             .When(x => !string.IsNullOrWhiteSpace(x.SitioWeb));
 
-        RuleFor(x => x.Latitud).InclusiveBetween(-90, 90).When(x => x.Latitud is not null);
-        RuleFor(x => x.Longitud).InclusiveBetween(-180, 180).When(x => x.Longitud is not null);
-
-        // Media coordenada no ubica nada, y dejarla pasar llenaria la columna generada
-        // de nulos silenciosos.
-        RuleFor(x => x.Longitud)
-            .NotNull().WithMessage("Si viene la latitud, tiene que venir la longitud.")
-            .When(x => x.Latitud is not null);
-        RuleFor(x => x.Latitud)
-            .NotNull().WithMessage("Si viene la longitud, tiene que venir la latitud.")
-            .When(x => x.Longitud is not null);
+        // Sin reglas de latitud ni longitud: ya no vienen en la peticion. El punto lo calcula
+        // el servidor geocodificando la direccion (CU-03 paso 5; auditoria 17-dic, hallazgo 1).
     }
 
     private static bool EsMovilChileno(string? valor) =>
