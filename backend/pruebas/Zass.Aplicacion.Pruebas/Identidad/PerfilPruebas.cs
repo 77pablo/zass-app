@@ -19,7 +19,6 @@ public class PerfilPruebas
     private readonly ColaEnMemoria _cola = new();
     private readonly AuditoriaEnMemoria _auditoria = new();
     private readonly CifradoDeJuguete _cifrado = new();
-    private readonly GeocodificadorApagado _geocodificador = new();
     private readonly ServicioRegistro _registro;
     private readonly ServicioPerfiles _perfiles;
 
@@ -34,7 +33,7 @@ public class PerfilPruebas
         _registro = new ServicioRegistro(
             usuarios, repoPerfiles, _base, _hash, _secretos, _reloj, _cola, _auditoria, filtradas);
         _perfiles = new ServicioPerfiles(
-            usuarios, repoPerfiles, _base, _reloj, _cifrado, _cola, _auditoria, _geocodificador);
+            usuarios, repoPerfiles, _base, _reloj, _cifrado, _cola, _auditoria);
 
         _base.Rubros.Add(new Rubro { Id = 1, Codigo = "legal", Nombre = "Legal" });
         _base.Zonas.Add(new Zona { Id = 7, Nombre = "Amanecer", Sector = "Norte" });
@@ -361,46 +360,25 @@ public class PerfilPruebas
     }
 
     /// <summary>
-    /// Auditoría del 17-dic-2026, hallazgo 1. CU-03 paso 5: la dirección la geocodifica EL
-    /// SISTEMA (A-07, CS-10). Unas coordenadas mandadas por el cliente dejaban a cualquier
-    /// prestador ponerse donde quisiera y salir primero en un barrio donde no atiende.
+    /// Auditoria del 17-dic-2026, hallazgo 1: el cliente ya no pone el punto. Una direccion
+    /// nueva deja la ubicacion declarada y BORRA el punto que hubiera, porque describia la
+    /// direccion anterior. El dia de N-08 lo pondra el geocodificador del servidor.
     /// </summary>
     [Fact]
-    public async Task Sin_geocodificador_la_ubicacion_queda_declarada_y_sin_coordenadas()
+    public async Task Una_direccion_nueva_deja_la_ubicacion_declarada_y_borra_el_punto_viejo()
     {
         var (usuarioId, perfil) = await PrestadorAsync();
+        perfil.Latitud = -38.7359;
+        perfil.Longitud = -72.5904;
+        perfil.OrigenUbicacion = OrigenUbicacion.Geocodificada;
 
         var r = await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
             perfil.Version, direccion: "Avenida Alemania 0231"));
 
         Assert.True(r.Exito, r.Mensaje);
-        Assert.Equal(1, _geocodificador.Llamadas);
         Assert.Null(perfil.Latitud);
         Assert.Null(perfil.Longitud);
         Assert.Equal(OrigenUbicacion.Declarada, perfil.OrigenUbicacion);
-    }
-
-    /// <summary>
-    /// El dia que exista N-08: el punto guardado es el que calcula el SERVIDOR con la
-    /// direccion, y la ubicacion queda como geocodificada.
-    /// </summary>
-    [Fact]
-    public async Task Con_geocodificador_se_guarda_el_punto_que_calcula_el_servidor()
-    {
-        var (usuarioId, perfil) = await PrestadorAsync();
-        var geocodificador = new GeocodificadorFalso(new Punto(-38.7359, -72.5904));
-        var perfiles = new ServicioPerfiles(
-            new RepositorioUsuariosEnMemoria(_base), new RepositorioPerfilesEnMemoria(_base),
-            _base, _reloj, _cifrado, _cola, _auditoria, geocodificador);
-
-        var r = await perfiles.EditarPrestadorAsync(usuarioId, Edicion(
-            perfil.Version, direccion: "  Avenida Alemania 0231  "));
-
-        Assert.True(r.Exito, r.Mensaje);
-        Assert.Equal("Avenida Alemania 0231", geocodificador.UltimaDireccion);
-        Assert.Equal(-38.7359, perfil.Latitud);
-        Assert.Equal(-72.5904, perfil.Longitud);
-        Assert.Equal(OrigenUbicacion.Geocodificada, perfil.OrigenUbicacion);
     }
 
     private static EditarPerfilPrestadorCmd Edicion(

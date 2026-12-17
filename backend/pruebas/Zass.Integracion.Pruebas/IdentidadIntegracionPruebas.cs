@@ -56,8 +56,7 @@ public class IdentidadIntegracionPruebas : IDisposable
         _cuenta = ArmadoDeCuentaReal.Crear(
             ctx, _hash, _secretos, _reloj, cola, auditor, unidad, _sesion, filtradas);
         _perfiles = new ServicioPerfiles(
-            usuarios, perfiles, unidad, _reloj, _cifrado, cola, auditor,
-            new GeocodificadorNoDisponible());
+            usuarios, perfiles, unidad, _reloj, _cifrado, cola, auditor);
     }
 
     public void Dispose() => _prueba.Dispose();
