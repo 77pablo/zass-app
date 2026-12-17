@@ -56,7 +56,8 @@ public class IdentidadIntegracionPruebas : IDisposable
         _cuenta = ArmadoDeCuentaReal.Crear(
             ctx, _hash, _secretos, _reloj, cola, auditor, unidad, _sesion, filtradas);
         _perfiles = new ServicioPerfiles(
-            usuarios, perfiles, unidad, _reloj, _cifrado, cola, auditor);
+            usuarios, perfiles, unidad, _reloj, _cifrado, cola, auditor,
+            new GeocodificadorNoDisponible());
     }
 
     public void Dispose() => _prueba.Dispose();
@@ -98,7 +99,7 @@ public class IdentidadIntegracionPruebas : IDisposable
         var edicion = await _perfiles.EditarPrestadorAsync(usuarioId, new EditarPerfilPrestadorCmd(
             NombrePublico: _nombre, Descripcion: "Derecho de familia", RubroId: perfil.RubroId,
             TelefonoPublico: "+56912345678", CorreoPublico: null, Whatsapp: null, SitioWeb: null,
-            Direccion: "Avenida Alemania 0231", Latitud: -38.74, Longitud: -72.60,
+            Direccion: "Avenida Alemania 0231",
             Version: perfil.Version));
         Assert.True(edicion.Exito, edicion.Mensaje);
 

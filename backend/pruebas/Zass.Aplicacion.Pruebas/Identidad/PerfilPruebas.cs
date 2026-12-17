@@ -19,6 +19,7 @@ public class PerfilPruebas
     private readonly ColaEnMemoria _cola = new();
     private readonly AuditoriaEnMemoria _auditoria = new();
     private readonly CifradoDeJuguete _cifrado = new();
+    private readonly GeocodificadorApagado _geocodificador = new();
     private readonly ServicioRegistro _registro;
     private readonly ServicioPerfiles _perfiles;
 
@@ -33,7 +34,7 @@ public class PerfilPruebas
         _registro = new ServicioRegistro(
             usuarios, repoPerfiles, _base, _hash, _secretos, _reloj, _cola, _auditoria, filtradas);
         _perfiles = new ServicioPerfiles(
-            usuarios, repoPerfiles, _base, _reloj, _cifrado, _cola, _auditoria);
+            usuarios, repoPerfiles, _base, _reloj, _cifrado, _cola, _auditoria, _geocodificador);
 
         _base.Rubros.Add(new Rubro { Id = 1, Codigo = "legal", Nombre = "Legal" });
         _base.Zonas.Add(new Zona { Id = 7, Nombre = "Amanecer", Sector = "Norte" });
@@ -87,8 +88,6 @@ public class PerfilPruebas
             Whatsapp: null,
             SitioWeb: null,
             Direccion: null,
-            Latitud: null,
-            Longitud: null,
             Version: perfil.Version));
 
         Assert.True(r.Exito, r.Mensaje);
@@ -133,13 +132,12 @@ public class PerfilPruebas
         var (usuarioId, perfil) = await PrestadorAsync();
 
         await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
-            perfil.Version, direccion: "Avenida Alemania 0231", latitud: -38.74, longitud: -72.60));
+            perfil.Version, direccion: "Avenida Alemania 0231"));
 
         Assert.NotNull(perfil.DireccionCifrada);
         var comoTexto = System.Text.Encoding.UTF8.GetString(perfil.DireccionCifrada!);
         Assert.DoesNotContain("Alemania", comoTexto);
         Assert.Equal("Avenida Alemania 0231", _cifrado.Descifrar(perfil.DireccionCifrada!));
-        Assert.Equal(-38.74, perfil.Latitud);
     }
 
     [Fact]
@@ -150,7 +148,7 @@ public class PerfilPruebas
         var (usuarioId, perfil) = await PrestadorAsync();
         CompletarMinimoPublicable(perfil);
         await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
-            perfil.Version, direccion: "Avenida Alemania 0231", latitud: -38.74, longitud: -72.60));
+            perfil.Version, direccion: "Avenida Alemania 0231"));
 
         var r = await _perfiles.MiPerfilPrestadorAsync(usuarioId);
 
@@ -368,25 +366,47 @@ public class PerfilPruebas
     /// prestador ponerse donde quisiera y salir primero en un barrio donde no atiende.
     /// </summary>
     [Fact]
-    public async Task Las_coordenadas_que_manda_el_cliente_no_se_guardan()
+    public async Task Sin_geocodificador_la_ubicacion_queda_declarada_y_sin_coordenadas()
     {
         var (usuarioId, perfil) = await PrestadorAsync();
 
         var r = await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
-            perfil.Version, direccion: "Avenida Alemania 0231", latitud: -38.74, longitud: -72.60));
+            perfil.Version, direccion: "Avenida Alemania 0231"));
 
         Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal(1, _geocodificador.Llamadas);
         Assert.Null(perfil.Latitud);
         Assert.Null(perfil.Longitud);
         Assert.Equal(OrigenUbicacion.Declarada, perfil.OrigenUbicacion);
     }
 
+    /// <summary>
+    /// El dia que exista N-08: el punto guardado es el que calcula el SERVIDOR con la
+    /// direccion, y la ubicacion queda como geocodificada.
+    /// </summary>
+    [Fact]
+    public async Task Con_geocodificador_se_guarda_el_punto_que_calcula_el_servidor()
+    {
+        var (usuarioId, perfil) = await PrestadorAsync();
+        var geocodificador = new GeocodificadorFalso(new Punto(-38.7359, -72.5904));
+        var perfiles = new ServicioPerfiles(
+            new RepositorioUsuariosEnMemoria(_base), new RepositorioPerfilesEnMemoria(_base),
+            _base, _reloj, _cifrado, _cola, _auditoria, geocodificador);
+
+        var r = await perfiles.EditarPrestadorAsync(usuarioId, Edicion(
+            perfil.Version, direccion: "  Avenida Alemania 0231  "));
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal("Avenida Alemania 0231", geocodificador.UltimaDireccion);
+        Assert.Equal(-38.7359, perfil.Latitud);
+        Assert.Equal(-72.5904, perfil.Longitud);
+        Assert.Equal(OrigenUbicacion.Geocodificada, perfil.OrigenUbicacion);
+    }
+
     private static EditarPerfilPrestadorCmd Edicion(
         int version,
         string nombre = "Estudio Espinoza",
-        string? direccion = null,
-        double? latitud = null,
-        double? longitud = null) => new(
+        string? direccion = null) => new(
             NombrePublico: nombre,
             Descripcion: null,
             RubroId: 1,
@@ -395,7 +415,5 @@ public class PerfilPruebas
             Whatsapp: null,
             SitioWeb: null,
             Direccion: direccion,
-            Latitud: latitud,
-            Longitud: longitud,
             Version: version);
 }

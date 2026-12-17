@@ -15,8 +15,6 @@ public sealed record EditarPerfilPrestadorCmd(
     string? Whatsapp,
     string? SitioWeb,
     string? Direccion,
-    double? Latitud,
-    double? Longitud,
     int Version);
 
 /// <summary>
@@ -92,11 +90,14 @@ public sealed class ServicioPerfiles
     private readonly ICifradoDeDatos _cifrado;
     private readonly INotificaciones _avisos;
     private readonly IAuditor _auditor;
+    private readonly IGeocodificador _geocodificador;
 
     public ServicioPerfiles(
         IRepositorioUsuarios usuarios, IRepositorioPerfiles perfiles, IUnidadDeTrabajo unidad,
-        IRelojSistema reloj, ICifradoDeDatos cifrado, INotificaciones avisos, IAuditor auditor)
+        IRelojSistema reloj, ICifradoDeDatos cifrado, INotificaciones avisos, IAuditor auditor,
+        IGeocodificador geocodificador)
     {
+        _geocodificador = geocodificador;
         _usuarios = usuarios;
         _perfiles = perfiles;
         _unidad = unidad;
@@ -152,12 +153,20 @@ public sealed class ServicioPerfiles
         {
             // RN-S1-06. La direccion literal entra cifrada y no se indexa. Lo que se
             // consulta son latitud y longitud, que alimentan la columna geography.
-            perfil.DireccionCifrada = _cifrado.Cifrar(cmd.Direccion.Trim());
-            perfil.Latitud = cmd.Latitud;
-            perfil.Longitud = cmd.Longitud;
-            perfil.OrigenUbicacion = cmd.Latitud is null
-                ? OrigenUbicacion.Declarada
-                : OrigenUbicacion.Geocodificada;
+            //
+            // CU-03 paso 5: el punto lo calcula EL SISTEMA geocodificando la direccion (A-07,
+            // CS-10), nunca el cliente. Hasta el 17-dic-2026 se guardaban las coordenadas que
+            // llegaban en la peticion: cualquier prestador podia ponerse en el centro de un
+            // barrio y salir primero ahi (auditoria del 17-dic, hallazgo 1). Sin geocodificador
+            // (N-08 no existe todavia) la ubicacion queda declarada y se mide a su zona.
+            var direccion = cmd.Direccion.Trim();
+            perfil.DireccionCifrada = _cifrado.Cifrar(direccion);
+            var punto = await _geocodificador.GeocodificarAsync(direccion, ct);
+            perfil.Latitud = punto.Exito ? punto.Valor.Latitud : null;
+            perfil.Longitud = punto.Exito ? punto.Valor.Longitud : null;
+            perfil.OrigenUbicacion = punto.Exito
+                ? OrigenUbicacion.Geocodificada
+                : OrigenUbicacion.Declarada;
         }
 
         perfil.Version++;

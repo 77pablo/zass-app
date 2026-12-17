@@ -475,19 +475,25 @@ public class BusquedaIntegracionPruebas : IDisposable
     }
 
     /// <summary>
-    /// Y cuando SI hay punto exacto, manda el punto y no el centroide. Es la mitad que
-    /// queda lista para el dia que exista N-08.
+    /// Cuando SI hay punto exacto, se mide a su CELDA de 0,01 grados y no al punto (auditoria
+    /// 17-dic, hallazgo 1). Hasta entonces esta prueba exigia precision de metros, que era
+    /// justo la fuga: con el radio fijo y el punto de busqueda movido de a metros se
+    /// triangulaba la casa. Dos prestadores a unos 300 m uno del otro, en la misma celda,
+    /// tienen que quedar EXACTAMENTE a la misma distancia.
     /// </summary>
     [Fact]
-    public async Task Con_punto_exacto_la_distancia_se_mide_al_punto()
+    public async Task Con_punto_exacto_se_mide_a_la_celda_y_no_a_la_casa()
     {
-        // A dos cuadras de la plaza, pero con la zona principal igual de siempre.
-        await UnPrestadorBuscableAsync(latitud: -38.7362, longitud: -72.5907);
+        var a = await UnPrestadorBuscableAsync(latitud: -38.7362, longitud: -72.5907);
+        var b = await UnPrestadorBuscableAsync(latitud: -38.7385, longitud: -72.5885);
 
-        var fila = Assert.Single(await BuscarDesdeLaPlazaAsync());
+        var filas = await BuscarDesdeLaPlazaAsync();
 
-        Assert.NotNull(fila.Metros);
-        Assert.InRange(fila.Metros!.Value, 0, 150);
+        Assert.Equal(2, filas.Count);
+        var metrosA = filas.Single(f => f.Id == a.Id).Metros;
+        var metrosB = filas.Single(f => f.Id == b.Id).Metros;
+        Assert.NotNull(metrosA);
+        Assert.Equal(metrosA, metrosB);
     }
 
     [Fact]
