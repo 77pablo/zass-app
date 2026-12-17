@@ -37,3 +37,5 @@ ca75dca724c830f4a964fcd126f019174cb729de:frontend/src/paginas/MiSeguridad.prueba
 # PR #296 (MFA, auditoria 17-dic hallazgo 4), commit 4f1776c: el mismo vector de prueba publico del RFC 6238
 # («12345678901234567890» en Base32) que ya usan MfaPruebas.cs y CuentaPruebas.cs. No es un secreto.
 4f1776c3359669b8de70bfee20840463cac3a7c4:backend/pruebas/Zass.Aplicacion.Pruebas/Identidad/BloqueoDelSegundoPasoPruebas.cs:generic-api-key:25
+# El mismo vector, ya fusionado en main (squash de #296, commit 33fe6c5): la linea paso a 26.
+33fe6c5ae69e810863173a74e6aa8edd98b3de48:backend/pruebas/Zass.Aplicacion.Pruebas/Identidad/BloqueoDelSegundoPasoPruebas.cs:generic-api-key:26
