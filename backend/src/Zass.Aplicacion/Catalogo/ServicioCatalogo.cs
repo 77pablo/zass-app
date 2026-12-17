@@ -19,6 +19,12 @@ public sealed class ServicioCatalogo : IServicioCatalogo
     public const int MaxServiciosBuscados = 10;
 
     /// <summary>
+    /// API-88. Mas que esto no es algo que se escriba en una barra de busqueda: se contesta
+    /// vacio sin ir a la base.
+    /// </summary>
+    public const int MaxLargoBusqueda = 100;
+
+    /// <summary>
     /// Limites de la duracion de una atencion. Diez minutos es lo mas corto que tiene
     /// sentido agendar y ocho horas es una jornada: mas alla, lo que falla es el dato.
     /// La base los vuelve a comprobar con ck_prestador_servicio_duracion.
@@ -92,6 +98,14 @@ public sealed class ServicioCatalogo : IServicioCatalogo
         string texto, CancellationToken ct = default)
     {
         var limpio = texto.Trim();
+
+        // Puros espacios, signos que la clave borra (tildes sueltas) o un texto absurdo de
+        // largo: vacio. Sin esto, una clave vacia «esta contenida» en todos los nombres y
+        // saldria el catalogo entero.
+        if (limpio.Length > MaxLargoBusqueda || Texto.ClaveDeNombre(limpio).Length == 0)
+            return new ResultadoBusquedaCatalogo(
+                Array.Empty<RubroDto>(), Array.Empty<ServicioBuscadoDto>());
+
         var rubros = await BuscarRubrosAsync(limpio, ct);
         var servicios = await _repo.BuscarServiciosAsync(limpio, MaxServiciosBuscados, ct);
         var dto = servicios

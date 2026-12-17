@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Zass.Aplicacion.Comun;
 using Zass.Aplicacion.Puertos;
 using Zass.Dominio.Catalogo;
 
@@ -7,10 +8,10 @@ namespace Zass.Infraestructura.Datos.Repositorios;
 /// <summary>
 /// MOD-03 contra PostgreSQL.
 ///
-/// Las comparaciones de texto van con <c>ToLower()</c> y no con <c>EF.Functions.ILike</c>
-/// a proposito: ILIKE interpreta <c>%</c> y <c>_</c> como comodines, asi que un
-/// <c>?q=%</c> en API-02 devolveria el catalogo entero y un nombre de servicio con un
-/// guion bajo dejaria de encontrarse a si mismo. El texto que escribe una persona no
+/// Las busquedas por texto (API-02 y API-88) comparan con Texto.ClaveDeNombre y no con
+/// <c>EF.Functions.ILike</c> a proposito: ILIKE interpreta <c>%</c> y <c>_</c> como
+/// comodines, asi que un <c>?q=%</c> en API-02 devolveria el catalogo entero y un nombre
+/// de servicio con un guion bajo dejaria de encontrarse a si mismo. El texto que escribe una persona no
 /// puede llegar a un patron sin escapar.
 /// </summary>
 public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
@@ -18,19 +19,31 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
     private readonly ZassDbContext _ctx;
     public RepositorioCatalogoEfCore(ZassDbContext ctx) => _ctx = ctx;
 
+    /// <summary>
+    /// Sin texto, igual que siempre: los activos por nombre, en SQL.
+    ///
+    /// Con texto, la comparacion se hace en C# con Texto.ClaveDeNombre y no en la base:
+    /// en produccion (locale C) lower() no plega «Ó», y aunque la plegara, «tasacion» no
+    /// esta dentro de «tasación». Los rubros no tienen columna normalizada, pero son pocos
+    /// (decenas) y se leen enteros. El codigo ya es minusculas sin tildes, asi que se compara
+    /// tal cual contra la clave.
+    /// </summary>
     public async Task<IReadOnlyList<Rubro>> RubrosActivosAsync(
         string? texto, int limite, CancellationToken ct = default)
     {
-        var consulta = _ctx.Rubros.Where(r => r.Activo);
+        var activos = _ctx.Rubros.Where(r => r.Activo).OrderBy(r => r.Nombre);
 
-        if (!string.IsNullOrWhiteSpace(texto))
-        {
-            var buscado = texto.ToLower();
-            consulta = consulta.Where(r =>
-                r.Nombre.ToLower().Contains(buscado) || r.Codigo.Contains(buscado));
-        }
+        if (string.IsNullOrWhiteSpace(texto))
+            return await activos.Take(limite).ToListAsync(ct);
 
-        return await consulta.OrderBy(r => r.Nombre).Take(limite).ToListAsync(ct);
+        var clave = Texto.ClaveDeNombre(texto);
+        if (clave.Length == 0) return Array.Empty<Rubro>();
+
+        return (await activos.ToListAsync(ct))
+            .Where(r => Texto.ClaveDeNombre(r.Nombre).Contains(clave, StringComparison.Ordinal)
+                        || r.Codigo.Contains(clave, StringComparison.Ordinal))
+            .Take(limite)
+            .ToList();
     }
 
     public Task<Rubro?> RubroActivoPorIdAsync(short rubroId, CancellationToken ct = default) =>
@@ -53,14 +66,20 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
             .OrderBy(s => s.Nombre)
             .ToListAsync(ct);
 
+    /// <summary>
+    /// Contra la columna normalizada, con la misma clave en los dos lados: «tasacion»,
+    /// «TASACIÓN» y «Tasación» encuentran «Tasación comercial» sin depender del locale.
+    /// </summary>
     public async Task<IReadOnlyList<Servicio>> BuscarServiciosAsync(
         string texto, int limite, CancellationToken ct = default)
     {
-        var buscado = texto.ToLower();
+        var clave = Texto.ClaveDeNombre(texto);
+        if (clave.Length == 0) return Array.Empty<Servicio>();
+
         return await _ctx.Servicios
             .Include(s => s.Rubro)
             .Where(s => s.EsCatalogo && s.Rubro!.Activo &&
-                        s.Nombre.ToLower().Contains(buscado))
+                        s.NombreNormalizado.Contains(clave))
             .OrderBy(s => s.Nombre)
             .Take(limite)
             .ToListAsync(ct);

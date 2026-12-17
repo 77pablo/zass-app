@@ -216,6 +216,11 @@ public class CatalogoPruebas
         Assert.Equal(encuentra, r.Servicios.Any(s => s.Id == 101));
     }
 
+    /// <summary>El tope con su literal: si alguien lo mueve, que se note aqui y no solo en el borde.</summary>
+    [Fact]
+    public void El_largo_maximo_de_la_busqueda_es_100() =>
+        Assert.Equal(100, ServicioCatalogo.MaxLargoBusqueda);
+
     // ------------------------------------------------------------- API-03
 
     [Fact]
