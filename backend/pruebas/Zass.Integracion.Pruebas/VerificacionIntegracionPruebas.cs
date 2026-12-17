@@ -50,13 +50,18 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
             new OpcionesVerificacion { PermitirSinDocumentos = sinDocumentos }), ctx);
     }
 
-    private async Task<PerfilPrestador> UnPrestadorAsync()
+    /// <summary>
+    /// Con RUT: verificar exige que la cuenta dueña lo tenga (auditoría 17-dic-2026, hallazgo 3).
+    /// `rut: null` la deja como una cuenta antigua.
+    /// </summary>
+    private async Task<PerfilPrestador> UnPrestadorAsync(string? rut = "")
     {
         using var ctx = Contexto();
         var usuario = new Usuario
         {
             Correo = $"ver-{Guid.NewGuid():N}@zass.local", HashContrasena = "x",
             Nombre = "Prestadora", CorreoVerificado = true,
+            Rut = rut == "" ? DatosDeRegistro.Rut() : rut,
         };
         ctx.Usuarios.Add(usuario);
         var perfil = new PerfilPrestador
@@ -224,7 +229,8 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
                         return await servicio.ResolverAsync(new ResolverCredencialCmd(
                             ana, id, que,
                             que == ResultadoVerificacion.Rechazada ? MotivoRechazo.Ilegible : null,
-                            "Decision tomada desde una de las dos pestanas"));
+                            "Decision tomada desde una de las dos pestanas",
+                            RutConfirmado: que == ResultadoVerificacion.Verificada));
                     }
                 });
             }
@@ -424,7 +430,7 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
         var (servicio, ctx) = UnServicio(sinDocumentos: false);
         using (ctx)
         {
-            var r = await servicio.ResolverAsync(new ResolverCredencialCmd(ana, id, ResultadoVerificacion.Verificada, null, null));
+            var r = await servicio.ResolverAsync(new ResolverCredencialCmd(ana, id, ResultadoVerificacion.Verificada, null, null, true));
             Assert.True(r.Exito, r.Mensaje);
         }
 
@@ -442,6 +448,78 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
         Assert.Contains("tomar_credencial", acciones);
     }
 
+    // ------------------------------------------------------------- auditoría 17-dic-2026, hallazgo 3
+
+    /// <summary>
+    /// La cola con PostgreSQL: el RUT y el tipo de cuenta llegan de MOD-01 en UNA consulta por lote,
+    /// solo para las tomadas por quien pregunta. RUT literal (de 7 dígitos, fuera del rango de
+    /// <see cref="DatosDeRegistro.Rut"/>, para no chocar con el índice único).
+    /// </summary>
+    [Fact]
+    public async Task La_cola_trae_el_rut_y_el_tipo_de_la_cuenta_duena_de_las_tomadas()
+    {
+        const string rut = "5126663-3";
+        var perfil = await UnPrestadorAsync(rut);
+        using (var ctx = Contexto())
+        {
+            var duena = await ctx.Usuarios.SingleAsync(u => u.Id == perfil.UsuarioId);
+            duena.Tipo = TipoCuenta.Empresa;
+            duena.RazonSocial = "Constructora Sur SpA";
+            await ctx.SaveChangesAsync();
+        }
+        var ana = await UnVerificadorAsync();
+        var tomada = await EnRevisionAsync(perfil, conDocumento: true);
+        var libre = await EnRevisionAsync(perfil, conDocumento: true);
+        var (tomador, ctxTomar) = UnServicio();
+        using (ctxTomar) Assert.True((await tomador.TomarAsync(ana, tomada)).Exito);
+
+        var (servicio, ctxCola) = UnServicio();
+        using (ctxCola)
+        {
+            var cola = await servicio.ColaAsync(ana);
+            var mia = cola.Single(c => c.Id == tomada);
+            Assert.Equal("5126663-3", mia.CuentaRut);
+            Assert.Equal(TipoCuenta.Empresa, mia.CuentaTipo);
+            Assert.Equal("Constructora Sur SpA", mia.CuentaRazonSocial);
+            Assert.Null(cola.Single(c => c.Id == libre).CuentaRut);
+        }
+    }
+
+    [Fact]
+    public async Task Con_postgres_una_cuenta_sin_rut_no_se_verifica_y_sin_confirmar_tampoco()
+    {
+        var sinRut = await UnPrestadorAsync(rut: null);
+        var conRut = await UnPrestadorAsync();
+        var ana = await UnVerificadorAsync();
+        var deSinRut = await EnRevisionAsync(sinRut, conDocumento: true);
+        var deConRut = await EnRevisionAsync(conRut, conDocumento: true);
+        var (servicio, ctx) = UnServicio(sinDocumentos: false);
+        using (ctx)
+        {
+            Assert.True((await servicio.TomarAsync(ana, deSinRut)).Exito);
+            Assert.True((await servicio.TomarAsync(ana, deConRut)).Exito);
+
+            var a = await servicio.ResolverAsync(new ResolverCredencialCmd(
+                ana, deSinRut, ResultadoVerificacion.Verificada, null, null, true));
+            Assert.Equal(Fallas.ReglaDeNegocio, a.Codigo);
+
+            var b = await servicio.ResolverAsync(new ResolverCredencialCmd(
+                ana, deConRut, ResultadoVerificacion.Verificada, null, null, false));
+            Assert.Equal(Fallas.Validacion, b.Codigo);
+        }
+
+        foreach (var id in new[] { deSinRut, deConRut })
+        {
+            var c = await LeerAsync(id);
+            Assert.Equal(EstadoCredencial.EnRevision, c.Estado);
+            Assert.Null(c.SelloPor);
+            Assert.Empty(c.Verificaciones);
+        }
+        using var lectura = Contexto();
+        Assert.False(await lectura.Auditoria.AnyAsync(a =>
+            (a.EntidadId == deSinRut || a.EntidadId == deConRut) && a.Accion.StartsWith("verificar_")));
+    }
+
     [Fact]
     public async Task Un_rechazo_persiste_con_su_motivo_y_la_base_no_acepta_uno_sin_motivo()
     {
@@ -453,7 +531,7 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
         {
             Assert.True((await servicio.TomarAsync(ana, id)).Exito);
             Assert.True((await servicio.ResolverAsync(new ResolverCredencialCmd(
-                ana, id, ResultadoVerificacion.Rechazada, MotivoRechazo.DocumentoVencido, "El certificado esta vencido hace meses"))).Exito);
+                ana, id, ResultadoVerificacion.Rechazada, MotivoRechazo.DocumentoVencido, "El certificado esta vencido hace meses", false))).Exito);
         }
 
         var c = await LeerAsync(id);
@@ -482,10 +560,10 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
         using (ctx)
         {
             Assert.True((await servicio.TomarAsync(ana, id)).Exito);
-            var corto = await servicio.ResolverAsync(new ResolverCredencialCmd(ana, id, ResultadoVerificacion.Verificada, null, "muy corto"));
+            var corto = await servicio.ResolverAsync(new ResolverCredencialCmd(ana, id, ResultadoVerificacion.Verificada, null, "muy corto", true));
             Assert.Equal(Fallas.Validacion, corto.Codigo);
             Assert.True((await servicio.ResolverAsync(new ResolverCredencialCmd(
-                ana, id, ResultadoVerificacion.Verificada, null, "Revisé el título original el 12-nov en persona"))).Exito);
+                ana, id, ResultadoVerificacion.Verificada, null, "Revisé el título original el 12-nov en persona", true))).Exito);
         }
 
         var c = await LeerAsync(id);
@@ -509,7 +587,7 @@ public class VerificacionIntegracionPruebas : IAsyncLifetime
         {
             await servicio.TomarAsync(ana, id);
             Assert.True((await servicio.ResolverAsync(new ResolverCredencialCmd(
-                ana, id, ResultadoVerificacion.AntecedentesSolicitados, null, "Falta el certificado de la universidad"))).Exito);
+                ana, id, ResultadoVerificacion.AntecedentesSolicitados, null, "Falta el certificado de la universidad", false))).Exito);
         }
 
         var c = await LeerAsync(id);

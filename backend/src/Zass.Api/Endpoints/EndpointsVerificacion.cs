@@ -50,7 +50,7 @@ public static class EndpointsVerificacion
                 var usuarioId = quien.UsuarioId();
                 if (usuarioId is null) return Results.Unauthorized();
                 return Respuestas.DeResultado(await verificacion.ResolverAsync(
-                    new ResolverCredencialCmd(usuarioId.Value, id, cmd.Resultado, cmd.Motivo, cmd.Detalle)));
+                    new ResolverCredencialCmd(usuarioId.Value, id, cmd.Resultado, cmd.Motivo, cmd.Detalle, cmd.RutConfirmado)));
             })
             .ConValidacion<ResolverCredencialHttpCmd>()
             .RequireRateLimiting(Tasa.Sensible)

@@ -49,8 +49,13 @@ public partial class ApiPruebas
         return await _cliente.SendAsync(peticion);
     }
 
-    private static object Resolucion(string resultado, string? motivo = null, string? detalle = null) =>
-        new { resultado, motivo, detalle };
+    /// <summary>
+    /// Por omisión, verificar confirma el RUT de la cuenta (auditoría 17-dic-2026, hallazgo 3) y
+    /// rechazar o pedir antecedentes no lo hace: es lo que manda la pantalla.
+    /// </summary>
+    private static object Resolucion(
+        string resultado, string? motivo = null, string? detalle = null, bool? rutConfirmado = null) =>
+        new { resultado, motivo, detalle, rutConfirmado = rutConfirmado ?? resultado == "Verificada" };
 
     /// <summary>El prestador (sesión iniciada) crea una credencial y la envía a revisión.</summary>
     private async Task<Guid> CredencialEnRevisionDeAsync(string correoPrestador, string nombre = "Abogado titulado")
@@ -228,6 +233,68 @@ public partial class ApiPruebas
         Assert.Equal("Verificada", publica.GetProperty("etiqueta").GetString());
         NadaInternoEn(texto, anaId, "Revisé el título original");
         _ = duenoId;
+    }
+
+    /// <summary>
+    /// Auditoría 17-dic-2026, hallazgo 3, por HTTP: al tomarla, el verificador ve el RUT y el tipo de
+    /// la cuenta dueña; `rutConfirmado` llega desde el JSON, sin él no se verifica (400 y nada cambia)
+    /// y con él sí, y la auditoría lo registra.
+    /// </summary>
+    [Fact]
+    public async Task Verificar_exige_rutConfirmado_en_el_json_y_tomar_muestra_el_rut_de_la_cuenta()
+    {
+        var (dueno, duenoId) = await UnaCuentaAsync("prestador");
+        var (ana, _) = await UnaCuentaAsync("buscador", verificador: true);
+        var id = await CredencialEnRevisionDeAsync(dueno);
+        string rutDelDueno;
+        using (var ctx = ContextoDePrueba.Crear())
+            rutDelDueno = (await ctx.Usuarios.SingleAsync(u => u.Id == duenoId)).Rut!;
+        Assert.Matches(@"^\d{7,8}-[\dK]$", rutDelDueno);   // el registro lo guarda normalizado
+
+        await IniciarSesionAsync(ana);
+        var tomada = await PostConCsrfAsync($"/api/interno/credenciales/{id}/tomar");
+        Assert.Equal(HttpStatusCode.OK, tomada.StatusCode);
+        var cuerpo = (await tomada.Content.ReadFromJsonAsync<JsonDocument>())!.RootElement;
+        Assert.Equal(rutDelDueno, cuerpo.GetProperty("cuentaRut").GetString());
+        Assert.Equal("Particular", cuerpo.GetProperty("cuentaTipo").GetString());
+
+        // Sin el campo, y con el campo en falso: 400 y nada cambia.
+        const string detalle = "Revisé el título original el 12-nov en persona";
+        var sinCampo = await PostConCsrfAsync($"/api/interno/credenciales/{id}/resolver",
+            new { resultado = "Verificada", detalle });
+        var enFalso = await PostConCsrfAsync($"/api/interno/credenciales/{id}/resolver",
+            Resolucion("Verificada", detalle: detalle, rutConfirmado: false));
+        Assert.Equal(HttpStatusCode.BadRequest, sinCampo.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, enFalso.StatusCode);
+        var antes = await DeLaBaseAsync(id);
+        Assert.Equal(EstadoCredencial.EnRevision, antes.Estado);
+        Assert.Empty(antes.Verificaciones);
+
+        var verificada = await PostConCsrfAsync($"/api/interno/credenciales/{id}/resolver",
+            new { resultado = "Verificada", detalle, rutConfirmado = true });
+        Assert.Equal(HttpStatusCode.OK, verificada.StatusCode);
+        Assert.Equal(EstadoCredencial.Verificada, (await DeLaBaseAsync(id)).Estado);
+
+        using var lectura = ContextoDePrueba.Crear();
+        var registro = await lectura.Auditoria.SingleAsync(a => a.EntidadId == id && a.Accion.StartsWith("verificar_"));
+        using var contexto = JsonDocument.Parse(registro.Contexto!);
+        Assert.True(contexto.RootElement.GetProperty("rutConfirmado").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Rechazar_por_http_no_exige_rutConfirmado()
+    {
+        var (dueno, _) = await UnaCuentaAsync("prestador");
+        var (ana, _) = await UnaCuentaAsync("buscador", verificador: true);
+        var id = await CredencialEnRevisionDeAsync(dueno);
+        await IniciarSesionAsync(ana);
+        Assert.Equal(HttpStatusCode.OK, (await PostConCsrfAsync($"/api/interno/credenciales/{id}/tomar")).StatusCode);
+
+        var r = await PostConCsrfAsync($"/api/interno/credenciales/{id}/resolver",
+            new { resultado = "Rechazada", motivo = "NoCorresponde", detalle = "El RUT del título no es el de la cuenta" });
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Equal(EstadoCredencial.Rechazada, (await DeLaBaseAsync(id)).Estado);
     }
 
     /// <summary>
@@ -635,6 +702,7 @@ public class VerificacionSinDocumentosApiPruebas : IAsyncLifetime
         var r = await PostAsync($"/api/interno/credenciales/{id}/resolver", new
         {
             resultado = "Verificada", motivo = (string?)null, detalle = "Revisé el título original en persona, de verdad",
+            rutConfirmado = true,
         });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
