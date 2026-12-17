@@ -77,7 +77,8 @@ public class CatalogoIntegracionPruebas : IDisposable
     {
         var rubros = await _repo.RubrosActivosAsync(null, 50);
 
-        Assert.Equal(5, rubros.Count);
+        // 5 de CatalogoSembrado + 36 de CatalogoCompletoAplicado (ids 6-41).
+        Assert.Equal(41, rubros.Count);
         Assert.Contains(rubros, r => r.Codigo == "corretaje");
         Assert.Contains(rubros, r => r.Codigo == "oficios");
     }
@@ -335,7 +336,7 @@ public class CatalogoIntegracionPruebas : IDisposable
         var todos = await _repo.RubrosActivosAsync(null, 50);
         var conComodin = await _repo.RubrosActivosAsync("%", 50);
 
-        Assert.Equal(5, todos.Count);
+        Assert.Equal(41, todos.Count);
         Assert.Empty(conComodin);
     }
 

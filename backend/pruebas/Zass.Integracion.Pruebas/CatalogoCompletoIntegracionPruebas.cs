@@ -1,0 +1,257 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Zass.Aplicacion.Catalogo;
+using Zass.Aplicacion.Comun;
+using Zass.Dominio.Catalogo;
+using Zass.Dominio.Identidad;
+using Zass.Infraestructura.Datos.Repositorios;
+using Zass.Infraestructura.Seguridad;
+
+namespace Zass.Integracion.Pruebas;
+
+/// <summary>
+/// El catalogo completo del PR #257 (36 rubros, ids 6-41, y 263 servicios, ids 601-4104)
+/// contra PostgreSQL de verdad.
+///
+/// La migracion de ese PR (<c>20261204160000_CatalogoCompleto</c>) no tenia
+/// <c>[DbContext]</c> ni <c>[Migration]</c>: EF nunca la descubrio y nunca se aplico, ni en el
+/// CI ni en ningun otro lado, y nada lo noto porque las pruebas seguian esperando 5 rubros.
+/// Estas pruebas leen la base que dejan las migraciones, asi que si el catalogo vuelve a
+/// quedar fuera de la cadena de EF, caen.
+///
+/// Los numeros van escritos a mano a proposito: derivarlos de la migracion haria que la
+/// prueba vigilara a la migracion con la propia migracion.
+/// </summary>
+public class CatalogoCompletoIntegracionPruebas : IDisposable
+{
+    private readonly ContextoDePrueba _prueba = new();
+    private readonly RepositorioCatalogoEfCore _repo;
+    private readonly ServicioCatalogo _servicio;
+
+    /// <summary>El nombre con que se busca la migracion entre las que EF conoce.</summary>
+    private const string SufijoDeLaMigracion = "_CatalogoCompletoAplicado";
+
+    private const short Corretaje = 1;
+    private const short Electricidad = 6;
+    private const short Topografia = 41;
+
+    public CatalogoCompletoIntegracionPruebas()
+    {
+        var ctx = _prueba.Ctx;
+        _repo = new RepositorioCatalogoEfCore(ctx);
+        _servicio = new ServicioCatalogo(
+            _repo, new UnidadDeTrabajoEfCore(ctx), new RelojUtc(), new AuditorEfCore(ctx));
+    }
+
+    public void Dispose() => _prueba.Dispose();
+
+    // ------------------------------------------------------------- lo sembrado
+
+    /// <summary>5 de CatalogoSembrado + 36 del catalogo completo.</summary>
+    [Fact]
+    public async Task Hay_41_rubros_activos_con_electricidad_y_gasfiteria()
+    {
+        var rubros = await _repo.RubrosActivosAsync(null, 50);
+
+        Assert.Equal(41, rubros.Count);
+        Assert.Contains(rubros, r => r.Id == 6 && r.Codigo == "electricidad" && r.Nombre == "Electricidad");
+        Assert.Contains(rubros, r => r.Id == 7 && r.Codigo == "gasfiteria" && r.Nombre == "Gasfitería");
+        Assert.Contains(rubros, r => r.Id == 41 && r.Codigo == "topografia");
+        // Los 5 de antes siguen ahi.
+        Assert.Contains(rubros, r => r.Id == 1 && r.Codigo == "corretaje");
+        Assert.Contains(rubros, r => r.Id == 5 && r.Codigo == "oficios");
+    }
+
+    /// <summary>
+    /// Se cuentan por rango de id y no la tabla entera: otras pruebas agregan servicios
+    /// propios (es_catalogo = false), y esos no son del catalogo.
+    /// </summary>
+    [Fact]
+    public async Task Hay_263_servicios_de_catalogo_entre_601_y_4104()
+    {
+        var cuantos = await _prueba.Ctx.Servicios
+            .CountAsync(s => s.EsCatalogo && s.Id >= 601 && s.Id <= 4104);
+
+        Assert.Equal(263, cuantos);
+    }
+
+    /// <summary>
+    /// El #257 lo traia como «soldadura mig tig y arco»: sin las comas, que ClaveDeNombre
+    /// no quita. Con esa clave, quien escribiera el nombre tal cual no encontraba el del
+    /// catalogo y creaba un servicio propio duplicado al lado.
+    /// </summary>
+    [Fact]
+    public async Task El_servicio_1406_tiene_la_clave_con_comas()
+    {
+        var soldadura = await _prueba.Ctx.Servicios.SingleOrDefaultAsync(s => s.Id == 1406);
+
+        Assert.NotNull(soldadura);
+        Assert.Equal("Soldadura MIG, TIG y arco", soldadura!.Nombre);
+        Assert.Equal("soldadura mig, tig y arco", soldadura.NombreNormalizado);
+        Assert.Equal((short)14, soldadura.RubroId);
+        Assert.True(soldadura.EsCatalogo);
+    }
+
+    /// <summary>
+    /// La clave la calcula SIEMPRE Texto.ClaveDeNombre, en C#. Si la siembra trae otra, la
+    /// busqueda por nombre (ServicioPorNombreAsync) no encuentra el del catalogo y el
+    /// prestador termina creando un duplicado.
+    /// </summary>
+    [Fact]
+    public async Task Todo_servicio_de_catalogo_tiene_la_clave_de_ClaveDeNombre()
+    {
+        var catalogo = await _prueba.Ctx.Servicios.Where(s => s.EsCatalogo).ToListAsync();
+
+        Assert.True(catalogo.Count >= 302, $"solo hay {catalogo.Count} servicios de catalogo");
+        var malos = catalogo
+            .Where(s => s.NombreNormalizado != Texto.ClaveDeNombre(s.Nombre))
+            .Select(s => $"{s.Id} «{s.NombreNormalizado}» en vez de «{Texto.ClaveDeNombre(s.Nombre)}»")
+            .ToList();
+        Assert.Empty(malos);
+    }
+
+    /// <summary>Y por eso, escrito a mano, se reutiliza el del catalogo.</summary>
+    [Fact]
+    public async Task Soldadura_escrita_a_mano_encuentra_el_1406()
+    {
+        var encontrado = await _repo.ServicioPorNombreAsync(
+            14, Texto.ClaveDeNombre("SOLDADURA MIG, TIG Y ARCO"));
+
+        Assert.NotNull(encontrado);
+        Assert.Equal(1406, encontrado!.Id);
+    }
+
+    // ------------------------------------------------------------ la secuencia
+
+    /// <summary>
+    /// `servicios.id` es identity y el catalogo entra con ids explicitos, que no mueven la
+    /// secuencia. CatalogoSembrado la dejo en 1000, y el catalogo completo usa ids hasta el
+    /// 4104 (1001-1007, 1101-1107...): sin moverla, el servicio propio que escribe un
+    /// prestador por API-20 chocaria con la clave primaria de uno sembrado.
+    /// </summary>
+    [Fact]
+    public async Task Un_servicio_propio_nuevo_recibe_un_id_mayor_que_el_catalogo()
+    {
+        Assert.True(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 4104),
+            "el servicio 4104 del catalogo no esta");
+        var perfil = await UnPrestadorAsync(Corretaje);
+
+        var r = await _servicio.ReemplazarServiciosAsync(new ReemplazarServiciosCmd(
+            perfil.Id, Corretaje, MaxServicios: 10, new[]
+            {
+                new ServicioOfrecidoCmd(null, $"Servicio propio {Guid.NewGuid():N}", 60, "manual", null),
+            }));
+
+        Assert.True(r.Exito, r.Mensaje);
+        var creado = await _prueba.Ctx.Servicios
+            .Where(s => !s.EsCatalogo && s.RubroId == Corretaje)
+            .OrderByDescending(s => s.Id)
+            .FirstAsync();
+        Assert.True(creado.Id > 4104, $"el identificador fue {creado.Id}");
+    }
+
+    // ------------------------------------------------- la migracion, otra vez
+
+    /// <summary>
+    /// El Up es SQL idempotente: si el catalogo ya estaba (entero o en parte, p. ej. porque
+    /// alguien lo cargo a mano), aplicarlo no falla ni duplica. Se ejecuta el SQL de la
+    /// migracion de verdad, leido de EF, dos veces mas sobre una base que ya lo tiene, dentro
+    /// de la transaccion de la prueba.
+    /// </summary>
+    [Fact]
+    public async Task Aplicar_el_Up_otra_vez_no_falla_ni_duplica()
+    {
+        var sentencias = SqlDeLaMigracion(m => m.UpOperations);
+        var rubrosAntes = await _prueba.Ctx.Rubros.CountAsync();
+        var serviciosAntes = await _prueba.Ctx.Servicios.CountAsync();
+
+        foreach (var _ in Enumerable.Range(0, 2))
+            foreach (var sql in sentencias)
+                await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        Assert.Equal(rubrosAntes, await _prueba.Ctx.Rubros.CountAsync());
+        Assert.Equal(serviciosAntes, await _prueba.Ctx.Servicios.CountAsync());
+        Assert.Equal("soldadura mig, tig y arco", await _prueba.Ctx.Servicios
+            .Where(s => s.Id == 1406).Select(s => s.NombreNormalizado).SingleAsync());
+    }
+
+    /// <summary>
+    /// El Down borra solo lo que la migracion sembro y nadie usa. Un servicio que un
+    /// prestador ofrece, y el rubro de un perfil, se quedan: borrarlos arrastraria la oferta
+    /// (y con ella bloques y citas) por la cascada.
+    /// </summary>
+    [Fact]
+    public async Task El_Down_no_borra_lo_que_esta_en_uso()
+    {
+        var perfil = await UnPrestadorAsync(Electricidad);
+        _prueba.Ctx.PrestadorServicios.Add(new PrestadorServicio
+        {
+            PerfilPrestadorId = perfil.Id, ServicioId = 601, DuracionMinutos = 60,
+        });
+        await _prueba.Ctx.SaveChangesAsync();
+        var sentencias = SqlDeLaMigracion(m => m.DownOperations);
+
+        foreach (var sql in sentencias)
+            await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        _prueba.Ctx.ChangeTracker.Clear();
+        // Lo que esta en uso, se queda.
+        Assert.True(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 601));
+        Assert.True(await _prueba.Ctx.Rubros.AnyAsync(r => r.Id == Electricidad));
+        // Lo que no, se va.
+        Assert.False(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 602));
+        Assert.False(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 4104));
+        Assert.False(await _prueba.Ctx.Rubros.AnyAsync(r => r.Id == Topografia));
+        // Lo de CatalogoSembrado no es de esta migracion.
+        Assert.True(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 101));
+        Assert.True(await _prueba.Ctx.Rubros.AnyAsync(r => r.Id == Corretaje));
+    }
+
+    // ------------------------------------------------------------- ayudas
+
+    /// <summary>
+    /// Las sentencias de la migracion tal como EF las conoce. Si EF no la descubre (le falta
+    /// [Migration], como al huerfano del #257), esto falla con un mensaje claro en vez de
+    /// pasar en silencio.
+    /// </summary>
+    private List<string> SqlDeLaMigracion(Func<Migration, IReadOnlyList<MigrationOperation>> operaciones)
+    {
+        var ensamblado = _prueba.Ctx.GetService<IMigrationsAssembly>();
+        var id = ensamblado.Migrations.Keys.SingleOrDefault(k => k.EndsWith(SufijoDeLaMigracion, StringComparison.Ordinal));
+        Assert.True(id is not null, $"EF no conoce ninguna migracion *{SufijoDeLaMigracion}");
+
+        var migracion = ensamblado.CreateMigration(
+            ensamblado.Migrations[id!], _prueba.Ctx.Database.ProviderName!);
+        var ops = operaciones(migracion);
+
+        // Todo es SQL escrito a mano: el modelo no cambia con esta migracion.
+        Assert.NotEmpty(ops);
+        Assert.All(ops, o => Assert.IsType<SqlOperation>(o));
+        return ops.Cast<SqlOperation>().Select(o => o.Sql).ToList();
+    }
+
+    private async Task<PerfilPrestador> UnPrestadorAsync(short rubroId)
+    {
+        var usuario = new Usuario
+        {
+            Correo = $"catcomp-{Guid.NewGuid():N}@zass.local",
+            HashContrasena = "x",
+            Nombre = "Prestador de prueba",
+            CorreoVerificado = true,
+        };
+        _prueba.Ctx.Usuarios.Add(usuario);
+
+        var perfil = new PerfilPrestador
+        {
+            UsuarioId = usuario.Id,
+            NombrePublico = $"Estudio {Guid.NewGuid():N}",
+            Slug = $"catcomp-{Guid.NewGuid():N}",
+            RubroId = rubroId,
+        };
+        _prueba.Ctx.PerfilesPrestador.Add(perfil);
+        await _prueba.Ctx.SaveChangesAsync();
+        return perfil;
+    }
+}
