@@ -155,6 +155,18 @@ public sealed class RepositorioAgendaEfCore : IRepositorioAgenda
         string claveIdempotencia, CancellationToken ct = default) =>
         _ctx.Citas.AnyAsync(c => c.ClaveIdempotencia == claveIdempotencia, ct);
 
+    /// <summary>
+    /// Candado de transacción de PostgreSQL con la pareja como llave: se suelta solo con el
+    /// COMMIT o el ROLLBACK, así que no hay forma de olvidarse de liberarlo. La llave es un hash
+    /// de 64 bits del texto «buscador:prestador»; ningún otro código de la aplicación usa
+    /// candados advisory, así que no hay llaves con quien chocar.
+    /// </summary>
+    public Task TomarTurnoDeParejaAsync(
+        Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default) =>
+        _ctx.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({$"{buscadorId:N}:{perfilPrestadorId:N}"}, 0))",
+            ct);
+
     public Task<int> CitasActivasEntreAsync(
         Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default) =>
         _ctx.Citas.CountAsync(
