@@ -14,7 +14,7 @@
 > | #286 `Migrador.cs` a `Zass.Api/Configuracion/` (N3) | PR | CI verde, **sin fusionar** |
 > | #287 `ServicioCobros` partial por sección (N3) | PR | CI verde, **sin fusionar** |
 > | #289 `asyncUtilTimeout` 5 s, cierra #282 (N1) | PR | CI verde, **sin fusionar** |
-> | Arreglo de #288 (aislar pruebas de las `Zass__*`) | rama `fix/pruebas-integracion-288`, commit `107c8b6`, worktree `C:\Users\pdani\zass-fix-288` | **solo local: falta push y PR** (esperando OK de Pablo) |
+> | #290 arreglo de #288 (aislar pruebas de las `Zass__*`) (N1) | PR (rama `fix/pruebas-integracion-288`) | CI verde (backend 16 min), **sin fusionar**. Worktree ya quitado |
 >
 > `main` exige revisión: no se fusiona con `--admin` sin OK explícito de Pablo. #278 a #281 siguen abiertos (revisados el 16-dic, sin problemas; #279 no causa regresiones).
 >
@@ -24,13 +24,12 @@
 >
 > **Pendiente de Pablo:**
 > 1. **Borrar esas 6 variables de usuario de este PC** (Panel de control → Variables de entorno). Son para Render (`INFRA-PARA-ABRIR.md`). Guardar antes la clave privada VAPID si no está en otro lado. Con ellas, `ver-zass.bat` también falla en local.
-> 2. OK para push y PR del arreglo de #288.
-> 3. Revisar y fusionar #283 a #289 y #278 a #281.
-> 4. Lo de siempre: VAPID y R2 **en Render**, rotación de secretos (P-6), P-8, P-9, abogado (#129).
+> 2. Revisar y fusionar #283 a #290 y #278 a #281.
+> 3. Lo de siempre: VAPID y R2 **en Render**, rotación de secretos (P-6), P-8, P-9, abogado (#129).
 >
 > **Entorno de este PC (cambió el 16-dic):** el backend apunta a **net10.0**; se instaló **.NET SDK 10.0.405** junto al 8. Smart App Control bloqueó una vez una DLL de pruebas recién compilada en `zass-app-1` («Una directiva de Control de aplicaciones bloqueó este archivo»); recompilar el código original la desbloqueó. No lanzar `iniciar-postgres.bat` desde una tarea en segundo plano y luego detenerla: apaga PostgreSQL de golpe (pasó, se recuperó solo).
 >
-> **Siguiente paso exacto:** con el OK de Pablo, `git push` de `fix/pruebas-integracion-288` y PR [N1] que cierra #288; después quitar el worktree `C:\Users\pdani\zass-fix-288`.
+> **Siguiente paso exacto (actualizado 17-dic):** #290 abierto y en verde. Falta que Pablo borre las 6 variables `Zass__*` de su usuario y decida cómo fusionar (revisión de Joaquín o `--admin` con OK explícito).
 
 > ## PUNTO DE GUARDADO — 12-dic-2026
 >
