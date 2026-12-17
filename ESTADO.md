@@ -31,6 +31,14 @@
 >
 > **Siguiente paso exacto (actualizado 17-dic):** #290 abierto y en verde. Falta que Pablo borre las 6 variables `Zass__*` de su usuario y decida cómo fusionar (revisión de Joaquín o `--admin` con OK explícito).
 
+> ## ESTADO AL CIERRE — 13-dic-2026
+>
+> **Fusionados:** #273 (ESTADO), #274 (PLAN-JOAQUIN), #275 (reserva de 30 min en RN-S7-02).
+> **En borrador, sin fusionar:** #276 (textos de portada y planes, espera aprobación de Pablo), #277 (contador de comunas en celular, espera verificación visual tras desplegar), #129 (textos legales, CI en verde en `0db092a`; no es aprobación jurídica).
+> **Pendientes sin código:** precio de planes ($3.990 normal / $2.990 fundador, a definir con Joaquín; implica migración y cobros reales, N3); agenda en producción sin verificar; revisión jurídica por abogado humano; VAPID, R2, rotación de secretos, despliegue y P-8 (Pablo, en Render y Cloudflare).
+> **Publicación:** bloqueada hasta revisión jurídica y pasos de infraestructura. zass.cl no debe abrirse antes.
+> **Documento para el abogado:** `docs/legal/preguntas-abogado.md` (rama `docs/preguntas-abogado`, commit `513d1a6`).
+>
 > ## PUNTO DE GUARDADO — 12-dic-2026
 >
 > **Rama de origen:** main (`f48d613`). Los 8 PRs de la sesión del 12-dic (#263 a #268, #271, #272) **ya están fusionados**; comprobado con `gh pr list --state merged`.
