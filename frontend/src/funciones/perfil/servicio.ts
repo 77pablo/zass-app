@@ -102,10 +102,10 @@ export const miSuscripcion = () => obtener<Suscripcion>('/api/mi/suscripcion')
 const nulo = (texto: string): string | null => (texto.trim() === '' ? null : texto.trim())
 
 /**
- * API-19. `direccion`, `latitud` y `longitud` viajan en nulo a proposito: es lo que le dice
- * a la API "no toques la ubicacion". El formulario no la edita (el geocodificador no existe
- * todavia), y si el campo faltara, guardar el nombre podria borrar lo que otra pantalla
- * ponga mas adelante.
+ * API-19. `direccion` viaja en nulo a proposito: es lo que le dice a la API "no toques la
+ * ubicacion". El formulario no la edita (el geocodificador no existe todavia), y si el campo
+ * faltara, guardar el nombre podria borrar lo que otra pantalla ponga mas adelante.
+ * Latitud y longitud NO van: desde el PR #293 el cliente no fija el punto del prestador.
  */
 export function guardarDatos(datos: DatosDelPerfil, version: number): Promise<void> {
   return enviar<void>(PERFIL, {
@@ -117,8 +117,6 @@ export function guardarDatos(datos: DatosDelPerfil, version: number): Promise<vo
     whatsapp: nulo(datos.whatsapp),
     sitioWeb: nulo(datos.sitioWeb),
     direccion: null,
-    latitud: null,
-    longitud: null,
     version,
   }, 'PUT')
 }
