@@ -362,6 +362,25 @@ public class PerfilPruebas
         Assert.Equal((short)10, _base.PerfilesBuscador.Single().RadioPreferidoKm);
     }
 
+    /// <summary>
+    /// Auditoría del 17-dic-2026, hallazgo 1. CU-03 paso 5: la dirección la geocodifica EL
+    /// SISTEMA (A-07, CS-10). Unas coordenadas mandadas por el cliente dejaban a cualquier
+    /// prestador ponerse donde quisiera y salir primero en un barrio donde no atiende.
+    /// </summary>
+    [Fact]
+    public async Task Las_coordenadas_que_manda_el_cliente_no_se_guardan()
+    {
+        var (usuarioId, perfil) = await PrestadorAsync();
+
+        var r = await _perfiles.EditarPrestadorAsync(usuarioId, Edicion(
+            perfil.Version, direccion: "Avenida Alemania 0231", latitud: -38.74, longitud: -72.60));
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Null(perfil.Latitud);
+        Assert.Null(perfil.Longitud);
+        Assert.Equal(OrigenUbicacion.Declarada, perfil.OrigenUbicacion);
+    }
+
     private static EditarPerfilPrestadorCmd Edicion(
         int version,
         string nombre = "Estudio Espinoza",
