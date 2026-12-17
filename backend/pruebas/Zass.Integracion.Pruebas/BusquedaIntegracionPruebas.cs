@@ -533,9 +533,13 @@ public class BusquedaIntegracionPruebas : IDisposable
     [Fact]
     public async Task El_cursor_pagina_sin_repetir_ni_saltarse_a_nadie()
     {
+        // Tramos distintos medidos a la CELDA de 0,01 grados (desde #293): 0,2 km cae a 657 m
+        // (tramo 0), 2,2 km a 1.768 m (tramo 2) y 2,61 km a 2.880 m (tramo 3). Antes B estaba
+        // a 1,1 km, que cae en la MISMA celda que A: empataban y el orden lo decidia el
+        // identificador al azar, asi que la prueba pasaba o fallaba segun la corrida.
         var (laA, loA) = AlNorteDeLaPlaza(0.2);    // tramo 0
-        var (laB, loB) = AlNorteDeLaPlaza(1.1);    // tramo 1
-        var (laC, loC) = AlNorteDeLaPlaza(2.2);    // tramo 2
+        var (laB, loB) = AlNorteDeLaPlaza(2.2);    // tramo 2
+        var (laC, loC) = AlNorteDeLaPlaza(2.61);   // tramo 3
         var a = await UnPrestadorBuscableAsync(latitud: laA, longitud: loA);
         var b = await UnPrestadorBuscableAsync(latitud: laB, longitud: loB);
         var c = await UnPrestadorBuscableAsync(latitud: laC, longitud: loC);
@@ -543,6 +547,11 @@ public class BusquedaIntegracionPruebas : IDisposable
         var primera = await BuscarDesdeLaPlazaAsync(Consulta(_reloj.Ahora, limite: 2));
         var segunda = await BuscarDesdeLaPlazaAsync(
             Consulta(_reloj.Ahora, limite: 2), desde: Posicion(primera[^1]));
+
+        // La premisa, comprobada: si alguien mueve un punto a la celda de otro, esto cae SIEMPRE,
+        // en vez de dejar una prueba que pasa o falla segun el identificador que toco.
+        var tramos = primera.Concat(segunda).Select(f => f.Tramo).ToArray();
+        Assert.Equal(tramos.Distinct().Count(), tramos.Length);
 
         Assert.Equal(new[] { a.Id, b.Id }, primera.Select(f => f.Id).ToArray());
         Assert.Equal(c.Id, Assert.Single(segunda).Id);
@@ -738,7 +747,7 @@ public class BusquedaIntegracionPruebas : IDisposable
     public async Task En_otro_tramo_manda_la_distancia_aunque_el_lejano_este_verificado()
     {
         var (laCerca, loCerca) = AlNorteDeLaPlaza(0.45);    // "a menos de 1 km"
-        var (laLejos, loLejos) = AlNorteDeLaPlaza(3.45);    // "a 3 km"
+        var (laLejos, loLejos) = AlNorteDeLaPlaza(3.45);    // "a 4 km" una vez redondeado a la celda
         var cerca = await UnPrestadorBuscableAsync(latitud: laCerca, longitud: loCerca);
         var lejos = await UnPrestadorBuscableAsync(
             latitud: laLejos, longitud: loLejos, conCredencialVerificada: true);
