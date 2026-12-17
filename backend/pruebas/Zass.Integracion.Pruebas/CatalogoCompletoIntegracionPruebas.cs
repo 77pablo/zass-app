@@ -178,6 +178,54 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
     }
 
     /// <summary>
+    /// El caso de produccion: los servicios propios de los prestadores reciben ids desde 1000
+    /// (CatalogoSembrado) y el catalogo usa 1001-1007, 1101-1107... Si un propio ya ocupa el
+    /// id de uno del catalogo, ese servicio del catalogo no puede saltarse en silencio: entra
+    /// con otro id, y el propio queda intacto. Una ejecucion mas no lo duplica.
+    /// </summary>
+    [Fact]
+    public async Task Un_id_del_catalogo_ocupado_por_un_servicio_propio_no_se_pierde()
+    {
+        var sentencias = SqlDeLaMigracion(m => m.UpOperations);
+        // 1001 es «Radieres y losas», de Albañileria (10). En la base de pruebas nadie lo ofrece.
+        Assert.False(await _prueba.Ctx.PrestadorServicios.AnyAsync(o => o.ServicioId == 1001));
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync("DELETE FROM servicios WHERE id = 1001");
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync(
+            "INSERT INTO servicios (id, descripcion, es_catalogo, nombre, nombre_normalizado, rubro_id) "
+            + "VALUES (1001, NULL, false, 'Cambio de chapa a domicilio', 'cambio de chapa a domicilio', 16)");
+
+        foreach (var sql in sentencias)
+            await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        _prueba.Ctx.ChangeTracker.Clear();
+        var delCatalogo = await _prueba.Ctx.Servicios.AsNoTracking()
+            .SingleOrDefaultAsync(s => s.RubroId == 10 && s.NombreNormalizado == "radieres y losas");
+        Assert.NotNull(delCatalogo);
+        Assert.Equal("Radieres y losas", delCatalogo!.Nombre);
+        Assert.True(delCatalogo.EsCatalogo);
+        Assert.NotEqual(1001, delCatalogo.Id);
+        Assert.True(delCatalogo.Id > 4104, $"el renumerado recibio {delCatalogo.Id}");
+
+        var propio = await _prueba.Ctx.Servicios.AsNoTracking().SingleAsync(s => s.Id == 1001);
+        Assert.Equal("Cambio de chapa a domicilio", propio.Nombre);
+        Assert.Equal("cambio de chapa a domicilio", propio.NombreNormalizado);
+        Assert.Equal((short)16, propio.RubroId);
+        Assert.False(propio.EsCatalogo);
+
+        // Tercera ejecucion (la primera fue la de Migrate): ni duplica ni renumera otra vez.
+        var antes = await _prueba.Ctx.Servicios.CountAsync();
+        foreach (var sql in sentencias)
+            await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        Assert.Equal(antes, await _prueba.Ctx.Servicios.CountAsync());
+        Assert.Equal(1, await _prueba.Ctx.Servicios
+            .CountAsync(s => s.RubroId == 10 && s.NombreNormalizado == "radieres y losas"));
+        Assert.Equal(delCatalogo.Id, await _prueba.Ctx.Servicios
+            .Where(s => s.RubroId == 10 && s.NombreNormalizado == "radieres y losas")
+            .Select(s => s.Id).SingleAsync());
+    }
+
+    /// <summary>
     /// El Down borra solo lo que la migracion sembro y nadie usa. Un servicio que un
     /// prestador ofrece, y el rubro de un perfil, se quedan: borrarlos arrastraria la oferta
     /// (y con ella bloques y citas) por la cascada.
