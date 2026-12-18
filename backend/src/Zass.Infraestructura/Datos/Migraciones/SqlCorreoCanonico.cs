@@ -31,7 +31,7 @@ internal static class SqlCorreoCanonico
            SET correo_canonico = CASE
                  WHEN p.arroba <= 0 THEN p.limpio
                  WHEN p.dominio IN ('gmail.com', 'googlemail.com')
-                   THEN replace(p.local_sin_mas, '.', '') || '@gmail.com'
+                   THEN p.local_sin_mas || '@gmail.com' /* MUTANTE M3 */
                  ELSE p.local_sin_mas || '@' || p.dominio
                END
           FROM (
