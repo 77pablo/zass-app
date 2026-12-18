@@ -28,6 +28,11 @@ public partial class ZassDbContext : DbContext
             // citext: Pablo@correo.cl y pablo@correo.cl son la misma persona
             e.Property(x => x.Correo).HasColumnType("citext").IsRequired();
             e.HasIndex(x => x.Correo).IsUnique();
+            // Auditoria 17-dic-2026, hallazgo 2: una bandeja, una cuenta. Lo mantiene la entidad (al
+            // asignar Correo) y la columna es text: el valor ya viene en minusculas. Sin filtro, como
+            // el de correo: la baja reescribe el correo, y con el el canonico, en vez de conservarlo.
+            e.Property(x => x.CorreoCanonico).HasColumnType("text").IsRequired();
+            e.HasIndex(x => x.CorreoCanonico).IsUnique().HasDatabaseName("ux_usuarios_correo_canonico");
             e.Property(x => x.Nombre).HasMaxLength(150).IsRequired();
             e.Property(x => x.Estado).HasConversion<string>().HasMaxLength(30);
             // Registro completo (20-nov-2026). Todas opcionales en la base: las cuentas de antes

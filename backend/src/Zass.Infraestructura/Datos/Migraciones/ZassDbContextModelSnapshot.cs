@@ -5905,6 +5905,11 @@ namespace Zass.Infraestructura.Datos.Migraciones
                         .HasColumnType("citext")
                         .HasColumnName("correo");
 
+                    b.Property<string>("CorreoCanonico")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("correo_canonico");
+
                     b.Property<bool>("CorreoVerificado")
                         .HasColumnType("boolean")
                         .HasColumnName("correo_verificado");
@@ -6037,6 +6042,10 @@ namespace Zass.Infraestructura.Datos.Migraciones
                     b.HasIndex("Correo")
                         .IsUnique()
                         .HasDatabaseName("i_x_usuarios_correo");
+
+                    b.HasIndex("CorreoCanonico")
+                        .IsUnique()
+                        .HasDatabaseName("ux_usuarios_correo_canonico");
 
                     b.HasIndex("MfaDesafioHash")
                         .HasDatabaseName("i_x_usuarios_mfa_desafio_hash")

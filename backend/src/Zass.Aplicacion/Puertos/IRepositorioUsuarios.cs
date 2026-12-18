@@ -22,6 +22,11 @@ public interface IRepositorioUsuarios
     Task<Usuario?> PorTokenVerificacionAsync(string hashToken, CancellationToken ct = default);
     Task<Usuario?> PorTokenRecuperacionAsync(string hashToken, CancellationToken ct = default);
     Task<bool> ExisteCorreoAsync(string correo, CancellationToken ct = default);
+    /// <summary>
+    /// La cuenta cuyo correo llega a esa bandeja (<c>Texto.CorreoCanonico</c>, ya calculado), o nulo.
+    /// Auditoria 17-dic-2026, hallazgo 2: el registro decide por aqui si el correo «ya tiene cuenta».
+    /// </summary>
+    Task<Usuario?> PorCorreoCanonicoAsync(string correoCanonico, CancellationToken ct = default);
     /// <summary>El RUT ya normalizado («12345678-K»).</summary>
     Task<bool> ExisteRutAsync(string rut, CancellationToken ct = default);
     /// <summary>La cuenta que tiene ese RUT (ya normalizado), o nulo.</summary>

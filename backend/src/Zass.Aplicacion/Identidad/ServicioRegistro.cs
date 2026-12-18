@@ -183,8 +183,12 @@ public sealed class ServicioRegistro
         // correo»: eso le decia a cualquiera quien esta en ZASS!. Responde EXACTAMENTE lo mismo que
         // un registro nuevo («revisa tu correo»), y lo que cambia es el correo que sale, que solo
         // lee la dueña de esa direccion: ver AvisarALaDuenaDelCorreoAsync.
-        if (await _usuarios.ExisteCorreoAsync(correo, ct)
-            && await _usuarios.PorCorreoAsync(correo, ct) is { } duenaDelCorreo
+        //
+        // Auditoria 17-dic-2026, hallazgo 2: «ya tiene cuenta» se decide por la BANDEJA, no por el
+        // correo exacto. «pablo+x@gmail.com» o «p.ablo@gmail.com», con «pablo@gmail.com» registrado,
+        // siguen este mismo camino: la misma respuesta, y el aviso a la cuenta que ya existe (a SU
+        // correo, que llega a esa bandeja). La garantia es el indice unico sobre correo_canonico.
+        if (await _usuarios.PorCorreoCanonicoAsync(Texto.CorreoCanonico(correo), ct) is { } duenaDelCorreo
             && !await LiberarSiCaducoAsync(duenaDelCorreo, ip, ct))
         {
             // El registro nuevo calcula el hash (Argon2id, lo caro); este camino tambien, para que
