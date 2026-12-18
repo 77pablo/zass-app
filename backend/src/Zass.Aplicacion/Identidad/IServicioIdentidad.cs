@@ -68,6 +68,14 @@ public interface IServicioIdentidad
     /// aqui evita que suscripciones vaya a leerla por su cuenta.
     /// </summary>
     Task<Guid?> PerfilPrestadorIdAsync(Guid usuarioId, CancellationToken ct = default);
+
+    /// <summary>
+    /// El titular (tipo, RUT y razón social) de cada cuenta pedida, por id de usuario, en una sola
+    /// consulta. Lo necesita MOD-02: el Verificador coteja el documento con el RUT de la cuenta
+    /// dueña (auditoría 17-dic-2026, hallazgo 3). Las cuentas que no existen no vienen.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, TitularDeCuenta>> TitularesAsync(
+        IReadOnlyCollection<Guid> usuarioIds, CancellationToken ct = default);
 }
 
 public sealed class ServicioIdentidad : IServicioIdentidad
@@ -139,6 +147,14 @@ public sealed class ServicioIdentidad : IServicioIdentidad
     public async Task<PerfilPublicoDto?> PerfilPublicoAsync(
         Guid perfilId, CancellationToken ct = default) =>
         Publicar(await _perfiles.PrestadorPorIdAsync(perfilId, ct));
+
+    public async Task<IReadOnlyDictionary<Guid, TitularDeCuenta>> TitularesAsync(
+        IReadOnlyCollection<Guid> usuarioIds, CancellationToken ct = default)
+    {
+        if (usuarioIds.Count == 0) return new Dictionary<Guid, TitularDeCuenta>();
+        var titulares = await _usuarios.TitularesAsync(usuarioIds, ct);
+        return titulares.ToDictionary(t => t.UsuarioId);
+    }
 
     public async Task<Guid?> PerfilPrestadorIdAsync(
         Guid usuarioId, CancellationToken ct = default)

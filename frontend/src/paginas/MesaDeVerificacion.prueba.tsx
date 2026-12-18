@@ -40,7 +40,10 @@ beforeEach(() => {
   llamadas = []
   alTomar = (id) => {
     const c = cola.find((x) => x.id === id)!
-    return json({ ...c, reservadaPorMi: true, reservadaHasta: enMinutos(24.5), respaldo: c.sinDocumentos ? [] : [DOC] })
+    return json({
+      ...c, reservadaPorMi: true, reservadaHasta: enMinutos(24.5), respaldo: c.sinDocumentos ? [] : [DOC],
+      cuentaRut: '12345678-5', cuentaTipo: 'Particular', cuentaRazonSocial: null,
+    })
   }
   alResolver = () => json({ id: 'x', estado: 'Verificada', esperandoPrestador: false })
   olvidarCsrf()
@@ -62,6 +65,10 @@ function pintar() {
 }
 
 const resoluciones = () => llamadas.filter((l) => l.ruta.endsWith('/resolver'))
+
+/** El texto aprobado por Pablo (auditoría 17-dic-2026, hallazgo 3), literal. */
+const CASILLA_RUT =
+  'Confirmo que el documento corresponde al RUT de esta cuenta (si es empresa: a la empresa o a su persona de contacto).'
 
 async function tomarLaPrimera(nombre = /Técnico en electricidad/) {
   pintar()
@@ -155,12 +162,13 @@ describe('JQ-11: resolver (API-31)', () => {
     await tomarLaPrimera(/Primeros auxilios/)
     await userEvent.click(screen.getByRole('radio', { name: 'Verificar' }))
     await userEvent.type(screen.getByLabelText('Detalle'), 'Revisado contra el registro.')
+    await userEvent.click(screen.getByRole('checkbox', { name: CASILLA_RUT }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar resolución' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('la credencial quedó verificada')
     expect(resoluciones()).toEqual([{
       ruta: '/api/interno/credenciales/c-nueva/resolver', metodo: 'POST',
-      cuerpo: { resultado: 'Verificada', detalle: 'Revisado contra el registro.' },
+      cuerpo: { resultado: 'Verificada', detalle: 'Revisado contra el registro.', rutConfirmado: true },
     }])
     expect(screen.getByRole('list', { name: 'Verificación de credenciales' })).toBeInTheDocument()
   })
@@ -195,6 +203,7 @@ describe('JQ-11: resolver (API-31)', () => {
     await tomarLaPrimera()
     await userEvent.click(screen.getByRole('radio', { name: 'Verificar' }))
     await userEvent.type(screen.getByLabelText('Detalle'), 'Lo llamé.')
+    await userEvent.click(screen.getByRole('checkbox', { name: CASILLA_RUT }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar resolución' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(mensaje)
@@ -211,5 +220,75 @@ describe('JQ-11: resolver (API-31)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar resolución' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Escribe el detalle.')
     expect(screen.getByRole('alert')).not.toHaveTextContent(/validation/)
+  })
+})
+
+describe('Auditoría 17-dic-2026, hallazgo 3: el RUT de la cuenta', () => {
+  it('al tomarla muestra el RUT y el tipo de la cuenta dueña', async () => {
+    await tomarLaPrimera(/Primeros auxilios/)
+    const cuenta = screen.getByRole('region', { name: 'Cuenta del prestador' })
+    expect(cuenta).toHaveTextContent('RUT de la cuenta: 12345678-5')
+    expect(cuenta).toHaveTextContent('Tipo de cuenta: Particular')
+    expect(cuenta).not.toHaveTextContent('Razón social')
+  })
+
+  it('si es empresa muestra también la razón social', async () => {
+    alTomar = (id) => json({
+      ...cola.find((x) => x.id === id)!, reservadaPorMi: true, reservadaHasta: enMinutos(20), respaldo: [DOC],
+      cuentaRut: '76543210-3', cuentaTipo: 'Empresa', cuentaRazonSocial: 'Constructora Sur SpA',
+    })
+    await tomarLaPrimera(/Primeros auxilios/)
+    const cuenta = screen.getByRole('region', { name: 'Cuenta del prestador' })
+    expect(cuenta).toHaveTextContent('RUT de la cuenta: 76543210-3')
+    expect(cuenta).toHaveTextContent('Tipo de cuenta: Empresa')
+    expect(cuenta).toHaveTextContent('Razón social: Constructora Sur SpA')
+  })
+
+  it('verificar queda bloqueado hasta marcar la casilla, y entonces manda rutConfirmado: true', async () => {
+    await tomarLaPrimera(/Primeros auxilios/)
+    await userEvent.click(screen.getByRole('radio', { name: 'Verificar' }))
+
+    const casilla = screen.getByRole('checkbox', { name: CASILLA_RUT })
+    const guardar = screen.getByRole('button', { name: 'Guardar resolución' })
+    expect(casilla).not.toBeChecked()
+    expect(guardar).toBeDisabled()
+    await userEvent.click(guardar)
+    expect(resoluciones()).toHaveLength(0)
+
+    await userEvent.click(casilla)
+    expect(guardar).toBeEnabled()
+    await userEvent.click(guardar)
+
+    await screen.findByRole('status')
+    expect(resoluciones()[0].cuerpo).toEqual({ resultado: 'Verificada', rutConfirmado: true })
+  })
+
+  it('rechazar no pide la casilla ni manda rutConfirmado', async () => {
+    alResolver = () => json({ id: 'x', estado: 'Rechazada', esperandoPrestador: false })
+    await tomarLaPrimera(/Primeros auxilios/)
+    await userEvent.click(screen.getByRole('radio', { name: 'Rechazar' }))
+    expect(screen.queryByRole('checkbox', { name: CASILLA_RUT })).toBeNull()
+    await userEvent.selectOptions(screen.getByLabelText('Motivo del rechazo'), 'NoCorresponde')
+    await userEvent.type(screen.getByLabelText('Detalle'), 'El RUT del título es otro.')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar resolución' }))
+
+    await screen.findByRole('status')
+    expect(resoluciones()[0].cuerpo).toEqual({
+      resultado: 'Rechazada', motivo: 'NoCorresponde', detalle: 'El RUT del título es otro.',
+    })
+  })
+
+  it('si la cuenta no tiene RUT lo dice y no deja verificar, pero sí rechazar', async () => {
+    alTomar = (id) => json({
+      ...cola.find((x) => x.id === id)!, reservadaPorMi: true, reservadaHasta: enMinutos(20), respaldo: [DOC],
+      cuentaRut: null, cuentaTipo: 'Particular', cuentaRazonSocial: null,
+    })
+    await tomarLaPrimera(/Primeros auxilios/)
+    expect(screen.getByRole('region', { name: 'Cuenta del prestador' })).toHaveTextContent('RUT de la cuenta: no registrado')
+    expect(screen.getByRole('radio', { name: 'Verificar' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Rechazar' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('radio', { name: 'Verificar' }))
+    expect(screen.queryByRole('checkbox', { name: CASILLA_RUT })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Guardar resolución' })).toBeDisabled()
   })
 })

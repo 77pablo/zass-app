@@ -47,18 +47,24 @@ public sealed class OpcionesVerificacion
     public bool PermitirSinDocumentos { get; init; }
 }
 
+/// <summary>
+/// `RutConfirmado` (auditoría 17-dic-2026, hallazgo 3): al VERIFICAR, el Verificador declara que el
+/// documento corresponde al RUT de la cuenta dueña. Para rechazar o pedir antecedentes no se exige.
+/// </summary>
 public sealed record ResolverCredencialCmd(
     Guid VerificadorId,
     Guid CredencialId,
     ResultadoVerificacion Resultado,
     MotivoRechazo? Motivo,
-    string? Detalle);
+    string? Detalle,
+    bool RutConfirmado);
 
 /// <summary>Lo que llega por HTTP: quién resuelve y qué credencial lo ponen la sesión y la ruta.</summary>
 public sealed record ResolverCredencialHttpCmd(
     ResultadoVerificacion Resultado,
     MotivoRechazo? Motivo,
-    string? Detalle);
+    string? Detalle,
+    bool RutConfirmado = false);
 
 public sealed record ResolucionDto(Guid Id, EstadoCredencial Estado, bool EsperandoPrestador);
 
@@ -90,4 +96,17 @@ public sealed record CredencialEnColaDto(
     /// reservada por quien pregunta: en la cola general basta con saber cuántos hay.
     /// </summary>
     public IReadOnlyList<MiDocumentoDto> Respaldo { get; init; } = Array.Empty<MiDocumentoDto>();
+
+    // Auditoría 17-dic-2026, hallazgo 3: con qué cuenta tiene que calzar el documento. Igual que
+    // `Respaldo`, solo se llenan cuando la credencial está reservada por quien pregunta: el RUT es un
+    // dato personal y en la cola general no hace falta.
+
+    /// <summary>RUT de la cuenta dueña, normalizado «12345678-K». Nulo en cuentas antiguas sin RUT.</summary>
+    public string? CuentaRut { get; init; }
+
+    /// <summary>Particular o Empresa. Nulo cuando no se llena (ver arriba).</summary>
+    public TipoCuenta? CuentaTipo { get; init; }
+
+    /// <summary>Solo si la cuenta es Empresa y la tiene registrada.</summary>
+    public string? CuentaRazonSocial { get; init; }
 }
