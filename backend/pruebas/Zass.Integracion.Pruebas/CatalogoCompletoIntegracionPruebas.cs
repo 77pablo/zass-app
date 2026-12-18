@@ -36,6 +36,7 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
     private const short Corretaje = 1;
     private const short Electricidad = 6;
     private const short Topografia = 41;
+    private const short Oficios = 5;
 
     public CatalogoCompletoIntegracionPruebas()
     {
@@ -49,19 +50,22 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
 
     // ------------------------------------------------------------- lo sembrado
 
-    /// <summary>5 de CatalogoSembrado + 36 del catalogo completo.</summary>
+    /// <summary>
+    /// 5 de CatalogoSembrado + 36 del catalogo completo, menos «Técnicos y oficios» (5), que
+    /// queda inactivo: sus servicios pasaron a su rubro propio y en una base nueva nadie lo usa.
+    /// </summary>
     [Fact]
-    public async Task Hay_41_rubros_activos_con_electricidad_y_gasfiteria()
+    public async Task Hay_40_rubros_activos_con_electricidad_y_gasfiteria()
     {
         var rubros = await _repo.RubrosActivosAsync(null, 50);
 
-        Assert.Equal(41, rubros.Count);
+        Assert.Equal(40, rubros.Count);
         Assert.Contains(rubros, r => r.Id == 6 && r.Codigo == "electricidad" && r.Nombre == "Electricidad");
         Assert.Contains(rubros, r => r.Id == 7 && r.Codigo == "gasfiteria" && r.Nombre == "Gasfitería");
         Assert.Contains(rubros, r => r.Id == 41 && r.Codigo == "topografia");
         // Los 5 de antes siguen ahi.
         Assert.Contains(rubros, r => r.Id == 1 && r.Codigo == "corretaje");
-        Assert.Contains(rubros, r => r.Id == 5 && r.Codigo == "oficios");
+        Assert.DoesNotContain(rubros, r => r.Id == Oficios);
     }
 
     /// <summary>
@@ -69,12 +73,13 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
     /// propios (es_catalogo = false), y esos no son del catalogo.
     /// </summary>
     [Fact]
-    public async Task Hay_263_servicios_de_catalogo_entre_601_y_4104()
+    public async Task Hay_262_servicios_de_catalogo_entre_601_y_4104()
     {
         var cuantos = await _prueba.Ctx.Servicios
             .CountAsync(s => s.EsCatalogo && s.Id >= 601 && s.Id <= 4104);
 
-        Assert.Equal(263, cuantos);
+        // 263 del #257 menos el 801 «Pintura de interiores», que ya existia (504).
+        Assert.Equal(262, cuantos);
     }
 
     /// <summary>
@@ -104,7 +109,7 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
     {
         var catalogo = await _prueba.Ctx.Servicios.Where(s => s.EsCatalogo).ToListAsync();
 
-        Assert.True(catalogo.Count >= 302, $"solo hay {catalogo.Count} servicios de catalogo");
+        Assert.True(catalogo.Count >= 301, $"solo hay {catalogo.Count} servicios de catalogo");
         var malos = catalogo
             .Where(s => s.NombreNormalizado != Texto.ClaveDeNombre(s.Nombre))
             .Select(s => $"{s.Id} «{s.NombreNormalizado}» en vez de «{Texto.ClaveDeNombre(s.Nombre)}»")
@@ -255,6 +260,102 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
         // Lo de CatalogoSembrado no es de esta migracion.
         Assert.True(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 101));
         Assert.True(await _prueba.Ctx.Rubros.AnyAsync(r => r.Id == Corretaje));
+    }
+
+    // ------------------------------------------------------------- «Técnicos y oficios»
+
+    /// <summary>
+    /// Los 10 servicios del rubro general «Técnicos y oficios» pasan a su rubro propio
+    /// (decision de Pablo, 17-dic, opcion B). Se mueven CON su id: las ofertas de los
+    /// prestadores (prestador_servicios) los siguen solas. Destinos escritos a mano.
+    /// </summary>
+    [Theory]
+    [InlineData(501, 6)]    // Instalación eléctrica -> Electricidad
+    [InlineData(502, 7)]    // Reparación de gasfitería -> Gasfitería
+    [InlineData(503, 7)]    // Instalación de calefón -> Gasfitería
+    [InlineData(504, 8)]    // Pintura de interiores -> Pintura y revestimientos
+    [InlineData(505, 12)]   // Cerámica y piso flotante -> Pisos y revestimientos
+    [InlineData(506, 11)]   // Reparación de techumbre -> Techumbre
+    [InlineData(507, 16)]   // Cerrajería -> Cerrajería y seguridad
+    [InlineData(508, 13)]   // Aire acondicionado -> Climatización
+    [InlineData(509, 14)]   // Soldadura y estructuras metálicas -> Soldadura
+    [InlineData(510, 13)]   // Estufas y calefacción -> Climatización
+    public async Task Cada_servicio_de_oficios_pasa_a_su_rubro_con_su_id(int id, short rubro)
+    {
+        var servicio = await _prueba.Ctx.Servicios.AsNoTracking().SingleAsync(s => s.Id == id);
+
+        Assert.Equal(rubro, servicio.RubroId);
+        Assert.True(servicio.EsCatalogo);
+    }
+
+    [Fact]
+    public async Task Pintura_de_interiores_queda_una_sola_vez_en_Pintura()
+    {
+        var pinturas = await _prueba.Ctx.Servicios.AsNoTracking()
+            .Where(s => s.EsCatalogo && s.NombreNormalizado == "pintura de interiores")
+            .ToListAsync();
+
+        var unica = Assert.Single(pinturas);
+        Assert.Equal(504, unica.Id);
+        Assert.Equal((short)8, unica.RubroId);
+        Assert.False(await _prueba.Ctx.Servicios.AnyAsync(s => s.Id == 801));
+    }
+
+    [Fact]
+    public async Task Oficios_sin_uso_queda_inactivo_y_no_se_ofrece()
+    {
+        var oficios = await _prueba.Ctx.Rubros.AsNoTracking().SingleAsync(r => r.Id == Oficios);
+
+        Assert.False(oficios.Activo);
+        Assert.False(await _servicio.ExisteRubroActivoAsync(Oficios));
+    }
+
+    /// <summary>
+    /// En produccion puede haber perfiles con rubro 5: si se desactivara, esos prestadores
+    /// desaparecerian de la busqueda (ServicioBusqueda exige rubro activo). Entonces se queda.
+    /// </summary>
+    [Fact]
+    public async Task Con_un_perfil_en_oficios_el_rubro_sigue_activo()
+    {
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync("UPDATE rubros SET activo = true WHERE id = 5");
+        await UnPrestadorAsync(Oficios);
+
+        foreach (var sql in SqlDeLaMigracion(m => m.UpOperations))
+            await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        _prueba.Ctx.ChangeTracker.Clear();
+        Assert.True(await _prueba.Ctx.Rubros.Where(r => r.Id == Oficios).Select(r => r.Activo).SingleAsync());
+    }
+
+    /// <summary>Lo mismo si un prestador tiene un servicio propio en ese rubro.</summary>
+    [Fact]
+    public async Task Con_un_servicio_propio_en_oficios_el_rubro_sigue_activo()
+    {
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync("UPDATE rubros SET activo = true WHERE id = 5");
+        await _prueba.Ctx.Database.ExecuteSqlRawAsync(
+            "INSERT INTO servicios (descripcion, es_catalogo, nombre, nombre_normalizado, rubro_id) "
+            + "VALUES (NULL, false, 'Armado de muebles', 'armado de muebles', 5)");
+
+        foreach (var sql in SqlDeLaMigracion(m => m.UpOperations))
+            await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        _prueba.Ctx.ChangeTracker.Clear();
+        Assert.True(await _prueba.Ctx.Rubros.Where(r => r.Id == Oficios).Select(r => r.Activo).SingleAsync());
+    }
+
+    /// <summary>El Down devuelve los 10 servicios a «Técnicos y oficios» y lo reactiva.</summary>
+    [Fact]
+    public async Task El_Down_devuelve_los_oficios_a_su_rubro()
+    {
+        foreach (var sql in SqlDeLaMigracion(m => m.DownOperations))
+            await _prueba.Ctx.Database.ExecuteSqlRawAsync(sql);
+
+        _prueba.Ctx.ChangeTracker.Clear();
+        var rubros = await _prueba.Ctx.Servicios
+            .Where(s => s.Id >= 501 && s.Id <= 510).Select(s => s.RubroId).ToListAsync();
+        Assert.Equal(10, rubros.Count);
+        Assert.All(rubros, r => Assert.Equal(Oficios, r));
+        Assert.True(await _prueba.Ctx.Rubros.Where(r => r.Id == Oficios).Select(r => r.Activo).SingleAsync());
     }
 
     // ------------------------------------------------------------- ayudas
