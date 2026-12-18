@@ -1,3 +1,4 @@
+using Zass.Aplicacion.Comun;
 using Zass.Aplicacion.Puertos;
 using Zass.Dominio.Catalogo;
 
@@ -19,15 +20,20 @@ public sealed class RepositorioCatalogoEnMemoria : IRepositorioCatalogo
     /// <summary>Cuantas veces se pidio el lote de servicios. Lo usa la prueba del N+1.</summary>
     public int ConsultasEnLote { get; private set; }
 
+    // Misma comparacion que el repositorio real: la clave de Texto.ClaveDeNombre en los dos
+    // lados, no OrdinalIgnoreCase, que no pliega tildes y haria pasar aqui lo que alla falla.
     public Task<IReadOnlyList<Rubro>> RubrosActivosAsync(
         string? texto, int limite, CancellationToken ct = default)
     {
+        var clave = string.IsNullOrWhiteSpace(texto) ? null : Texto.ClaveDeNombre(texto);
+        if (clave is { Length: 0 }) return Task.FromResult<IReadOnlyList<Rubro>>(Array.Empty<Rubro>());
+
         IReadOnlyList<Rubro> r = _base.Rubros
             .Where(x => x.Activo)
-            .Where(x => string.IsNullOrWhiteSpace(texto)
-                        || x.Nombre.Contains(texto!, StringComparison.OrdinalIgnoreCase)
-                        || x.Codigo.Contains(texto!, StringComparison.OrdinalIgnoreCase))
             .OrderBy(x => x.Nombre)
+            .Where(x => clave is null
+                        || Texto.ClaveDeNombre(x.Nombre).Contains(clave, StringComparison.Ordinal)
+                        || x.Codigo.Contains(clave, StringComparison.Ordinal))
             .Take(limite)
             .ToList();
         return Task.FromResult(r);
@@ -56,9 +62,14 @@ public sealed class RepositorioCatalogoEnMemoria : IRepositorioCatalogo
     public Task<IReadOnlyList<Servicio>> BuscarServiciosAsync(
         string texto, int limite, CancellationToken ct = default)
     {
+        var clave = Texto.ClaveDeNombre(texto);
+        if (clave.Length == 0) return Task.FromResult<IReadOnlyList<Servicio>>(Array.Empty<Servicio>());
+
+        // Como el real: contra la columna normalizada, y solo de catalogo y de rubros activos.
         IReadOnlyList<Servicio> r = _base.Servicios
             .Where(x => x.EsCatalogo &&
-                        x.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase))
+                        _base.Rubros.Any(rb => rb.Id == x.RubroId && rb.Activo) &&
+                        x.NombreNormalizado.Contains(clave, StringComparison.Ordinal))
             .OrderBy(x => x.Nombre)
             .Take(limite)
             .ToList();
