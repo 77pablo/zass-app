@@ -34,7 +34,10 @@
 > 4. Docs: fusionar #11 y luego #12 en `zass-documentacion`; decidir CC-11 propio para el turno de pareja y la contradicción del desempate.
 > 5. Lo de siempre: 6 variables de Windows, VAPID/R2 en Render, P-6, P-8, P-9, abogado (#129), precio con Joaquín.
 >
-> **Pendiente de Claude:** la migración de `correo_canonico` único (hallazgo 2, segunda parte), avisando antes; ordenar los worktrees de hoy.
+> **`correo_canonico` único (hallazgo 2, segunda parte; migración `20261218012205_CorreoCanonicoUnico`, aprobada por Pablo):** columna `usuarios.correo_canonico` (text, NOT NULL) + índice único `ux_usuarios_correo_canonico`. La fija la entidad `Usuario` al asignar `Correo` (regla en `Zass.Dominio.Identidad.Correos`; `Texto.CorreoCanonico` delega). El registro (API-08) decide «ya tiene cuenta» por la bandeja. **Si la migración falla con «correo_canonico: hay N cuentas que llegan a la misma bandeja…»:** no aplicó nada (la transacción deshace la columna). Listar los grupos con
+> `SELECT correo_canonico, array_agg(id) FROM (SELECT id, <expresión de SqlCorreoCanonico.Relleno>) …` o, más simple, cargar las cuentas y agruparlas por `Texto.CorreoCanonico(correo)`; decidir con Pablo cuál se queda (normalmente la verificada y con actividad) y dar de baja o fusionar a mano las otras ANTES de reintentar. Nunca borrar sin su OK.
+>
+> **Pendiente de Claude:** nada de código; los worktrees de hoy ya se ordenaron.
 >
 > **Siguiente paso exacto:** la respuesta de Pablo sobre #306; después, desplegar en Render (corre las migraciones `BloqueoPropioDelSegundoPaso` y, si se fusionó, `CatalogoCompletoAplicado`) y comprobar `/api/rubros`.
 
