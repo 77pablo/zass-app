@@ -1,6 +1,49 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 17 de diciembre de 2026 (tarde): **auditoría de seguridad con 5 hallazgos; 4 PRs de arreglo (#293 a #296) con rojo, verde y mutaciones en CI, ninguno fusionado; #279 a #281 fusionados**. Ver el punto de guardado de la tarde justo abajo; el de la mañana sigue debajo.
+**Última sesión:** 17 de diciembre de 2026 (noche): **la auditoría de seguridad quedó cerrada en `main` (hallazgos 1 a 6, con rojo, verde y mutantes en CI); se descubrió que el catálogo completo del #257 NUNCA se aplicó (PR #306 en borrador, espera a Pablo)**. Ver el punto de guardado de la noche justo abajo; los de la tarde y la mañana siguen debajo.
+
+> ## PUNTO DE GUARDADO — 17-dic-2026, noche
+>
+> **Fusionados en `main`** (squash, con `--admin` autorizado por Pablo PR por PR, cada uno con CI verde contra el `main` del momento):
+>
+> | PR | Qué | Evidencia |
+> |---|---|---|
+> | #297 · #292 · #295 · #294 · #293 | ESTADO de la tarde; `/planes`; hallazgos 5, 2 y 1 | ver el punto de la tarde |
+> | #299 | prueba del cursor que fallaba al azar tras #293 (puntos en la misma celda) | rojo determinista (2 vs 3) |
+> | #300 | **hallazgo 6**: la misma persona pidiendo 8 horas a la vez se llevaba 8 (tope RN-S4-06 = 3); turno de pareja con `pg_advisory_xact_lock` | rojo «Real 8», mutante, verde |
+> | #298 | defecto 10 de JQ-7: tras crear la cuenta desde `/planes` se vuelve a `/planes` | pruebas de frontend |
+> | #301 | el perfil ya no manda `latitud`/`longitud` (sigue a #293) | rojo + verde de frontend |
+> | #296 | **hallazgo 4**: el segundo paso del MFA tiene su propio bloqueo de 5 con escalada (15 min · 2ⁿ, tope 24 h) y el correo `MfaCodigoFallido` con el **texto aprobado por Pablo** (opción A, neutro, con la hora y el día de Chile). **Migración `BloqueoPropioDelSegundoPaso`** | 4 + 2 mutantes, rojo, verde |
+> | #303 | comentario sobrante + `.gitleaksignore` del vector RFC 6238 en el commit fusionado `33fe6c5` (el escaneo de secretos de `main` estuvo rojo entre #296 y #303) | escaneo verde |
+> | #304 | **hallazgo 3A**: API-92 «Liberar RUT» (solo administrador) y la frase de reclamo en el registro y ES-2, con el correo **somoszaschile@gmail.com** (decisión de Pablo; el mismo de las páginas legales) | rojo 15, mutantes A1/A2, verde |
+> | #302 | **hallazgo 3B**: el verificador ve el RUT de la cuenta (solo en las que tiene tomadas) y lo confirma con una casilla (texto aprobado); cuenta sin RUT no se verifica | rojo 7, mutantes B1/B2, verde |
+> | #305 | la búsqueda (API-88 y API-02) encuentra «Tasación» escrito «tasacion» (antes `lower()` sin plegar tildes; en Neon, locale C, ni «TASACIÓN») | rojo 9, mutante C1 cae en 6 de integración |
+>
+> **CI de `main` con todo junto (`cd8d303`, tras #305): verde**, Aplicación 1387/1387, Arquitectura 20/20, Integración 1421/1421, 0 saltadas; escaneo de secretos verde.
+>
+> **Migración pendiente en Neon:** `20261217164017_BloqueoPropioDelSegundoPaso` (#296). Render tiene `autoDeploy: false`: nada de hoy está desplegado.
+>
+> **DESCUBRIMIENTO: el catálogo completo NUNCA se aplicó.** `20261204160000_CatalogoCompleto` (#257) no tenía `[Migration]` ni `.Designer.cs`: EF no la veía. **Lo que este archivo decía el 5 y el 12-dic («aplicada en Neon», «última aplicada») era falso**: el «success» del despliegue era porque no había nada pendiente. En producción hay, casi seguro, 5 rubros (Pablo puede confirmarlo abriendo `/api/rubros` de la API). **PR #306** (borrador): migración nueva `20261217234703_CatalogoCompletoAplicado`, idempotente, que además **renumera** los servicios del catálogo cuyo id ya ocupa un servicio propio (en producción es casi seguro: los propios parten en 1000), corrige el 1406 y borra el archivo huérfano. Rojo 11, rojo de renumerar, mutante «sin `[Migration]`» (caen 12), verde 1400/1400. **Pablo decidió corregir antes (opción B):** el solape real era solo «Técnicos y oficios» (5) (Peluquería, Estética, Salud y Cuidado NO chocaban). Commit `b640889`: sus 10 servicios (501-510) pasan con su id a su rubro propio (las ofertas los siguen), el 801 «Pintura de interiores» no se siembra (es el 504), y el rubro 5 queda inactivo **solo si nadie lo usa** (servicio, perfil o interés de buscador); el Down lo devuelve. El sembrado demo lo reactiva porque sus perfiles lo usan. Rojo en `integracion/rojo-oficios`, mutantes `integracion/mut-oficios-1/2/3` (no mueve / desactiva con perfil / el Down no devuelve): **CI lanzado al cierre, resultado sin revisar**.
+>
+> **Documentación** (`zass-documentacion`): PR **#12**, apilado sobre #11, con todo lo de la auditoría, el MFA, API-87 a API-92 (API-87 no existe; 110 endpoints, coincide con la prueba de inventario). Inconsistencias viejas encontradas y NO corregidas: subsistema 3 vs CU-08 en el desempate; «No se pide RUT» en `seguridad.md` §8; dos filas RN-S1-13; `TipoNotificacion` de `clases-03` desactualizado; TBL-07 dice 5 rubros.
+>
+> **PR #308 (borrador) — `correo_canonico` único (hallazgo 2b, aprobado por Pablo):** rojo 7, mutante M1 (setter) cae 10, M2 (registro por correo exacto) cae 4. El primer verde falló en 4 casos de una prueba antigua (`EsMismaPersona_ve_detras_de_un_alias…`) que creaba la cuenta alias por el registro, cosa que ahora el registro impide a propósito; se arregló sembrándola directo (`c4269ce`). **Al cierre corría el CI del verde y del mutante M3** (`integracion/mut-correo-3b`: el relleno no quita los puntos de Gmail).
+>
+> **Primera tarea de la próxima sesión:** revisar el CI de #308 (rama + `mut-correo-3b`) y de #306 (rama + `rojo-oficios` + `mut-oficios-1/2/3`); anotar la evidencia en cada PR; borrar las ramas `integracion/*` de hoy; pedir a Pablo el OK de fusión (`--admin`) PR por PR: #307, #306, #308 (este último choca en el snapshot con #306: tras fusionar uno, update-branch del otro y regenerar si hace falta).
+>
+> **Pendiente de Pablo:**
+> 1. OK de fusión de #306, #307 y #308 cuando el CI esté verde. Antes de desplegar #308, confirmar que Neon no tiene dos cuentas de la misma bandeja (si las hay, la migración se detiene sola).
+> 2. Textos PROPUESTOS por Claude ya fusionados (#302, #304): rótulos de la Mesa de Verificación y de la pantalla «Liberar RUT» (aprobados al autorizar la fusión; revisarlos con calma).
+> 3. Avisar a los verificadores: las credenciales de cuentas antiguas sin RUT no se pueden verificar hasta que lo completen.
+> 4. Docs: fusionar #11 y luego #12 en `zass-documentacion`; decidir CC-11 propio para el turno de pareja y la contradicción del desempate.
+> 5. Lo de siempre: 6 variables de Windows, VAPID/R2 en Render, P-6, P-8, P-9, abogado (#129), precio con Joaquín.
+>
+> **`correo_canonico` único (hallazgo 2, segunda parte; migración `20261218012205_CorreoCanonicoUnico`, aprobada por Pablo):** columna `usuarios.correo_canonico` (text, NOT NULL) + índice único `ux_usuarios_correo_canonico`. La fija la entidad `Usuario` al asignar `Correo` (regla en `Zass.Dominio.Identidad.Correos`; `Texto.CorreoCanonico` delega). El registro (API-08) decide «ya tiene cuenta» por la bandeja. **Si la migración falla con «correo_canonico: hay N cuentas que llegan a la misma bandeja…»:** no aplicó nada (la transacción deshace la columna). Listar los grupos con
+> `SELECT correo_canonico, array_agg(id) FROM (SELECT id, <expresión de SqlCorreoCanonico.Relleno>) …` o, más simple, cargar las cuentas y agruparlas por `Texto.CorreoCanonico(correo)`; decidir con Pablo cuál se queda (normalmente la verificada y con actividad) y dar de baja o fusionar a mano las otras ANTES de reintentar. Nunca borrar sin su OK.
+>
+> **Pendiente de Claude:** nada de código; los worktrees de hoy ya se ordenaron.
+>
+> **Siguiente paso exacto:** la respuesta de Pablo sobre #306; después, desplegar en Render (corre las migraciones `BloqueoPropioDelSegundoPaso` y, si se fusionó, `CatalogoCompletoAplicado`) y comprobar `/api/rubros`.
 
 > ## PUNTO DE GUARDADO — 17-dic-2026, tarde
 >
@@ -189,7 +232,7 @@ Orden recomendado: Resend primero (crear nueva key → Render → desplegar → 
 
 ### Migraciones de Neon
 
-Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic).
+Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic). **[CORRECCIÓN 17-dic: falso. Esa migración no tenía `[Migration]` y EF nunca la aplicó; ver el punto de guardado del 17-dic noche y el PR #306.]**
 
 ### PR abiertos
 
@@ -364,7 +407,7 @@ Al día con main. Última aplicada: `20261204160000_CatalogoCompleto` (5-dic).
 | **PR #257 fusionado** (squash, `--admin`) | Catálogo completo: 36 rubros nuevos (IDs 6-41) y ~260 servicios cubriendo todos los oficios de Chile. API-88 `GET /api/catalogo/buscar?q=`. Barra de búsqueda sugiere servicios del catálogo mientras se escribe (arriba de personas), con `Promise.all` para API-63 y API-88 en paralelo |
 | **Fix inventario de endpoints** | La prueba `El_inventario_de_endpoints_es_el_que_esta_documentado` fallaba porque API-88 no estaba en la lista |
 | **Fix test paleta preexistente** | `.galeria-visor::backdrop` usaba `rgba(17, 24, 39, 0.72)` hardcodeado. Sacado a `--paleta-velo-oscuro` en oklch. Frontend CI ahora verde |
-| **Migración `CatalogoCompleto`** | Aplicada en Neon (Actions run 47576232728, success) |
+| **Migración `CatalogoCompleto`** | ~~Aplicada en Neon (Actions run 47576232728, success)~~ **CORRECCIÓN 17-dic: nunca se aplicó** (sin `[Migration]`; el run salió bien porque no había nada pendiente). Ver PR #306 |
 | **API desplegada** | Render deploy `dep-dca8tptg1s2s73aukk9g` → live (commit `2182cd6`). Verificado: `/api/salud` → 200, `/api/catalogo/buscar` directo → 403 (secreto de origen) |
 | **Frontend desplegado** | Cloudflare Pages (commit `2182cd6`) |
 | **PR #230 cerrado** | Dependabot Configuration 11.0.0: mezcla .NET 11 con .NET 10. Se sube todo junto cuando toque |
