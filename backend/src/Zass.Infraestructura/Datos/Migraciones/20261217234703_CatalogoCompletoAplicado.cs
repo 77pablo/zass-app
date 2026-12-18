@@ -755,7 +755,7 @@ WHERE s.id = m.id AND s.es_catalogo AND s.rubro_id = m.destino;
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(SqlRubros);
-            migrationBuilder.Sql(SqlMoverOficios);
+            // migrationBuilder.Sql(SqlMoverOficios); // MUTANTE O1
             migrationBuilder.Sql(SqlServiciosConSuId);
             // La secuencia sube ANTES de los renumerados: si no, la identidad les daria ids
             // que ya estan ocupados por el paso 1.
