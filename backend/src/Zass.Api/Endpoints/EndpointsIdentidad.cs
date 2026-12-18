@@ -69,6 +69,21 @@ public static class EndpointsIdentidad
             .ConValidacion<QuitarMfaCmd>()
             .RequireRateLimiting(Tasa.Sensible)
             .WithName("API-86");
+
+        // API-92 - Libera un RUT: lo quita de la cuenta que lo tiene, con motivo (auditoria
+        // 17-dic-2026, hallazgo 3). La dueña de ese RUT puede registrarse despues con el.
+        grupo.MapPost("/cuentas/liberar-rut", async (
+                LiberarRutCmd cmd, ServicioRegistro servicio, HttpContext http, ClaimsPrincipal quien) =>
+            {
+                var administradorId = quien.UsuarioId();
+                return administradorId is null
+                    ? Results.Unauthorized()
+                    : Respuestas.DeResultado(await servicio.LiberarRutPorAdministradorAsync(
+                        administradorId.Value, cmd, Ip(http)));
+            })
+            .ConValidacion<LiberarRutCmd>()
+            .RequireRateLimiting(Tasa.Sensible)
+            .WithName("API-92");
     }
 
     // --------------------------------------------------- 2 - Identidad y sesion

@@ -137,7 +137,9 @@ public class CompletarDatosCuentaPruebas
 
         Assert.False(r.Exito);
         Assert.Equal(Fallas.Conflicto, r.Codigo);
-        Assert.Equal("Ya existe una cuenta con ese RUT. Si es tuya, entra con tu correo.", r.Mensaje);
+        // Desde el 17-dic-2026 (auditoria, hallazgo 3) termina con a donde reclamar el RUT.
+        Assert.Equal("Ya existe una cuenta con ese RUT. Si es tuya, entra con tu correo. Si este RUT es tuyo y no "
+            + "creaste esa cuenta, escríbenos a somoszaschile@gmail.com y lo revisamos.", r.Mensaje);
         Assert.Null(u.Rut);
     }
 

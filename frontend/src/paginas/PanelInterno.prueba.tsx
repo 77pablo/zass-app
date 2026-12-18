@@ -100,6 +100,13 @@ describe('JQ-11: la puerta de /interno', () => {
     expect(screen.getByRole('link', { name: /Auditoría/ })).toHaveAttribute('href', '/interno/auditoria')
     expect(screen.queryByRole('link', { name: /Verificación de credenciales|Reseñas reportadas/ })).toBeNull()
     expect(screen.getByRole('link', { name: /Indicadores/ })).toHaveAttribute('href', '/interno/indicadores')
+    // Auditoría 17-dic-2026, hallazgo 3: liberar un RUT ajeno (API-92).
+    expect(screen.getByRole('link', { name: /Liberar RUT/ })).toHaveAttribute('href', '/interno/liberar-rut')
+  })
+
+  it('el verificador y el moderador no ven «Liberar RUT» (API-92 es solo de administrador)', () => {
+    pintar('/interno', 'dentro', ['verificador', 'moderador'])
+    expect(screen.queryByRole('link', { name: /Liberar RUT/ })).toBeNull()
   })
 
   it('el verificador y el moderador no ven los indicadores (JQ-14)', () => {
