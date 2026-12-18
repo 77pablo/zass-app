@@ -112,6 +112,8 @@ public class MigracionCorreoCanonicoPruebas
         { "ana+ventas@empresa.cl", "ana@empresa.cl" },              // '+' en otro dominio
         { "pablo@gmail.com.ar", "pablo@gmail.com.ar" },             // no es Gmail
         { "a.b@c@gmail.com", "ab@c@gmail.com" },                    // manda la ULTIMA '@', como LastIndexOf
+        { "victor@dominio.tv", "victor@dominio.tv" },               // las letras de los extremos no son espacio
+        { "\tana@x.cl\n", "ana@x.cl" },                            // tabulador y salto de linea, como Trim
     };
 
     [Theory]

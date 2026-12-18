@@ -106,6 +106,10 @@ public sealed class RepositorioUsuariosEnMemoria : IRepositorioUsuarios
     public Task<bool> ExisteCorreoAsync(string correo, CancellationToken ct = default) =>
         Task.FromResult(_base.Usuarios.Any(u => Normalizar(u.Correo) == Normalizar(correo)));
 
+    // Igualdad exacta, como el indice unico de la base: el canonico ya viene en minusculas.
+    public Task<Usuario?> PorCorreoCanonicoAsync(string correoCanonico, CancellationToken ct = default) =>
+        Task.FromResult(_base.Usuarios.FirstOrDefault(u => u.CorreoCanonico == correoCanonico));
+
     public Task<bool> ExisteRutAsync(string rut, CancellationToken ct = default) =>
         Task.FromResult(_base.Usuarios.Any(u => u.Rut == rut));
 

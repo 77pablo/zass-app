@@ -7,8 +7,33 @@ namespace Zass.Dominio.Identidad;
 public class Usuario
 {
     public Guid Id { get; set; } = Guid.NewGuid();
-    public string Correo { get; set; } = "";
-    public string CorreoCanonico { get; set; } = "";
+    private string _correo = "";
+
+    /// <summary>
+    /// El correo como se escribio (normalizado), con el que se entra. Asignarlo fija tambien
+    /// <see cref="CorreoCanonico"/>: es el unico camino, asi que ningun flujo (registro, baja,
+    /// pruebas, sembrados) puede dejar los dos desparejados.
+    /// </summary>
+    /// <remarks>
+    /// EF lee y escribe la columna por el campo <c>_correo</c> (convencion de campo de respaldo),
+    /// asi que al cargar una fila no se recalcula nada: el canonico viene de su propia columna.
+    /// </remarks>
+    public string Correo
+    {
+        get => _correo;
+        set
+        {
+            _correo = value;
+            CorreoCanonico = Correos.Canonico(value);
+        }
+    }
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 2: la bandeja a la que llega <see cref="Correo"/>
+    /// (<see cref="Correos.Canonico"/>). Unica en la base: no puede haber dos cuentas que lleguen a
+    /// la misma casilla. Solo se fija al asignar <see cref="Correo"/>.
+    /// </summary>
+    public string CorreoCanonico { get; private set; } = "";
     public string HashContrasena { get; set; } = "";
     /// <summary>De pila si es Particular; el de la persona de contacto si es Empresa.</summary>
     public string Nombre { get; set; } = "";
