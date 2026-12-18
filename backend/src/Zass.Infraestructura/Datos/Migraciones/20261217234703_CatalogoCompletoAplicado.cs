@@ -771,7 +771,7 @@ WHERE s.id = m.id AND s.es_catalogo AND s.rubro_id = m.destino;
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             // La secuencia no se devuelve: bajarla podria repetir ids de servicios propios.
-            migrationBuilder.Sql(SqlDevolverOficios);
+            // migrationBuilder.Sql(SqlDevolverOficios); // MUTANTE O3
             migrationBuilder.Sql(SqlDown);
         }
     }
