@@ -8,6 +8,7 @@ public class Usuario
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Correo { get; set; } = "";
+    public string CorreoCanonico { get; set; } = "";
     public string HashContrasena { get; set; } = "";
     /// <summary>De pila si es Particular; el de la persona de contacto si es Empresa.</summary>
     public string Nombre { get; set; } = "";
