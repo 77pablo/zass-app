@@ -739,7 +739,7 @@ WHERE s.id = m.id AND s.es_catalogo AND s.rubro_id = 5
 UPDATE rubros r SET activo = false
 WHERE r.id = 5
   AND NOT EXISTS (SELECT 1 FROM servicios s WHERE s.rubro_id = 5)
-  AND NOT EXISTS (SELECT 1 FROM perfiles_prestador p WHERE p.rubro_id = 5)
+  -- AND NOT EXISTS (SELECT 1 FROM perfiles_prestador p WHERE p.rubro_id = 5) -- MUTANTE O2
   AND NOT EXISTS (SELECT 1 FROM perfiles_buscador b WHERE 5 = ANY (b.rubros_interes));
 ";
 
