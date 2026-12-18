@@ -46,6 +46,8 @@ public class AvisosPushPruebas
             TipoNotificacion.CuentaBloqueadaPorIntentos,
             // MfaCodigoFallido (auditoria 17-dic-2026, hallazgo 4): aviso de seguridad, solo correo.
             TipoNotificacion.MfaCodigoFallido,
+            // RutLiberadoPorAdministrador (17-dic, API-92): aviso de seguridad, solo correo.
+            TipoNotificacion.RutLiberadoPorAdministrador,
         }, sinPush);
     }
 

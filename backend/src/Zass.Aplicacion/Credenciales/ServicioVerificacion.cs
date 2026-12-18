@@ -16,6 +16,13 @@ public sealed class ServicioVerificacion : IServicioVerificacion
     public const int LargoMinimoDetalleSinDocumentos = 20;
     public const int LargoMaximoDetalle = 1000;
 
+    /// <summary>Auditoría 17-dic-2026, hallazgo 3: verificar sin confirmar el RUT de la cuenta.</summary>
+    public const string MensajeFaltaConfirmarRut = "Confirma que el documento corresponde al RUT de esta cuenta.";
+
+    /// <summary>Auditoría 17-dic-2026, hallazgo 3: una cuenta sin RUT no tiene con qué cotejar el documento.</summary>
+    public const string MensajeCuentaSinRut =
+        "La cuenta no tiene RUT registrado: no se puede aprobar hasta que lo complete.";
+
     private readonly IRepositorioCredenciales _repo;
     private readonly IServicioIdentidad _identidad;
     private readonly IUnidadDeTrabajo _trabajo;
@@ -53,9 +60,21 @@ public sealed class ServicioVerificacion : IServicioVerificacion
         // expresar en el SQL del repositorio. Lo que importa es que la credencial de otra cuenta de la
         // misma persona no se pueda tomar, resolver ni abrir: eso lo cierra NoRevisableAsync y
         // AbrirDocumentoAsync. Si aparece en la cola, tomarla responde como inexistente y queda auditado.
-        return cola
+        var visibles = cola
             .Where(c => c.PerfilPrestador is null || c.PerfilPrestador.UsuarioId != verificadorId)
-            .Select(c => ADto(c, verificadorId, ahora)).ToList();
+            .ToList();
+
+        // Auditoría 17-dic-2026, hallazgo 3: el RUT de la cuenta dueña va solo en las que tengo
+        // tomadas, y se pide a MOD-01 en UNA consulta para todas (nada de una por fila).
+        var duenos = visibles
+            .Where(c => EsMia(c, verificadorId, ahora) && c.PerfilPrestador is not null)
+            .Select(c => c.PerfilPrestador!.UsuarioId)
+            .Distinct().ToList();
+        var titulares = await _identidad.TitularesAsync(duenos, ct);
+
+        return visibles
+            .Select(c => ADto(c, verificadorId, ahora, TitularDe(c, titulares)))
+            .ToList();
     }
 
     // ------------------------------------------------------------- API-30
@@ -88,8 +107,10 @@ public sealed class ServicioVerificacion : IServicioVerificacion
             contexto: new { hasta, sinDocumentos = !credencial.TieneRespaldo() }));
         await _trabajo.GuardarAsync(ct);
 
-        // La entidad cargada es anterior a la reserva: se muestra la que se acaba de fijar.
-        return Resultado.Ok(ADto(credencial, verificadorId, ahora) with
+        // La entidad cargada es anterior a la reserva: se muestra la que se acaba de fijar. Al
+        // tomarla se ve con qué cuenta tiene que calzar el documento (hallazgo 3).
+        var titular = await TitularAsync(credencial, ct);
+        return Resultado.Ok(ADto(credencial, verificadorId, ahora, titular) with
         {
             ReservadaPorMi = true,
             ReservadaHasta = hasta,
@@ -105,6 +126,10 @@ public sealed class ServicioVerificacion : IServicioVerificacion
         var detalle = string.IsNullOrWhiteSpace(cmd.Detalle) ? null : cmd.Detalle.Trim();
         if (!Enum.IsDefined(cmd.Resultado))
             return Resultado.Falla<ResolucionDto>(Fallas.Validacion, "Elige qué hacer con la credencial.");
+        // Auditoría 17-dic-2026, hallazgo 3: el sello exige que el Verificador declare que el
+        // documento corresponde al RUT de la cuenta. Rechazar o pedir antecedentes no lo exige.
+        if (cmd.Resultado == ResultadoVerificacion.Verificada && !cmd.RutConfirmado)
+            return Resultado.Falla<ResolucionDto>(Fallas.Validacion, MensajeFaltaConfirmarRut);
         if (detalle is { Length: > LargoMaximoDetalle })
             return Resultado.Falla<ResolucionDto>(Fallas.Validacion,
                 $"El detalle no puede superar los {LargoMaximoDetalle} caracteres.");
@@ -153,6 +178,12 @@ public sealed class ServicioVerificacion : IServicioVerificacion
                     $"Esta credencial no tiene documentos: explica cómo la comprobaste (al menos {LargoMinimoDetalleSinDocumentos} caracteres).");
         }
 
+        // Hallazgo 3: sin RUT en la cuenta dueña (cuenta antigua, o ya no existe) no hay con qué
+        // cotejar, y el sello no se da aunque el Verificador lo haya confirmado.
+        if (cmd.Resultado == ResultadoVerificacion.Verificada
+            && (await TitularAsync(credencial, ct))?.Rut is null)
+            return Resultado.Falla<ResolucionDto>(Fallas.ReglaDeNegocio, MensajeCuentaSinRut);
+
         // CC-03 también aquí: solo una resolución concurrente consume la reserva.
         if (!await _repo.ConsumirReservaAsync(cmd.CredencialId, cmd.VerificadorId, ahora, ct))
             return Resultado.Falla<ResolucionDto>(Fallas.Conflicto,
@@ -197,6 +228,8 @@ public sealed class ServicioVerificacion : IServicioVerificacion
                 motivo = cmd.Motivo?.ToString(),
                 detalle,
                 sinDocumentos,
+                // Hallazgo 3: en una verificación siempre es true (sin eso no se llega aquí).
+                rutConfirmado = cmd.RutConfirmado,
             }));
 
         await _trabajo.GuardarAsync(ct);
@@ -244,10 +277,25 @@ public sealed class ServicioVerificacion : IServicioVerificacion
         return await _identidad.EsMismaPersonaAsync(perfil.UsuarioId, verificadorId, ct);
     }
 
-    private static CredencialEnColaDto ADto(Credencial c, Guid verificadorId, DateTime ahora)
+    private static bool EsMia(Credencial c, Guid verificadorId, DateTime ahora) =>
+        c.ReservadaPor == verificadorId && !c.ReservaVencida(ahora);
+
+    /// <summary>El titular de la cuenta dueña de la credencial, o nulo si no tiene perfil o la cuenta no existe.</summary>
+    private async Task<TitularDeCuenta?> TitularAsync(Credencial credencial, CancellationToken ct)
+    {
+        if (credencial.PerfilPrestador is not { } perfil) return null;
+        var titulares = await _identidad.TitularesAsync(new[] { perfil.UsuarioId }, ct);
+        return titulares.GetValueOrDefault(perfil.UsuarioId);
+    }
+
+    private static TitularDeCuenta? TitularDe(Credencial c, IReadOnlyDictionary<Guid, TitularDeCuenta> titulares) =>
+        c.PerfilPrestador is { } perfil ? titulares.GetValueOrDefault(perfil.UsuarioId) : null;
+
+    private static CredencialEnColaDto ADto(
+        Credencial c, Guid verificadorId, DateTime ahora, TitularDeCuenta? titular)
     {
         var hoy = DateOnly.FromDateTime(ahora);
-        var mia = c.ReservadaPor == verificadorId && !c.ReservaVencida(ahora);
+        var mia = EsMia(c, verificadorId, ahora);
         return new CredencialEnColaDto(
             c.Id,
             c.PerfilPrestador?.NombrePublico ?? "",
@@ -266,6 +314,10 @@ public sealed class ServicioVerificacion : IServicioVerificacion
             Respaldo = mia
                 ? c.Documentos.OrderBy(d => d.SubidoEn).Select(ServicioCredenciales.ADto).ToList()
                 : Array.Empty<MiDocumentoDto>(),
+            // Hallazgo 3: el titular, solo en la que tengo tomada (es un dato personal).
+            CuentaRut = mia ? titular?.Rut : null,
+            CuentaTipo = mia ? titular?.Tipo : null,
+            CuentaRazonSocial = mia && titular?.Tipo == TipoCuenta.Empresa ? titular.RazonSocial : null,
         };
     }
 

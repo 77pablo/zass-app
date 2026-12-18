@@ -15,6 +15,14 @@ export async function quitarVerificacion(correo: string, motivo: string): Promis
   await enviar('/api/interno/cuentas/quitar-mfa', { correo, motivo })
 }
 
+/**
+ * API-92 (auditoría 17-dic-2026, hallazgo 3): quitar un RUT de la cuenta que lo tiene, con su motivo,
+ * tras revisar el reclamo de su dueña. La API normaliza el RUT (acepta puntos y guion).
+ */
+export async function liberarRut(rut: string, motivo: string): Promise<void> {
+  await enviar('/api/interno/cuentas/liberar-rut', { rut, motivo })
+}
+
 export const ROL_VERIFICADOR = 'verificador'
 export const ROL_MODERADOR = 'moderador'
 export const ROL_ADMINISTRADOR = 'administrador'
@@ -83,7 +91,17 @@ export interface CredencialEnCola {
   reservadaHasta: string | null
   /** JQ-9: solo viene lleno cuando la credencial está tomada por quien pregunta. */
   respaldo?: DocumentoDeRespaldo[]
+  /**
+   * Auditoría 17-dic-2026, hallazgo 3: la cuenta con la que tiene que calzar el documento. Igual que
+   * `respaldo`, solo vienen llenos cuando la credencial está tomada por quien pregunta. `cuentaRut`
+   * es nulo en las cuentas antiguas sin RUT: esas no se pueden verificar.
+   */
+  cuentaRut?: string | null
+  cuentaTipo?: TipoDeCuenta | null
+  cuentaRazonSocial?: string | null
 }
+
+export type TipoDeCuenta = 'Particular' | 'Empresa'
 
 export interface Resolucion {
   id: string
@@ -95,6 +113,8 @@ export interface PedidoDeResolucion {
   resultado: ResultadoDeVerificacion
   motivo?: MotivoDeRechazo
   detalle?: string
+  /** Al verificar: el Verificador confirmó que el documento corresponde al RUT de la cuenta. */
+  rutConfirmado?: boolean
 }
 
 /** API-29. La cola, la más antigua primero (se ordena aquí también: el orden es lo que se promete). */

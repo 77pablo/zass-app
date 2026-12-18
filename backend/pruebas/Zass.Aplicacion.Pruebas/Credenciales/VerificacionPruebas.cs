@@ -24,9 +24,19 @@ public class VerificacionPruebas
     private readonly RelojFijo _reloj = new(new DateTime(2026, 11, 12, 15, 0, 0, DateTimeKind.Utc));
     private readonly PerfilPrestador _perfil;
     private readonly PerfilPrestador _perfilDeAna;
+    private readonly Usuario _cuentaDuena;
+
+    /// <summary>Un RUT literal (12345678 con su dígito por módulo 11): la prueba no lo deriva del código.</summary>
+    private const string RutDeLaDuena = "12345678-5";
 
     public VerificacionPruebas()
     {
+        // Auditoría 17-dic-2026, hallazgo 3: verificar exige que la cuenta dueña tenga RUT.
+        _cuentaDuena = new Usuario
+        {
+            Id = Duena, Correo = "duena@correo.cl", Nombre = "Duena", Tipo = TipoCuenta.Particular, Rut = RutDeLaDuena,
+        };
+        _base.Usuarios.Add(_cuentaDuena);
         _perfil = new PerfilPrestador { UsuarioId = Duena, NombrePublico = "Estudio Duena", Slug = "estudio-duena" };
         // Ana tambien es prestadora: RN-S2-09 le prohibe revisar lo suyo.
         _perfilDeAna = new PerfilPrestador { UsuarioId = Ana, NombrePublico = "Ana Contadora", Slug = "ana-contadora" };
@@ -67,14 +77,16 @@ public class VerificacionPruebas
         return c;
     }
 
-    private static ResolverCredencialCmd Verificar(Guid quien, Guid id, string? detalle = null) =>
-        new(quien, id, ResultadoVerificacion.Verificada, null, detalle);
+    private static ResolverCredencialCmd Verificar(
+        Guid quien, Guid id, string? detalle = null, bool rutConfirmado = true) =>
+        new(quien, id, ResultadoVerificacion.Verificada, null, detalle, rutConfirmado);
 
+    // Rechazar y pedir antecedentes NO confirman el RUT: no lo necesitan.
     private static ResolverCredencialCmd Rechazar(Guid quien, Guid id, MotivoRechazo? motivo, string? detalle) =>
-        new(quien, id, ResultadoVerificacion.Rechazada, motivo, detalle);
+        new(quien, id, ResultadoVerificacion.Rechazada, motivo, detalle, RutConfirmado: false);
 
     private static ResolverCredencialCmd Pedir(Guid quien, Guid id, string? detalle) =>
-        new(quien, id, ResultadoVerificacion.AntecedentesSolicitados, null, detalle);
+        new(quien, id, ResultadoVerificacion.AntecedentesSolicitados, null, detalle, RutConfirmado: false);
 
     // ============================================================= API-29 · la cola
 
@@ -458,6 +470,179 @@ public class VerificacionPruebas
         Assert.Single(c.Verificaciones);
     }
 
+    // ---- Auditoría 17-dic-2026, hallazgo 3: el RUT de la cuenta (opción B) ----
+    // Cualquiera puede registrar una cuenta con un RUT ajeno (el módulo 11 solo atrapa errores de
+    // tipeo). Para que esa cuenta nunca obtenga el sello, el Verificador VE el RUT de la cuenta dueña
+    // y CONFIRMA, al verificar, que el documento corresponde a ese RUT.
+
+    [Fact]
+    public async Task Al_tomarla_el_verificador_ve_el_rut_y_el_tipo_de_la_cuenta_duena()
+    {
+        var c = EnRevision();
+
+        var r = await Servicio().TomarAsync(Ana, c.Id);
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal("12345678-5", r.Valor!.CuentaRut);
+        Assert.Equal(TipoCuenta.Particular, r.Valor.CuentaTipo);
+        Assert.Null(r.Valor.CuentaRazonSocial);
+    }
+
+    [Fact]
+    public async Task Si_la_cuenta_duena_es_empresa_ve_tambien_la_razon_social()
+    {
+        _cuentaDuena.Tipo = TipoCuenta.Empresa;
+        _cuentaDuena.Rut = "76543210-3";
+        _cuentaDuena.RazonSocial = "Constructora Sur SpA";
+        var c = EnRevision();
+
+        var r = await Servicio().TomarAsync(Ana, c.Id);
+
+        Assert.Equal("76543210-3", r.Valor!.CuentaRut);
+        Assert.Equal(TipoCuenta.Empresa, r.Valor.CuentaTipo);
+        Assert.Equal("Constructora Sur SpA", r.Valor.CuentaRazonSocial);
+    }
+
+    /// <summary>
+    /// En la cola, el RUT viene solo en las que el verificador tiene tomadas (igual que el respaldo):
+    /// es un dato personal y para elegir cuál tomar no hace falta.
+    /// </summary>
+    [Fact]
+    public async Task La_cola_trae_el_rut_solo_de_las_que_el_verificador_tiene_tomadas()
+    {
+        var otraCuenta = new Usuario
+        {
+            Id = Guid.NewGuid(), Correo = "otra@correo.cl", Nombre = "Otra",
+            Tipo = TipoCuenta.Empresa, Rut = "76543210-3", RazonSocial = "Constructora Sur SpA",
+        };
+        _base.Usuarios.Add(otraCuenta);
+        var perfilEmpresa = new PerfilPrestador { UsuarioId = otraCuenta.Id, NombrePublico = "Constructora", Slug = "constructora" };
+        _base.PerfilesPrestador.Add(perfilEmpresa);
+        var tomada = EnRevision("Tomada");
+        var tomadaEmpresa = EnRevision("Tomada empresa", perfil: perfilEmpresa);
+        var libre = EnRevision("Libre");
+        await TomadaPorAsync(Ana, tomada);
+        await TomadaPorAsync(Ana, tomadaEmpresa);
+
+        var cola = await Servicio().ColaAsync(Ana);
+
+        var mia = cola.Single(x => x.Id == tomada.Id);
+        Assert.Equal("12345678-5", mia.CuentaRut);
+        Assert.Equal(TipoCuenta.Particular, mia.CuentaTipo);
+        var miaEmpresa = cola.Single(x => x.Id == tomadaEmpresa.Id);
+        Assert.Equal("76543210-3", miaEmpresa.CuentaRut);
+        Assert.Equal(TipoCuenta.Empresa, miaEmpresa.CuentaTipo);
+        Assert.Equal("Constructora Sur SpA", miaEmpresa.CuentaRazonSocial);
+        var ajena = cola.Single(x => x.Id == libre.Id);
+        Assert.Null(ajena.CuentaRut);
+        Assert.Null(ajena.CuentaTipo);
+        Assert.Null(ajena.CuentaRazonSocial);
+    }
+
+    [Fact]
+    public async Task Verificar_sin_confirmar_el_rut_falla_de_validacion_sin_cambiar_nada_ni_auditar()
+    {
+        var c = EnRevision();
+        await TomadaPorAsync(Ana, c);
+        _auditoria.Registros.Clear();
+        var guardados = _base.Guardados;
+
+        var r = await Servicio().ResolverAsync(Verificar(Ana, c.Id, "Titulo coincide con el documento", rutConfirmado: false));
+
+        Assert.False(r.Exito);
+        Assert.Equal(Fallas.Validacion, r.Codigo);
+        Assert.Equal("Confirma que el documento corresponde al RUT de esta cuenta.", r.Mensaje);
+        Assert.Equal(EstadoCredencial.EnRevision, c.Estado);
+        Assert.Null(c.SelloPor);
+        Assert.Empty(c.Verificaciones);
+        Assert.Equal(Ana, c.ReservadaPor);   // sigue con ella para marcar la casilla y reintentar
+        Assert.Empty(_auditoria.Registros);
+        Assert.Equal(guardados, _base.Guardados);
+    }
+
+    [Fact]
+    public async Task Verificar_con_el_rut_confirmado_lo_deja_en_la_auditoria()
+    {
+        var c = EnRevision();
+        await TomadaPorAsync(Ana, c);
+        _auditoria.Registros.Clear();
+
+        var r = await Servicio().ResolverAsync(Verificar(Ana, c.Id, rutConfirmado: true));
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal(EstadoCredencial.Verificada, c.Estado);
+        var reg = Assert.Single(_auditoria.Registros);
+        Assert.Equal("verificar_credencial", reg.Accion);
+        using var contexto = JsonDocument.Parse(reg.Contexto!);
+        Assert.True(contexto.RootElement.GetProperty("rutConfirmado").GetBoolean());
+    }
+
+    /// <summary>Un RUT que no calza se rechaza con el motivo que ya existe: no hace falta confirmar nada.</summary>
+    [Fact]
+    public async Task Rechazar_porque_no_corresponde_no_exige_confirmar_el_rut()
+    {
+        var c = EnRevision();
+        await TomadaPorAsync(Ana, c);
+
+        var r = await Servicio().ResolverAsync(
+            Rechazar(Ana, c.Id, MotivoRechazo.NoCorresponde, "El RUT del título no es el de la cuenta"));
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal(EstadoCredencial.Rechazada, c.Estado);
+        Assert.Equal(MotivoRechazo.NoCorresponde, Assert.Single(c.Verificaciones).Motivo);
+    }
+
+    [Fact]
+    public async Task Pedir_antecedentes_no_exige_confirmar_el_rut()
+    {
+        var c = EnRevision();
+        await TomadaPorAsync(Ana, c);
+
+        var r = await Servicio().ResolverAsync(Pedir(Ana, c.Id, "Falta un documento con el RUT visible"));
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.True(c.EsperandoPrestador);
+    }
+
+    [Fact]
+    public async Task Una_cuenta_sin_rut_no_se_puede_verificar_aunque_se_confirme_pero_si_rechazar()
+    {
+        _cuentaDuena.Rut = null;   // cuenta antigua, creada antes de pedir el RUT
+        var c = EnRevision();
+        var tomada = await Servicio().TomarAsync(Ana, c.Id);
+        Assert.Null(tomada.Valor!.CuentaRut);
+        _auditoria.Registros.Clear();
+
+        var r = await Servicio().ResolverAsync(Verificar(Ana, c.Id, rutConfirmado: true));
+
+        Assert.False(r.Exito);
+        Assert.Equal(Fallas.ReglaDeNegocio, r.Codigo);
+        Assert.Equal("La cuenta no tiene RUT registrado: no se puede aprobar hasta que lo complete.", r.Mensaje);
+        Assert.Equal(EstadoCredencial.EnRevision, c.Estado);
+        Assert.Null(c.SelloPor);
+        Assert.Empty(c.Verificaciones);
+        Assert.Equal(Ana, c.ReservadaPor);
+        Assert.DoesNotContain(_auditoria.Registros, a => a.Accion.StartsWith("verificar_"));
+
+        var rechazo = await Servicio().ResolverAsync(
+            Rechazar(Ana, c.Id, MotivoRechazo.NoCorresponde, "La cuenta no tiene RUT para comparar"));
+        Assert.True(rechazo.Exito, rechazo.Mensaje);
+    }
+
+    /// <summary>Si la cuenta dueña ya no existe, tampoco hay RUT con qué comparar.</summary>
+    [Fact]
+    public async Task Si_la_cuenta_duena_no_existe_no_se_puede_verificar()
+    {
+        _base.Usuarios.Remove(_cuentaDuena);
+        var c = EnRevision();
+        await TomadaPorAsync(Ana, c);
+
+        var r = await Servicio().ResolverAsync(Verificar(Ana, c.Id, rutConfirmado: true));
+
+        Assert.Equal(Fallas.ReglaDeNegocio, r.Codigo);
+        Assert.Equal(EstadoCredencial.EnRevision, c.Estado);
+    }
+
     // ---- RN-S2-06: un rechazo exige motivo escrito ----
 
     [Fact]
@@ -601,7 +786,7 @@ public class VerificacionPruebas
         var c = EnRevision();
         await TomadaPorAsync(Ana, c);
 
-        var r = await Servicio().ResolverAsync(new ResolverCredencialCmd(Ana, c.Id, (ResultadoVerificacion)99, null, null));
+        var r = await Servicio().ResolverAsync(new ResolverCredencialCmd(Ana, c.Id, (ResultadoVerificacion)99, null, null, true));
 
         Assert.Equal(Fallas.Validacion, r.Codigo);
     }

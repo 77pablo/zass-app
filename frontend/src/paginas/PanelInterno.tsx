@@ -68,6 +68,7 @@ const SECCIONES: { seccion: SeccionInterna; a: string; titulo: string; bajada: s
   { seccion: 'administracion', a: '/interno/auditoria', titulo: T.SECCION_AUDITORIA, bajada: T.SECCION_AUDITORIA_BAJADA },
   { seccion: 'administracion', a: '/interno/cupones', titulo: T.SECCION_CUPONES, bajada: T.SECCION_CUPONES_BAJADA },
   { seccion: 'administracion', a: '/interno/quitar-verificacion', titulo: T.SECCION_QUITAR_MFA, bajada: T.SECCION_QUITAR_MFA_BAJADA },
+  { seccion: 'administracion', a: '/interno/liberar-rut', titulo: T.SECCION_LIBERAR_RUT, bajada: T.SECCION_LIBERAR_RUT_BAJADA },
 ]
 
 /** /interno: el índice, con solo las secciones que tu cuenta puede usar. Crece con JQ-14. */

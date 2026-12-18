@@ -90,6 +90,137 @@ public class CatalogoPruebas
         Assert.Equal("corretaje", rubros[0].Codigo);
     }
 
+    // ------------------------------------------------------------- API-88
+
+    /// <summary>
+    /// En Chile se escribe sin tildes en el celular: «tasacion» tiene que encontrar «Tasación
+    /// comercial», y en mayusculas tambien.
+    /// </summary>
+    [Theory]
+    [InlineData("tasacion")]
+    [InlineData("TASACION")]
+    [InlineData("TASACIÓN")]
+    [InlineData("  tasacion   comercial  ")]
+    public async Task BuscarCatalogo_encuentra_el_servicio_escrito_sin_tilde_o_en_mayusculas(string escrito)
+    {
+        var r = await _servicio.BuscarCatalogoAsync(escrito);
+
+        Assert.Contains(r.Servicios, s => s.Id == 101 && s.Nombre == "Tasación comercial");
+    }
+
+    /// <summary>
+    /// Un rubro cuyo codigo no ayuda («arquitectura»): lo encuentra el nombre plegado o nadie. El
+    /// apagado lleva lo mismo en el nombre y no puede salir.
+    /// </summary>
+    [Theory]
+    [InlineData("construccion")]
+    [InlineData("CONSTRUCCION")]
+    [InlineData("CONSTRUCCIÓN")]
+    public async Task BuscarCatalogo_encuentra_el_rubro_escrito_sin_tilde_y_no_el_apagado(string escrito)
+    {
+        _base.Rubros.Add(new Rubro { Id = 4, Codigo = "arquitectura", Nombre = "Arquitectura y construcción", Activo = true });
+        _base.Rubros.Add(new Rubro { Id = 8, Codigo = "apagado", Nombre = "Construcción apagada", Activo = false });
+
+        var r = await _servicio.BuscarCatalogoAsync(escrito);
+        var deApi02 = await _servicio.BuscarRubrosAsync(escrito);
+
+        Assert.Contains(r.Rubros, x => x.Id == 4);
+        Assert.DoesNotContain(r.Rubros, x => x.Id == 8);
+        Assert.Contains(deApi02, x => x.Id == 4);
+        Assert.DoesNotContain(deApi02, x => x.Id == 8);
+    }
+
+    /// <summary>
+    /// API-02 sin texto (o con puros espacios) sigue igual: todos los activos, por nombre, aunque
+    /// alguno lleve tilde.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("    ")]
+    public async Task BuscarRubros_sin_texto_devuelve_todos_los_activos_por_nombre(string? texto)
+    {
+        _base.Rubros.Add(new Rubro { Id = 4, Codigo = "arquitectura", Nombre = "Arquitectura y construcción", Activo = true });
+
+        var rubros = await _servicio.BuscarRubrosAsync(texto);
+
+        Assert.Equal(new short[] { 4, Corretaje, Derecho }, rubros.Select(x => x.Id).ToArray());
+    }
+
+    /// <summary>
+    /// Plegar las tildes no abre la puerta a lo que no salia: ni lo que agrego un prestador ni
+    /// un servicio de un rubro apagado.
+    /// </summary>
+    [Fact]
+    public async Task BuscarCatalogo_no_trae_servicios_fuera_del_catalogo_ni_de_rubros_apagados()
+    {
+        _base.Servicios.Add(new Servicio
+        {
+            Id = 103, RubroId = Corretaje, Nombre = "Tasación que agregó un prestador",
+            NombreNormalizado = Texto.ClaveDeNombre("Tasación que agregó un prestador"), EsCatalogo = false,
+        });
+        EnElCatalogo(901, 9, "Tasación de un rubro apagado");
+
+        var r = await _servicio.BuscarCatalogoAsync("tasacion");
+
+        Assert.Equal(new[] { 101 }, r.Servicios.Select(s => s.Id).ToArray());
+    }
+
+    /// <summary>
+    /// Puros espacios, puros signos o tildes sueltas: nada se rompe y no sale el catalogo
+    /// entero. Hoy el endpoint ya corta lo de menos de 2 caracteres, pero el servicio no puede
+    /// depender de eso: con «   » devolvia todos los rubros y todos los servicios.
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("     ")]
+    [InlineData("%%")]
+    [InlineData("__")]
+    [InlineData("\u0301\u0301")]
+    public async Task BuscarCatalogo_con_espacios_o_signos_no_devuelve_nada(string escrito)
+    {
+        var r = await _servicio.BuscarCatalogoAsync(escrito);
+
+        Assert.Empty(r.Rubros);
+        Assert.Empty(r.Servicios);
+    }
+
+    /// <summary>
+    /// Mas de 100 caracteres no es una busqueda: vacio. El texto esta armado para que SIN el
+    /// tope si encontrara algo (la clave comprime los espacios y queda «tasacion comercial»).
+    /// </summary>
+    [Fact]
+    public async Task BuscarCatalogo_con_un_texto_demasiado_largo_no_devuelve_nada()
+    {
+        var escrito = "tasacion" + new string(' ', 120) + "comercial";
+
+        var r = await _servicio.BuscarCatalogoAsync(escrito);
+
+        Assert.Empty(r.Rubros);
+        Assert.Empty(r.Servicios);
+    }
+
+    /// <summary>
+    /// El borde, con literales: 100 caracteres todavia es una busqueda, 101 ya no. Los dos
+    /// textos se pliegan a «tasacion comercial».
+    /// </summary>
+    [Theory]
+    [InlineData(83, true)]    // 8 + 83 + 9 = 100
+    [InlineData(84, false)]   // 8 + 84 + 9 = 101
+    public async Task BuscarCatalogo_acepta_hasta_100_caracteres(int espacios, bool encuentra)
+    {
+        var escrito = "tasacion" + new string(' ', espacios) + "comercial";
+
+        var r = await _servicio.BuscarCatalogoAsync(escrito);
+
+        Assert.Equal(encuentra, r.Servicios.Any(s => s.Id == 101));
+    }
+
+    /// <summary>El tope con su literal: si alguien lo mueve, que se note aqui y no solo en el borde.</summary>
+    [Fact]
+    public void El_largo_maximo_de_la_busqueda_es_100() =>
+        Assert.Equal(100, ServicioCatalogo.MaxLargoBusqueda);
+
     // ------------------------------------------------------------- API-03
 
     [Fact]

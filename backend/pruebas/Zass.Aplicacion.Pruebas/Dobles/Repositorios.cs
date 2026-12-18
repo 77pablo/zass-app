@@ -112,6 +112,13 @@ public sealed class RepositorioUsuariosEnMemoria : IRepositorioUsuarios
     public Task<Usuario?> PorRutAsync(string rut, CancellationToken ct = default) =>
         Task.FromResult(_base.Usuarios.FirstOrDefault(u => u.Rut == rut));
 
+    public Task<IReadOnlyList<TitularDeCuenta>> TitularesAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<TitularDeCuenta>>(_base.Usuarios
+            .Where(u => ids.Contains(u.Id))
+            .Select(u => new TitularDeCuenta(u.Id, u.Tipo, u.Rut, u.RazonSocial))
+            .ToList());
+
     public Task<Rol?> RolPorCodigoAsync(string codigo, CancellationToken ct = default) =>
         Task.FromResult(_base.Roles.FirstOrDefault(r => r.Codigo == codigo));
 

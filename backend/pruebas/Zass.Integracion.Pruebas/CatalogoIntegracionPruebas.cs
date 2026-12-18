@@ -349,6 +349,75 @@ public class CatalogoIntegracionPruebas : IDisposable
         Assert.Equal("contabilidad", rubros[0].Codigo);
     }
 
+    // ------------------------------------------- API-88: sin tildes y sin mayusculas
+
+    /// <summary>
+    /// En Chile se escribe sin tildes en el celular. «tasacion» tiene que encontrar «Tasación
+    /// comercial» (101, sembrado). Esta es la que cae con lower() en CUALQUIER locale: «tasacion»
+    /// no esta dentro de «tasación». La escrita «TASACIÓN» podria pasar en el CI por casualidad
+    /// del locale (en_US.UTF-8 pliega la Ó); en produccion (locale C) no.
+    /// </summary>
+    [Theory]
+    [InlineData("tasacion")]
+    [InlineData("TASACION")]
+    [InlineData("TASACIÓN")]
+    [InlineData("  tasacion   comercial ")]
+    public async Task BuscarServicios_encuentra_el_sembrado_escrito_sin_tilde_o_en_mayusculas(string escrito)
+    {
+        var servicios = await _repo.BuscarServiciosAsync(escrito, 10);
+
+        Assert.Contains(servicios, s => s.Id == 101 && s.Nombre == "Tasación comercial");
+    }
+
+    /// <summary>
+    /// Rubro 4 «Arquitectura y construcción», codigo «arquitectura»: el codigo no ayuda, asi que
+    /// lo encuentra el nombre plegado o nadie.
+    /// </summary>
+    [Theory]
+    [InlineData("construccion")]
+    [InlineData("CONSTRUCCION")]
+    [InlineData("CONSTRUCCIÓN")]
+    public async Task RubrosActivos_encuentra_el_sembrado_escrito_sin_tilde_o_en_mayusculas(string escrito)
+    {
+        var rubros = await _repo.RubrosActivosAsync(escrito, 50);
+
+        Assert.Contains(rubros, r => r.Id == 4 && r.Nombre == "Arquitectura y construcción");
+    }
+
+    /// <summary>
+    /// Plegar las tildes no puede abrir la puerta a lo que ya no salia: ni un rubro apagado, ni
+    /// un servicio de un rubro apagado, ni un servicio que agrego un prestador. Cada uno lleva
+    /// en el nombre lo mismo que se busca, y el sembrado tiene que seguir saliendo al lado.
+    /// </summary>
+    [Fact]
+    public async Task Buscar_sin_tildes_no_trae_rubros_apagados_ni_servicios_fuera_del_catalogo()
+    {
+        var apagado = new Rubro
+        {
+            Id = 900, Codigo = "apagado-de-prueba", Nombre = "Construcción apagada de prueba", Activo = false,
+        };
+        _prueba.Ctx.Rubros.Add(apagado);
+        _prueba.Ctx.Servicios.Add(new Servicio
+        {
+            RubroId = 900, Nombre = "Tasación de un rubro apagado",
+            NombreNormalizado = Texto.ClaveDeNombre("Tasación de un rubro apagado"), EsCatalogo = true,
+        });
+        _prueba.Ctx.Servicios.Add(new Servicio
+        {
+            RubroId = Corretaje, Nombre = "Tasación que agregó un prestador",
+            NombreNormalizado = Texto.ClaveDeNombre("Tasación que agregó un prestador"), EsCatalogo = false,
+        });
+        await _prueba.Ctx.SaveChangesAsync();
+
+        var rubros = await _repo.RubrosActivosAsync("construccion", 50);
+        var servicios = await _repo.BuscarServiciosAsync("tasacion", 10);
+
+        Assert.Contains(rubros, r => r.Id == 4);
+        Assert.DoesNotContain(rubros, r => r.Id == 900);
+        Assert.Contains(servicios, s => s.Id == 101);
+        Assert.All(servicios, s => Assert.True(s.EsCatalogo && s.Rubro!.Activo, s.Nombre));
+    }
+
     /// <summary>
     /// ServiciosPorIds tiene que ser UNA consulta con un IN, no una por servicio: corre
     /// en el guardado del perfil. Si alguna vez se escribiera con un bucle, esto seguiria

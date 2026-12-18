@@ -44,6 +44,12 @@ public sealed record CompletarDatosCuentaCmd(
 public sealed record CuentaCreadaDto(Guid UsuarioId, string Rol);
 
 /// <summary>
+/// API-92 (auditoria 17-dic-2026, hallazgo 3): un administrador quita un RUT de la cuenta que lo
+/// tiene, tras revisar el reclamo de su dueña. El motivo queda en la auditoria.
+/// </summary>
+public sealed record LiberarRutCmd(string Rut, string Motivo);
+
+/// <summary>
 /// CU-01. Crea la cuenta en estado pendiente_verificacion, le da el rol publico que pidio
 /// y encola el correo de verificacion (CS-01).
 ///
@@ -60,18 +66,34 @@ public sealed class ServicioRegistro
     /// <summary>
     /// ES-2: completar los datos de una cuenta antigua con un RUT que ya usa OTRA cuenta. Desde
     /// el 21-nov-2026 el registro (API-08) no usa este texto sino <see cref="MensajeRutConCuenta"/>.
+    ///
+    /// <para>
+    /// Desde el 17-dic-2026 (auditoria, hallazgo 3) termina con <see cref="FraseReclamoRut"/>: una
+    /// cuenta antigua cuyo RUT lo tomo otra persona no puede completar sus datos ni seguir usando
+    /// ZASS!; es el mismo callejon sin salida que el del registro.
+    /// </para>
     /// </summary>
     public const string MensajeRutOcupado =
-        "Ya existe una cuenta con ese RUT. Si es tuya, entra con tu correo.";
+        "Ya existe una cuenta con ese RUT. Si es tuya, entra con tu correo. " + FraseReclamoRut;
+
+    /// <summary>
+    /// Auditoria 17-dic-2026, hallazgo 3 (texto aprobado por Pablo): la salida para la dueña de un
+    /// RUT que registro otra persona. El reclamo lo revisa un administrador, que libera el RUT con
+    /// API-92 (<see cref="LiberarRutPorAdministradorAsync"/>).
+    /// </summary>
+    public const string FraseReclamoRut =
+        "Si este RUT es tuyo y no creaste esa cuenta, escríbenos a " + ContactoZass.CorreoPrivacidad + " y lo revisamos.";
 
     /// <summary>
     /// API-08 con un RUT que ya tiene cuenta (decision de Pablo, 21-nov-2026). Es SIEMPRE este
     /// texto, haya salido o no el correo (la espera entre avisos no se nota por fuera), y no
-    /// dice nada de la cuenta original: ni su correo, ni su telefono, ni enmascarados.
+    /// dice nada de la cuenta original: ni su correo, ni su telefono, ni enmascarados. Desde el
+    /// 17-dic-2026 termina con <see cref="FraseReclamoRut"/>: si quien la creo fue otra persona, el
+    /// aviso le llega a ella y la dueña del RUT no tenia otra salida.
     /// </summary>
     public const string MensajeRutConCuenta =
         "Este RUT ya tiene una cuenta en ZASS!. Enviamos un mensaje al correo con que se creó esa " +
-        "cuenta, con un enlace para entrar y otro para crear una contraseña nueva.";
+        "cuenta, con un enlace para entrar y otro para crear una contraseña nueva. " + FraseReclamoRut;
 
     /// <summary>
     /// API-08 con un RUT cuya cuenta todavia NO verifico su correo (auditoria 22-nov-2026). No se
@@ -415,6 +437,57 @@ public sealed class ServicioRegistro
         _auditor.Registrar(Auditar.Entrada(
             "activar_prestador", "usuario", usuario.Id, ahora,
             actorId: usuario.Id, contexto: new { rol = rol.Codigo }, ip: ip));
+
+        await _unidad.GuardarAsync(ct);
+        return Resultado.Ok();
+    }
+
+    /// <summary>
+    /// API-92 (auditoria 17-dic-2026, hallazgo 3; opcion A de Pablo). Tras revisar un reclamo a
+    /// <see cref="ContactoZass.CorreoPrivacidad"/>, un administrador quita el RUT de la cuenta que lo
+    /// tiene, para que su dueña pueda registrarse con el.
+    ///
+    /// <para>
+    /// Solo el RUT: no toca la contraseña, la verificacion en dos pasos, las sesiones ni el perfil,
+    /// y no borra la cuenta (decision de Pablo). Sin RUT, la cuenta queda con datos pendientes y
+    /// ES-2 la detiene hasta que ponga uno propio; si intenta volver a poner el liberado y la dueña
+    /// ya lo uso, recibe <see cref="MensajeRutOcupado"/>.
+    /// </para>
+    ///
+    /// <para>
+    /// La auditoria identifica la cuenta por su id y guarda el motivo, no el RUT: ninguna entrada de
+    /// auditoria del proyecto lleva un dato personal en claro. La cuenta afectada recibe un correo
+    /// (siempre activo, como los demas avisos de seguridad).
+    /// </para>
+    /// </summary>
+    public async Task<Resultado> LiberarRutPorAdministradorAsync(
+        Guid administradorId, LiberarRutCmd cmd, string? ip = null, CancellationToken ct = default)
+    {
+        // El validador ya exige un RUT valido; si llegara uno malo, no hay cuenta que lo tenga.
+        var rut = Rut.Normalizar(cmd.Rut);
+        var usuario = rut is null ? null : await _usuarios.PorRutAsync(rut, ct);
+        if (usuario is null)
+            return Resultado.Falla(Fallas.NoEncontrado, "No hay una cuenta con ese RUT.");
+
+        var ahora = _reloj.Ahora;
+        usuario.Rut = null;
+        usuario.ActualizadoEn = ahora;
+
+        _auditor.Registrar(Auditar.Entrada(
+            "rut_liberado", "usuario", usuario.Id, ahora, actorId: administradorId,
+            contexto: new { motivo = cmd.Motivo.Trim() }, ip: ip));
+
+        // Sin datos en la carga: la plantilla no necesita nada, y el RUT no viaja en el aviso.
+        _avisos.Encolar(new Notificacion
+        {
+            DestinatarioId = usuario.Id,
+            Tipo = TipoNotificacion.RutLiberadoPorAdministrador,
+            Canal = CanalNotificacion.Correo,
+            ClaveIdempotencia = $"rut-liberado:{usuario.Id:N}:{ahora.Ticks}",
+            Asunto = "Quitamos el RUT de tu cuenta de ZASS!",
+            Cuerpo = CargaDeAviso.ConCampos(),
+            ProgramadaPara = ahora,
+        });
 
         await _unidad.GuardarAsync(ct);
         return Resultado.Ok();
