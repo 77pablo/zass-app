@@ -5,7 +5,7 @@
 namespace Zass.Infraestructura.Datos.Migraciones
 {
     /// <summary>
-    /// Aplica de verdad el catalogo completo del PR #257: 36 rubros (ids 6-41) y 263 servicios
+    /// Aplica de verdad el catalogo completo del PR #257: 36 rubros (ids 6-41) y 262 servicios
     /// (ids 601-4104).
     ///
     /// <para>
@@ -104,7 +104,6 @@ WITH v (id, nombre, nombre_normalizado, rubro_id) AS (VALUES
     (707, 'Red de agua caliente y fría', 'red de agua caliente y fria', 7),
     (708, 'Instalación de llaves y griferías', 'instalacion de llaves y griferias', 7),
     (709, 'Mantención de estanques y bombas', 'mantencion de estanques y bombas', 7),
-    (801, 'Pintura de interiores', 'pintura de interiores', 8),
     (802, 'Pintura de exteriores y fachadas', 'pintura de exteriores y fachadas', 8),
     (803, 'Barniz y lacado de maderas', 'barniz y lacado de maderas', 8),
     (804, 'Empaste y estuco', 'empaste y estuco', 8),
@@ -392,7 +391,6 @@ WITH v (id, nombre, nombre_normalizado, rubro_id) AS (VALUES
     (707, 'Red de agua caliente y fría', 'red de agua caliente y fria', 7),
     (708, 'Instalación de llaves y griferías', 'instalacion de llaves y griferias', 7),
     (709, 'Mantención de estanques y bombas', 'mantencion de estanques y bombas', 7),
-    (801, 'Pintura de interiores', 'pintura de interiores', 8),
     (802, 'Pintura de exteriores y fachadas', 'pintura de exteriores y fachadas', 8),
     (803, 'Barniz y lacado de maderas', 'barniz y lacado de maderas', 8),
     (804, 'Empaste y estuco', 'empaste y estuco', 8),
@@ -684,7 +682,7 @@ DELETE FROM servicios s
 WHERE s.es_catalogo
   AND s.id IN (
         601, 602, 603, 604, 605, 606, 607, 608, 609, 610, 701, 702,
-        703, 704, 705, 706, 707, 708, 709, 801, 802, 803, 804, 805,
+        703, 704, 705, 706, 707, 708, 709, 802, 803, 804, 805,
         806, 807, 808, 901, 902, 903, 904, 905, 906, 907, 908, 1001,
         1002, 1003, 1004, 1005, 1006, 1007, 1101, 1102, 1103, 1104, 1105, 1106,
         1107, 1201, 1202, 1203, 1204, 1205, 1206, 1301, 1302, 1303, 1304, 1305,
@@ -714,10 +712,50 @@ WHERE r.id BETWEEN 6 AND 41
   AND NOT EXISTS (SELECT 1 FROM perfiles_buscador b WHERE r.id = ANY (b.rubros_interes));
 ";
 
+        /// <summary>
+        /// «Técnicos y oficios» (5) era el rubro general de CatalogoSembrado; sus 10 servicios
+        /// tienen ahora rubro propio (decision de Pablo, 17-dic). Se mueven CON su id, asi las
+        /// ofertas de los prestadores los siguen sin tocar prestador_servicios. Corre ANTES de
+        /// insertar los servicios nuevos. El 801 «Pintura de interiores» del #257 no se siembra:
+        /// es el mismo 504. Solo mueve los que siguen en 5 y no chocan con un nombre igual en
+        /// el destino (el unico (rubro_id, nombre_normalizado)), asi que es idempotente.
+        /// </summary>
+        internal const string SqlMoverOficios = @"
+UPDATE servicios s SET rubro_id = m.destino
+FROM (VALUES (501, 6), (502, 7), (503, 7), (504, 8), (505, 12), (506, 11), (507, 16), (508, 13), (509, 14), (510, 13)) AS m(id, destino)
+WHERE s.id = m.id AND s.es_catalogo AND s.rubro_id = 5
+  AND NOT EXISTS (
+      SELECT 1 FROM servicios o
+      WHERE o.rubro_id = m.destino AND o.nombre_normalizado = s.nombre_normalizado);
+";
+
+        /// <summary>
+        /// Y el rubro 5 se desactiva SOLO si ya nadie lo usa: ni un servicio (los propios de
+        /// los prestadores se quedan donde estan), ni un perfil de prestador (ServicioBusqueda
+        /// exige rubro activo: ese prestador desapareceria de la busqueda), ni el interes de un
+        /// buscador. Si alguno lo usa, sigue activo.
+        /// </summary>
+        internal const string SqlDesactivarOficios = @"
+UPDATE rubros r SET activo = false
+WHERE r.id = 5
+  AND NOT EXISTS (SELECT 1 FROM servicios s WHERE s.rubro_id = 5)
+  AND NOT EXISTS (SELECT 1 FROM perfiles_prestador p WHERE p.rubro_id = 5)
+  AND NOT EXISTS (SELECT 1 FROM perfiles_buscador b WHERE 5 = ANY (b.rubros_interes));
+";
+
+        /// <summary>El Down devuelve los 10 a «Técnicos y oficios» y lo reactiva, ANTES de borrar.</summary>
+        internal const string SqlDevolverOficios = @"
+UPDATE rubros SET activo = true WHERE id = 5;
+UPDATE servicios s SET rubro_id = 5
+FROM (VALUES (501, 6), (502, 7), (503, 7), (504, 8), (505, 12), (506, 11), (507, 16), (508, 13), (509, 14), (510, 13)) AS m(id, destino)
+WHERE s.id = m.id AND s.es_catalogo AND s.rubro_id = m.destino;
+";
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(SqlRubros);
+            migrationBuilder.Sql(SqlMoverOficios);
             migrationBuilder.Sql(SqlServiciosConSuId);
             // La secuencia sube ANTES de los renumerados: si no, la identidad les daria ids
             // que ya estan ocupados por el paso 1.
@@ -726,12 +764,14 @@ WHERE r.id BETWEEN 6 AND 41
             // Y otra vez al final. Con los renumerados insertados por la identidad sobra,
             // pero deja el invariante escrito: la secuencia termina sobre el maximo.
             migrationBuilder.Sql(SqlSecuencia);
+            migrationBuilder.Sql(SqlDesactivarOficios);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             // La secuencia no se devuelve: bajarla podria repetir ids de servicios propios.
+            migrationBuilder.Sql(SqlDevolverOficios);
             migrationBuilder.Sql(SqlDown);
         }
     }
