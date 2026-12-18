@@ -60,9 +60,10 @@ public sealed class ServicioMfa
     /// <summary>Lo mas que dura un bloqueo del segundo paso, por mas seguidos que vayan.</summary>
     public static readonly TimeSpan TopeDelBloqueoDelSegundoPaso = TimeSpan.FromHours(24);
 
-    // TEXTO PROPUESTO, pendiente de Pablo
-    /// <summary>Asunto del correo a la dueña cuando alguien falla el codigo del segundo paso.</summary>
-    /// <summary>Texto aprobado por Pablo el 17-dic-2026 (opcion A): neutro, sin «alguien».</summary>
+    /// <summary>
+    /// Asunto del correo a la dueña cuando falla el codigo del segundo paso. Texto aprobado por
+    /// Pablo el 17-dic-2026 (opcion A): neutro, sin «alguien».
+    /// </summary>
     public const string AsuntoDelCodigoFallido =
         "Intento de ingreso a tu cuenta de ZASS!: el código no fue correcto";
 

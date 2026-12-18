@@ -1,7 +1,8 @@
 import type {
-  DecisionDeModeracion, MotivoDeRechazo, ResultadoDeVerificacion, TipoDeCredencialInterna,
+  DecisionDeModeracion, MotivoDeRechazo, ResultadoDeVerificacion, TipoDeCredencialInterna, TipoDeCuenta,
 } from './servicio'
 import { MOTIVOS_DE_REPORTE } from '../resenas/servicio'
+import { CORREO_PRIVACIDAD } from '../../paginas/legal'
 
 /*
  * JQ-11. Textos del panel interno. PROPUESTA: los aprueba Joaquín (van en «Textos nuevos» del PR).
@@ -57,6 +58,22 @@ export const AYUDA_DETALLE_VERIFICAR = 'Opcional.'
 export const FALTA_MOTIVO = 'Elige el motivo del rechazo.'
 export const BOTON_RESOLVER = 'Guardar resolución'
 export const RESOLVIENDO = 'Guardando…'
+
+// Auditoría 17-dic-2026, hallazgo 3: con qué cuenta tiene que calzar el documento. La casilla la
+// APROBÓ Pablo, literal; el resto es PROPUESTA.
+export const TITULO_CUENTA = 'Cuenta del prestador'
+export const ETIQUETA_RUT_CUENTA = 'RUT de la cuenta'
+export const RUT_NO_REGISTRADO = 'no registrado'
+export const ETIQUETA_TIPO_CUENTA = 'Tipo de cuenta'
+export const ETIQUETA_RAZON_SOCIAL = 'Razón social'
+export const TIPO_DE_CUENTA: Record<TipoDeCuenta, string> = {
+  Particular: 'Particular',
+  Empresa: 'Empresa',
+}
+export const CUENTA_SIN_RUT =
+  'Esta cuenta no tiene RUT registrado: no se puede verificar hasta que lo complete. Sí puedes rechazarla o pedir antecedentes.'
+export const CASILLA_RUT_CONFIRMADO =
+  'Confirmo que el documento corresponde al RUT de esta cuenta (si es empresa: a la empresa o a su persona de contacto).'
 
 export const RESULTADOS: { valor: ResultadoDeVerificacion; texto: string }[] = [
   { valor: 'Verificada', texto: 'Verificar' },
@@ -157,6 +174,21 @@ export const QUITANDO_MFA = 'Quitando…'
 export const confirmarQuitarMfa = (correo: string) =>
   `¿Quitar la verificación en dos pasos de ${correo}? Su contraseña dejará de servir.`
 export const MFA_QUITADA = 'Listo. Le llegará un correo para crear una contraseña nueva.'
+// API-92 (auditoría 17-dic-2026, hallazgo 3). Textos PROPUESTOS, pendientes de que Pablo los apruebe.
+export const SECCION_LIBERAR_RUT = 'Liberar RUT'
+export const SECCION_LIBERAR_RUT_BAJADA = 'Para cuando la dueña de un RUT reclama que otra cuenta lo está usando.'
+export const INTRO_LIBERAR_RUT =
+  `Úsalo solo después de revisar el reclamo que llegó a ${CORREO_PRIVACIDAD} y confirmar que el RUT es de quien `
+  + 'reclama. Se quita el RUT de la cuenta que lo tiene (no se borra la cuenta ni se toca su contraseña) y se le '
+  + 'avisa por correo. Queda en la auditoría con el motivo.'
+export const ETIQUETA_RUT_LIBERAR = 'RUT'
+export const ETIQUETA_MOTIVO_LIBERAR = 'Motivo'
+export const AYUDA_MOTIVO_LIBERAR = 'Cómo confirmaste que el RUT es de quien reclama. Al menos 10 caracteres.'
+export const BOTON_LIBERAR_RUT = 'Liberar el RUT'
+export const LIBERANDO_RUT = 'Liberando…'
+export const confirmarLiberarRut = (rut: string) =>
+  `¿Quitar el RUT ${rut} de la cuenta que lo tiene? Esa cuenta tendrá que completar sus datos con otro RUT.`
+export const RUT_LIBERADO = 'Se quitó el RUT de la cuenta y se le avisó por correo.'
 export const SECCION_AUDITORIA = 'Auditoría'
 export const SECCION_AUDITORIA_BAJADA = 'Busca el rastro de lo que pasó con un registro o con una persona.'
 

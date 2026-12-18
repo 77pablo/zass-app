@@ -51,6 +51,11 @@ public sealed class ValidadorResolverCredencial : AbstractValidator<ResolverCred
 
         RuleFor(x => x.Detalle).MaximumLength(ServicioVerificacion.LargoMaximoDetalle);
 
+        // Auditoría 17-dic-2026, hallazgo 3: verificar exige confirmar el RUT de la cuenta.
+        RuleFor(x => x.RutConfirmado)
+            .Equal(true).WithMessage(ServicioVerificacion.MensajeFaltaConfirmarRut)
+            .When(x => x.Resultado == Dominio.Comun.ResultadoVerificacion.Verificada);
+
         RuleFor(x => x.Detalle)
             .NotEmpty().WithMessage("Escribe el detalle.")
             .MinimumLength(ServicioVerificacion.LargoMinimoDetalle)

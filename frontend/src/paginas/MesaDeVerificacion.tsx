@@ -156,6 +156,8 @@ function CredencialTomada({ credencial: c, alResolver, alVolver }: {
         </p>
       </section>
 
+      <CuentaDelPrestador c={c} />
+
       <section className="bloque">
         <h2>{T.TITULO_DOCUMENTOS}</h2>
         {c.sinDocumentos && <p className="bloque-texto">{T.SIN_DOCUMENTOS_DETALLE}</p>}
@@ -181,6 +183,24 @@ function CredencialTomada({ credencial: c, alResolver, alVolver }: {
   )
 }
 
+/**
+ * Auditoría 17-dic-2026, hallazgo 3: con qué cuenta tiene que calzar el documento. Una cuenta con
+ * un RUT ajeno no debe llevarse el sello, y lo que lo impide es que el Verificador lo coteje.
+ */
+function CuentaDelPrestador({ c }: { c: CredencialEnCola }) {
+  return (
+    <section className="bloque" aria-labelledby="v-cuenta">
+      <h2 id="v-cuenta">{T.TITULO_CUENTA}</h2>
+      <p className="bloque-texto">{T.ETIQUETA_RUT_CUENTA}: {c.cuentaRut ?? T.RUT_NO_REGISTRADO}</p>
+      {c.cuentaTipo && <p className="bloque-texto">{T.ETIQUETA_TIPO_CUENTA}: {T.TIPO_DE_CUENTA[c.cuentaTipo]}</p>}
+      {c.cuentaTipo === 'Empresa' && c.cuentaRazonSocial && (
+        <p className="bloque-texto">{T.ETIQUETA_RAZON_SOCIAL}: {c.cuentaRazonSocial}</p>
+      )}
+      {!c.cuentaRut && <p className="aviso-linea">{T.CUENTA_SIN_RUT}</p>}
+    </section>
+  )
+}
+
 function FormularioDeResolucion({ credencial: c, alResolver }: {
   credencial: CredencialEnCola
   alResolver: (mensaje: string) => void
@@ -188,12 +208,16 @@ function FormularioDeResolucion({ credencial: c, alResolver }: {
   const [resultado, setResultado] = useState<ResultadoDeVerificacion | null>(null)
   const [motivo, setMotivo] = useState<MotivoDeRechazo | ''>('')
   const [detalle, setDetalle] = useState('')
+  const [rutConfirmado, setRutConfirmado] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Hallazgo 3: sin RUT en la cuenta no hay con qué cotejar; la API tampoco lo deja verificar.
+  const sinRut = !c.cuentaRut
+  const faltaConfirmar = resultado === 'Verificada' && (sinRut || !rutConfirmado)
   const [enviando, setEnviando] = useState(false)
 
   async function guardar(e: FormEvent) {
     e.preventDefault()
-    if (resultado === null) return
+    if (resultado === null || faltaConfirmar) return
     if (resultado === 'Rechazada' && motivo === '') {
       setError(T.FALTA_MOTIVO)
       return
@@ -206,6 +230,7 @@ function FormularioDeResolucion({ credencial: c, alResolver }: {
         resultado,
         ...(resultado === 'Rechazada' && motivo !== '' ? { motivo } : {}),
         ...(texto !== '' ? { detalle: texto } : {}),
+        ...(resultado === 'Verificada' ? { rutConfirmado: true } : {}),
       })
       alResolver(T.RESUELTA[resultado])
     } catch (err) {
@@ -229,6 +254,7 @@ function FormularioDeResolucion({ credencial: c, alResolver }: {
             <input
               type="radio" name="resultado" value={r.valor}
               checked={resultado === r.valor}
+              disabled={r.valor === 'Verificada' && sinRut}
               onChange={() => { setResultado(r.valor); setError(null) }}
             />
             {r.texto}
@@ -263,10 +289,20 @@ function FormularioDeResolucion({ credencial: c, alResolver }: {
         </div>
       )}
 
+      {resultado === 'Verificada' && !sinRut && (
+        <label className="opcion">
+          <input
+            type="checkbox" checked={rutConfirmado}
+            onChange={(e) => { setRutConfirmado(e.target.checked); setError(null) }}
+          />
+          {T.CASILLA_RUT_CONFIRMADO}
+        </label>
+      )}
+
       {error && <p className="campo-error" role="alert">{error}</p>}
 
       <div className="editor-acciones">
-        <button type="submit" className="boton boton--tinta" disabled={resultado === null || enviando}>
+        <button type="submit" className="boton boton--tinta" disabled={resultado === null || faltaConfirmar || enviando}>
           {enviando ? T.RESOLVIENDO : T.BOTON_RESOLVER}
         </button>
       </div>
