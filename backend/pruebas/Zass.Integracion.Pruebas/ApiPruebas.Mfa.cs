@@ -183,25 +183,42 @@ public partial class ApiPruebas
     }
 
     /// <summary>
-    /// Los fallos del segundo paso cuentan para el MISMO bloqueo de 30 intentos que la contrasena:
-    /// 5 contrasenas malas + 5 codigos malos bloquean, y bloqueada ni la contrasena ni un codigo
-    /// bueno abren sesion.
+    /// Auditoria 17-dic-2026, hallazgo 4: los fallos del segundo paso tienen su PROPIO contador.
+    /// Contraseñas malas (29, una menos que su bloqueo) no adelantan el de los codigos, y 5 codigos
+    /// malos bloquean solos: 15 minutos, una entrada de auditoria, y bloqueada ni la contraseña ni un
+    /// codigo bueno abren sesion. A la dueña le queda UN correo del codigo fallido, por la cola real.
     /// </summary>
     [Fact]
-    public async Task Mfa_los_fallos_del_segundo_paso_cuentan_para_el_mismo_bloqueo()
+    public async Task Mfa_los_fallos_del_segundo_paso_tienen_su_propio_bloqueo_de_cinco()
     {
         var (correo, _) = await CuentaConMfaAsync();
 
-        // Mitad con la contrasena, mitad con el codigo: juntos llegan justo al limite.
-        var mitad = ServicioSesion.IntentosParaBloquear / 2;
-        await FallarAsync(correo, mitad);
+        await FallarAsync(correo, ServicioSesion.IntentosParaBloquear - 1);
         var desafio = await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena));
-        for (var i = 0; i < ServicioSesion.IntentosParaBloquear - mitad; i++)
+        for (var i = 0; i < 4; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ")).StatusCode);
+        var antes = await CuentaEnBaseAsync(correo);
+        Assert.False(antes.EstaBloqueada(DateTime.UtcNow));
+        Assert.Equal(4, antes.MfaFallosSeguidos);
+        Assert.Equal(ServicioSesion.IntentosParaBloquear - 1, antes.IntentosFallidos);
+
+        var antesDelQuinto = DateTime.UtcNow;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ")).StatusCode);
 
         var usuario = await CuentaEnBaseAsync(correo);
         Assert.True(usuario.EstaBloqueada(DateTime.UtcNow));
+        Assert.InRange(usuario.BloqueadaHasta!.Value - antesDelQuinto,
+            TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(16));
+        Assert.Equal(0, usuario.MfaFallosSeguidos);
+        Assert.Equal(1, usuario.MfaBloqueosSeguidos);
         Assert.Equal(1, await AuditadasAsync(usuario.Id, "cuenta_bloqueada_por_intentos"));
+        using (var ctx = ContextoDePrueba.Crear())
+        {
+            Assert.Equal(1, await ctx.Notificaciones.CountAsync(n =>
+                n.DestinatarioId == usuario.Id && n.Tipo == Zass.Dominio.Comun.TipoNotificacion.MfaCodigoFallido));
+            Assert.Equal(0, await ctx.Notificaciones.CountAsync(n =>
+                n.DestinatarioId == usuario.Id && n.Tipo == Zass.Dominio.Comun.TipoNotificacion.CuentaBloqueadaPorIntentos));
+        }
 
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await SegundoPasoAsync(desafio, await MfaDePrueba.NuevoCodigoDeRespaldoAsync(correo))).StatusCode);
@@ -210,20 +227,140 @@ public partial class ApiPruebas
 
     /// <summary>
     /// La contrasena correcta con MFA NO reinicia el contador (si lo hiciera, se podrian probar
-    /// codigos sin fin alternando con la contrasena). Treinta codigos malos seguidos bloquean.
+    /// codigos sin fin alternando con la contrasena). Cinco codigos malos seguidos, cada uno con un
+    /// desafio nuevo, bloquean.
     /// </summary>
     [Fact]
     public async Task Mfa_la_contrasena_correcta_no_reinicia_el_contador_de_codigos_malos()
     {
         var (correo, _) = await CuentaConMfaAsync();
 
-        for (var i = 0; i < ServicioSesion.IntentosParaBloquear; i++)
+        for (var i = 0; i < ServicioMfa.FallosDelSegundoPasoParaBloquear; i++)
         {
             var desafio = await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena));
             Assert.Equal(HttpStatusCode.Unauthorized, (await SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ")).StatusCode);
         }
 
         Assert.True((await CuentaEnBaseAsync(correo)).EstaBloqueada(DateTime.UtcNow));
+    }
+
+    /// <summary>
+    /// La escalada la calcula el SQL: pasado el primer bloqueo (15 min, simulado corriendo
+    /// bloqueada_hasta en la base) el segundo dura 30. Entrar bien por el segundo paso deja los dos
+    /// contadores en cero, y el bloqueo siguiente vuelve a 15.
+    /// </summary>
+    [Fact]
+    public async Task Mfa_el_segundo_bloqueo_seguido_dura_el_doble_y_entrar_bien_lo_reinicia()
+    {
+        var (correo, _) = await CuentaConMfaAsync();
+
+        async Task<TimeSpan> BloquearAsync()
+        {
+            var desafio = await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena));
+            var antes = DateTime.UtcNow;
+            for (var i = 0; i < ServicioMfa.FallosDelSegundoPasoParaBloquear; i++)
+                Assert.Equal(HttpStatusCode.Unauthorized, (await SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ")).StatusCode);
+            return (await CuentaEnBaseAsync(correo)).BloqueadaHasta!.Value - antes;
+        }
+
+        async Task DesbloquearAsync()
+        {
+            using var ctx = ContextoDePrueba.Crear();
+            var u = await ctx.Usuarios.SingleAsync(x => x.Correo == correo);
+            u.BloqueadaHasta = DateTime.UtcNow - TimeSpan.FromSeconds(5);
+            await ctx.SaveChangesAsync();
+        }
+
+        Assert.InRange(await BloquearAsync(), TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(16));
+        await DesbloquearAsync();
+        Assert.InRange(await BloquearAsync(), TimeSpan.FromMinutes(29), TimeSpan.FromMinutes(31));
+        Assert.Equal(2, (await CuentaEnBaseAsync(correo)).MfaBloqueosSeguidos);
+        await DesbloquearAsync();
+
+        var bien = await SegundoPasoAsync(await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena)),
+            await MfaDePrueba.NuevoCodigoDeRespaldoAsync(correo));
+        Assert.Equal(HttpStatusCode.OK, bien.StatusCode);
+        var reiniciada = await CuentaEnBaseAsync(correo);
+        Assert.Equal(0, reiniciada.MfaFallosSeguidos);
+        Assert.Equal(0, reiniciada.MfaBloqueosSeguidos);
+
+        Assert.InRange(await BloquearAsync(), TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(16));
+    }
+
+    /// <summary>
+    /// El tope: con la escalada muy arriba (puesta en la base) el bloqueo dura 24 h, no mas, y el
+    /// desplazamiento del SQL no se desborda.
+    /// </summary>
+    [Fact]
+    public async Task Mfa_el_bloqueo_del_segundo_paso_no_pasa_de_veinticuatro_horas()
+    {
+        var (correo, _) = await CuentaConMfaAsync();
+        using (var ctx = ContextoDePrueba.Crear())
+        {
+            var u = await ctx.Usuarios.SingleAsync(x => x.Correo == correo);
+            u.MfaBloqueosSeguidos = 1000;
+            await ctx.SaveChangesAsync();
+        }
+
+        var desafio = await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena));
+        var antes = DateTime.UtcNow;
+        for (var i = 0; i < ServicioMfa.FallosDelSegundoPasoParaBloquear; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ")).StatusCode);
+
+        var usuario = await CuentaEnBaseAsync(correo);
+        Assert.InRange(usuario.BloqueadaHasta!.Value - antes, TimeSpan.FromHours(24) - TimeSpan.FromMinutes(1),
+            TimeSpan.FromHours(24) + TimeSpan.FromMinutes(1));
+        Assert.Equal(1001, usuario.MfaBloqueosSeguidos);
+    }
+
+    /// <summary>
+    /// Cinco codigos malos SIMULTANEOS cuentan cinco: el incremento es atomico en la base, y el
+    /// bloqueo se dispara y se audita una sola vez. Si cada peticion leyera y escribiera su valor,
+    /// varias leerian el mismo y el conteo se quedaria corto.
+    /// </summary>
+    [Fact]
+    public async Task Mfa_codigos_malos_simultaneos_no_se_saltan_el_conteo()
+    {
+        var (correo, _) = await CuentaConMfaAsync();
+        var desafio = await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena));
+
+        var simultaneos = await Task.WhenAll(Enumerable.Range(0, ServicioMfa.FallosDelSegundoPasoParaBloquear)
+            .Select(_ => SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ")));
+        Assert.All(simultaneos, r => Assert.Equal(HttpStatusCode.Unauthorized, r.StatusCode));
+
+        var usuario = await CuentaEnBaseAsync(correo);
+        Assert.True(usuario.EstaBloqueada(DateTime.UtcNow));
+        Assert.Equal(1, usuario.MfaBloqueosSeguidos);
+        Assert.Equal(1, await AuditadasAsync(usuario.Id, "cuenta_bloqueada_por_intentos"));
+    }
+
+    /// <summary>
+    /// La salida de la dueña: con la cuenta bloqueada por el segundo paso (aunque sea el bloqueo de
+    /// 24 h), «olvidé mi contraseña» sigue funcionando y restablecerla la desbloquea. La escalada NO
+    /// se borra: si quien probaba tambien controla el correo, cada restablecer le da solo 5 intentos
+    /// y el bloqueo siguiente es aun mas largo.
+    /// </summary>
+    [Fact]
+    public async Task Mfa_restablecer_la_contrasena_desbloquea_el_bloqueo_del_segundo_paso()
+    {
+        var (correo, _) = await CuentaConMfaAsync();
+        var desafio = await DesafioDeAsync(await EntrarAsync(correo, ClaveBuena));
+        for (var i = 0; i < ServicioMfa.FallosDelSegundoPasoParaBloquear; i++)
+            await SegundoPasoAsync(desafio, "ZZZZZ-ZZZZZ");
+        Assert.True((await CuentaEnBaseAsync(correo)).EstaBloqueada(DateTime.UtcNow));
+
+        Assert.Equal(HttpStatusCode.OK, (await PedirRecuperacionAsync(correo)).StatusCode);
+        var token = Assert.Single(await TokensDeRecuperacionAsync(correo));
+        const string nueva = "una-contrasena-nueva-larga-8";
+        Assert.Equal(HttpStatusCode.NoContent, (await _cliente.PostAsJsonAsync(
+            "/api/auth/contrasena/restablecer", new { token, contrasenaNueva = nueva })).StatusCode);
+
+        var usuario = await CuentaEnBaseAsync(correo);
+        Assert.Null(usuario.BloqueadaHasta);
+        Assert.Equal(1, usuario.MfaBloqueosSeguidos);
+        var nuevoDesafio = await DesafioDeAsync(await EntrarAsync(correo, nueva));
+        Assert.Equal(HttpStatusCode.OK,
+            (await SegundoPasoAsync(nuevoDesafio, await MfaDePrueba.NuevoCodigoDeRespaldoAsync(correo))).StatusCode);
     }
 
     /// <summary>

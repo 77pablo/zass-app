@@ -78,7 +78,13 @@ public enum TipoNotificacion
     MfaCodigosRegenerados,
     MfaQuitadoPorAdministrador,
     // Revision de seguridad 25-nov-2026: la cuenta se bloqueo por intentos fallidos.
-    CuentaBloqueadaPorIntentos
+    CuentaBloqueadaPorIntentos,
+    // Auditoria 17-dic-2026, hallazgo 4: alguien escribio bien la contraseña y fallo el codigo del
+    // segundo paso. Solo por correo, uno por dia como mucho, y no se apaga.
+    MfaCodigoFallido,
+    // Auditoria 17-dic-2026, hallazgo 3 (API-92): un administrador quito de esta cuenta un RUT que
+    // era de otra persona. Aviso de seguridad: solo por correo, y no se apaga.
+    RutLiberadoPorAdministrador
 }
 
 public enum CanalNotificacion { Correo, Push }

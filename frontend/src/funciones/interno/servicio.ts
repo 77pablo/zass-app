@@ -15,6 +15,14 @@ export async function quitarVerificacion(correo: string, motivo: string): Promis
   await enviar('/api/interno/cuentas/quitar-mfa', { correo, motivo })
 }
 
+/**
+ * API-92 (auditoría 17-dic-2026, hallazgo 3): quitar un RUT de la cuenta que lo tiene, con su motivo,
+ * tras revisar el reclamo de su dueña. La API normaliza el RUT (acepta puntos y guion).
+ */
+export async function liberarRut(rut: string, motivo: string): Promise<void> {
+  await enviar('/api/interno/cuentas/liberar-rut', { rut, motivo })
+}
+
 export const ROL_VERIFICADOR = 'verificador'
 export const ROL_MODERADOR = 'moderador'
 export const ROL_ADMINISTRADOR = 'administrador'

@@ -145,7 +145,10 @@ describe('pantalla de registro', () => {
   // muestra el texto del servidor como aviso informativo (no rojo, no role="alert") con los
   // enlaces a «Entrar» y a «Recuperar contraseña», y no se dice que la cuenta se creó.
   it('un RUT con cuenta se muestra como aviso informativo con Entrar y Recuperar contraseña', async () => {
-    const texto = 'Este RUT ya tiene una cuenta en ZASS!. Enviamos un mensaje al correo con que se creó esa cuenta.'
+    // El texto real de la API desde el 17-dic-2026 (auditoría, hallazgo 3): termina con a dónde reclamar.
+    const texto = 'Este RUT ya tiene una cuenta en ZASS!. Enviamos un mensaje al correo con que se creó esa cuenta, '
+      + 'con un enlace para entrar y otro para crear una contraseña nueva. Si este RUT es tuyo y no creaste esa '
+      + 'cuenta, escríbenos a somoszaschile@gmail.com y lo revisamos.'
     registrarse.mockRejectedValueOnce(new ErrorApi(409, texto, {}, { codigo: 'rut_con_cuenta', detail: texto }))
     render(<MemoryRouter><Registrarse alRegistrarse={vi.fn()} /></MemoryRouter>)
 

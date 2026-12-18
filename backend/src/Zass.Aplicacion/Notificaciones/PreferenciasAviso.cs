@@ -48,7 +48,9 @@ public static class PreferenciasAviso
         or TipoNotificacion.RegistroConCorreoExistente
         or TipoNotificacion.MfaDesactivado or TipoNotificacion.MfaCodigosRegenerados
         or TipoNotificacion.MfaQuitadoPorAdministrador
-        or TipoNotificacion.CuentaBloqueadaPorIntentos;
+        or TipoNotificacion.CuentaBloqueadaPorIntentos
+        or TipoNotificacion.MfaCodigoFallido
+        or TipoNotificacion.RutLiberadoPorAdministrador;
 
     /// <summary>
     /// Si un aviso de este tipo debe salir por este canal, segun la preferencia guardada (o null si

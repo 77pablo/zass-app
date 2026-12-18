@@ -261,6 +261,24 @@ public sealed class ValidadorQuitarMfa : AbstractValidator<QuitarMfaCmd>
     }
 }
 
+/// <summary>
+/// API-92. El RUT con la misma regla y el mismo mensaje que el registro (modulo 11); el motivo,
+/// obligatorio y acotado como en <see cref="ValidadorQuitarMfa"/>.
+/// </summary>
+public sealed class ValidadorLiberarRut : AbstractValidator<LiberarRutCmd>
+{
+    public ValidadorLiberarRut()
+    {
+        RuleFor(x => x.Rut).Cascade(CascadeMode.Stop)
+            .NotEmpty().WithMessage("Falta el RUT.")
+            .MaximumLength(20)
+            .Must(Rut.EsValido).WithMessage("Ese RUT no es válido. Revisa el número y el dígito verificador.");
+        RuleFor(x => x.Motivo).NotEmpty().WithMessage("Escribe por qué se libera.")
+            .MinimumLength(10).WithMessage("Explica el motivo en al menos 10 caracteres.")
+            .MaximumLength(500);
+    }
+}
+
 public sealed class ValidadorDesactivarMfa : AbstractValidator<DesactivarMfaCmd>
 {
     public ValidadorDesactivarMfa()
