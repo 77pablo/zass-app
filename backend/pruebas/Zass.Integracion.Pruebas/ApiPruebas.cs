@@ -620,7 +620,8 @@ public partial class ApiPruebas : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         var rubros = await respuesta.Content.ReadFromJsonAsync<JsonDocument>();
-        Assert.Equal(5, rubros!.RootElement.GetArrayLength());
+        // 41 rubros sembrados; el tope de API-02 (MaxRubrosSugeridos = 50) no los corta.
+        Assert.Equal(41, rubros!.RootElement.GetArrayLength());
     }
 
     [Fact]
