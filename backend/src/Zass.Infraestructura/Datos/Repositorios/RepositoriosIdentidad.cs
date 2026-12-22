@@ -71,6 +71,9 @@ public sealed class RepositorioUsuariosEfCore : IRepositorioUsuarios
     public Task<bool> ExisteCorreoAsync(string correo, CancellationToken ct = default) =>
         _ctx.Usuarios.AnyAsync(u => u.Correo == correo, ct);
 
+    public Task<Usuario?> PorCorreoCanonicoAsync(string correoCanonico, CancellationToken ct = default) =>
+        ConRoles().FirstOrDefaultAsync(u => u.CorreoCanonico == correoCanonico, ct);
+
     public Task<bool> ExisteRutAsync(string rut, CancellationToken ct = default) =>
         _ctx.Usuarios.AnyAsync(u => u.Rut == rut, ct);
 

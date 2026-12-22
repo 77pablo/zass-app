@@ -2,6 +2,7 @@ using Zass.Aplicacion.Identidad;
 using Zass.Aplicacion.Pruebas.Dobles;
 using Zass.Dominio.Catalogo;
 using Zass.Dominio.Comun;
+using Zass.Dominio.Identidad;
 
 namespace Zass.Aplicacion.Pruebas.Identidad;
 
@@ -95,7 +96,12 @@ public class ServicioIdentidadPruebas
     public async Task EsMismaPersona_ve_detras_de_un_alias_del_mismo_correo(string correo, string alias)
     {
         var dueno = await RegistrarAsync(correo, "prestador");
-        var otra = await RegistrarAsync(alias, "buscador");
+        // Desde correo_canonico unico (hallazgo 2b) el registro ya NO crea la cuenta alias:
+        // responde como «correo con cuenta» con un id inventado. Una cuenta asi solo puede
+        // existir por otra via (p. ej. creada antes del indice), y EsMismaPersona tiene que
+        // seguir viendola: se siembra directo en la base, sin pasar por el registro.
+        var otra = Guid.NewGuid();
+        _base.Usuarios.Add(new Usuario { Id = otra, Correo = alias, Nombre = "Alias" });
 
         Assert.True(await _identidad.EsMismaPersonaAsync(dueno, otra));
         Assert.True(await _identidad.EsMismaPersonaAsync(otra, dueno));
