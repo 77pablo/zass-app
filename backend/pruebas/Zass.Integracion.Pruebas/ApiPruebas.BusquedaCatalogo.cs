@@ -53,6 +53,48 @@ public partial class ApiPruebas
         Assert.Contains("Arquitectura y construcción", Nombres(resultado.GetProperty("rubros")));
     }
 
+    /// <summary>
+    /// Lo nuevo (pg_trgm): tolera una ERRATA. «tasacion comercila», «tasasion comercial» o
+    /// «tazacion comercial» —una letra cambiada— encuentran «Tasación comercial» (servicio 101).
+    /// Antes no: el LIKE exigia la subcadena exacta. Mutante que lo caza: comentar la rama
+    /// <c>OR (length(palabra) ... word_similarity(...))</c> de RepositorioCatalogoEfCore.BuscarServiciosAsync.
+    /// </summary>
+    [Theory]
+    [InlineData("tasacion comercila")]
+    [InlineData("tasasion comercial")]
+    [InlineData("tazacion comercial")]
+    public async Task Buscar_en_el_catalogo_tolera_una_errata(string q)
+    {
+        var resultado = await BuscarEnElCatalogoAsync(q);
+
+        Assert.Contains("Tasación comercial", Nombres(resultado.GetProperty("servicios")));
+    }
+
+    /// <summary>
+    /// Lo nuevo: el ORDEN de las palabras no importa. «comercial tasacion» encuentra «Tasación
+    /// comercial». Antes no: se comparaba la frase entera como una sola subcadena. Mutante que lo
+    /// caza: volver a comparar la clave completa con un solo <c>LIKE '%'||clave||'%'</c>.
+    /// </summary>
+    [Fact]
+    public async Task Buscar_en_el_catalogo_no_depende_del_orden_de_las_palabras()
+    {
+        var resultado = await BuscarEnElCatalogoAsync("comercial tasacion");
+
+        Assert.Contains("Tasación comercial", Nombres(resultado.GetProperty("servicios")));
+    }
+
+    /// <summary>
+    /// El fuzzy NO degrada en ruido: una consulta sin trigramas en comun con nada
+    /// («zzzzzz») sigue devolviendo vacio, no medio catalogo.
+    /// </summary>
+    [Fact]
+    public async Task Buscar_en_el_catalogo_con_un_texto_sin_parecido_no_devuelve_servicios()
+    {
+        var resultado = await BuscarEnElCatalogoAsync("zzzzzz");
+
+        Assert.Equal(0, resultado.GetProperty("servicios").GetArrayLength());
+    }
+
     /// <summary>Puros espacios o puros signos: nada se rompe y no sale el catalogo entero.</summary>
     [Theory]
     [InlineData("      ")]
