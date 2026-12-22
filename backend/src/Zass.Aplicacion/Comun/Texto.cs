@@ -1,13 +1,14 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Zass.Dominio.Identidad;
 
 namespace Zass.Aplicacion.Comun;
 
 public static class Texto
 {
     /// <summary>RN-S1-01. Un solo lugar normaliza el correo: minusculas y sin espacios.</summary>
-    public static string NormalizarCorreo(string correo) => correo.Trim().ToLowerInvariant();
+    public static string NormalizarCorreo(string correo) => Correos.Normalizar(correo);
 
     /// <summary>
     /// La BANDEJA a la que llega un correo, para decidir si dos cuentas son de la misma persona
@@ -15,32 +16,12 @@ public static class Texto
     /// el correo se sigue guardando como la persona lo escribio, y con el se entra.
     ///
     /// <para>
-    /// Quita la subdireccion («+algo»), que casi todos los proveedores entregan en la misma
-    /// casilla, y en Gmail ademas los puntos y el dominio googlemail.com, que Gmail ignora. Fuera
-    /// de Gmail un punto SI distingue casillas (pablo.e@ y pabloe@ de una empresa), asi que ahi
-    /// no se toca.
+    /// La regla vive en el dominio (<see cref="Correos.Canonico"/>) para que la entidad
+    /// <see cref="Usuario"/> fije su <c>CorreoCanonico</c> sola cada vez que cambia el correo; esto
+    /// solo delega, y se queda para no cambiar a quienes ya lo usan.
     /// </para>
     /// </summary>
-    public static string CorreoCanonico(string correo)
-    {
-        var limpio = NormalizarCorreo(correo);
-        var arroba = limpio.LastIndexOf('@');
-        if (arroba <= 0) return limpio;
-
-        var local = limpio[..arroba];
-        var dominio = limpio[(arroba + 1)..];
-
-        var mas = local.IndexOf('+');
-        if (mas > 0) local = local[..mas];
-
-        if (dominio is "gmail.com" or "googlemail.com")
-        {
-            local = local.Replace(".", "", StringComparison.Ordinal);
-            dominio = "gmail.com";
-        }
-
-        return $"{local}@{dominio}";
-    }
+    public static string CorreoCanonico(string correo) => Correos.Canonico(correo);
 
     /// <summary>
     /// Clave con la que se decide si dos nombres de servicio son el mismo: sin tildes,

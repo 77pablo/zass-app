@@ -537,19 +537,21 @@ SELECT * FROM (VALUES
 ) AS t(slug, n, calificacion, aspectos, comentario);
 
 -- ------------------------------------------------------------------ Cuentas
+-- correo_canonico (auditoria 17-dic, hallazgo 2) es obligatorio y unico. Para estos correos es el
+-- mismo correo: slug en minusculas, sin '+' y fuera de Gmail (ver Correos.Canonico).
 -- Argon2id de `demo-zass-2026` (ver la cabecera). Mismo valor que antes de JQ-6.
 CREATE TEMP TABLE demo_clave ON COMMIT DROP AS
 SELECT '$argon2id$v=19$m=19456,t=2,p=1$G74jP/dhSzmF2WXXOC5OzQ==$Zv3DBlK3ZOrEHT0HAKsSn21y1jfWN2HCt8lMYmCQy2g='::text AS hash;
 
-INSERT INTO usuarios (id, correo, hash_contrasena, nombre, correo_verificado, estado, creado_en, actualizado_en)
-SELECT gen_random_uuid(), 'demo-' || d.slug || '@zass.local', c.hash, d.nombre, true, 'Activa', now(), now()
+INSERT INTO usuarios (id, correo, correo_canonico, hash_contrasena, nombre, correo_verificado, estado, creado_en, actualizado_en)
+SELECT gen_random_uuid(), 'demo-' || d.slug || '@zass.local', 'demo-' || d.slug || '@zass.local', c.hash, d.nombre, true, 'Activa', now(), now()
   FROM demo_prestadores d CROSS JOIN demo_clave c
 ON CONFLICT (correo) DO UPDATE
    SET hash_contrasena = EXCLUDED.hash_contrasena, nombre = EXCLUDED.nombre,
        correo_verificado = true, estado = 'Activa', actualizado_en = now();
 
-INSERT INTO usuarios (id, correo, hash_contrasena, nombre, correo_verificado, estado, creado_en, actualizado_en)
-SELECT gen_random_uuid(), 'demo-cliente-' || b.slug || '@zass.local', c.hash, b.nombre, true, 'Activa', now(), now()
+INSERT INTO usuarios (id, correo, correo_canonico, hash_contrasena, nombre, correo_verificado, estado, creado_en, actualizado_en)
+SELECT gen_random_uuid(), 'demo-cliente-' || b.slug || '@zass.local', 'demo-cliente-' || b.slug || '@zass.local', c.hash, b.nombre, true, 'Activa', now(), now()
   FROM demo_buscadores b CROSS JOIN demo_clave c
 ON CONFLICT (correo) DO UPDATE
    SET hash_contrasena = EXCLUDED.hash_contrasena, nombre = EXCLUDED.nombre,
@@ -896,6 +898,12 @@ SELECT r.nombre AS rubro,
   LEFT JOIN zonas z ON z.id = c.zona_id
  GROUP BY r.id, r.nombre, z.comuna
  ORDER BY r.id, z.comuna;
+
+-- «Técnicos y oficios» (5): la migracion CatalogoCompletoAplicado lo deja inactivo cuando
+-- nadie lo usa (en una base nueva, antes de este sembrado). Estos perfiles demo lo usan, y la
+-- regla es la misma que en produccion: un rubro en uso sigue activo.
+UPDATE rubros SET activo = true
+ WHERE id = 5 AND EXISTS (SELECT 1 FROM perfiles_prestador WHERE rubro_id = 5);
 
 COMMIT;
 

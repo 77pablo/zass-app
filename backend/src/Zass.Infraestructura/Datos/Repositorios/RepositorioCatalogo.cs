@@ -16,6 +16,21 @@ namespace Zass.Infraestructura.Datos.Repositorios;
 /// </summary>
 public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
 {
+    /// <summary>
+    /// Umbral de similitud de trigramas (pg_trgm) para tolerar erratas en la busqueda del
+    /// catalogo: «tasacion comercila» encuentra «Tasación comercial». Permisivo a proposito
+    /// (el defecto de Postgres es 0.6); se puede subir si entra ruido. Es un valor de producto:
+    /// hay una prueba con este literal para que moverlo no pase inadvertido.
+    /// </summary>
+    public const double UmbralSimilitud = 0.3;
+
+    /// <summary>
+    /// Largo minimo de una palabra escrita para activar el parecido por trigramas. Con menos,
+    /// solo subcadena exacta: dos o una letra se parecen a demasiados nombres y meterian medio
+    /// catalogo.
+    /// </summary>
+    public const int LargoMinimoFuzzy = 3;
+
     private readonly ZassDbContext _ctx;
     public RepositorioCatalogoEfCore(ZassDbContext ctx) => _ctx = ctx;
 
@@ -39,11 +54,52 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
         var clave = Texto.ClaveDeNombre(texto);
         if (clave.Length == 0) return Array.Empty<Rubro>();
 
-        return (await activos.ToListAsync(ct))
-            .Where(r => Texto.ClaveDeNombre(r.Nombre).Contains(clave, StringComparison.Ordinal)
-                        || r.Codigo.Contains(clave, StringComparison.Ordinal))
-            .Take(limite)
-            .ToList();
+        var palabras = clave.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => p.Replace("\\", "").Replace("%", "").Replace("_", ""))
+            .Where(p => p.Length > 0)
+            .ToArray();
+        if (palabras.Length == 0) return Array.Empty<Rubro>();
+
+        // 1) Exacto/subcadena, por palabra (igual que antes, pero en la base con normalizar_texto).
+        //    Es PRECISO: «contab» trae solo «Contabilidad», sin ruido. Se quitan los metacaracteres
+        //    de LIKE de cada palabra (% _ \), porque el patron se arma a mano con '%'||palabra||'%'.
+        var exactos = await _ctx.Rubros.FromSqlInterpolated($"""
+            SELECT r.*
+            FROM rubros r
+            WHERE r.activo
+              AND NOT EXISTS (
+                  SELECT 1 FROM unnest({palabras}::text[]) AS w(palabra)
+                  WHERE NOT (
+                      normalizar_texto(r.nombre) LIKE '%' || palabra || '%'
+                      OR r.codigo LIKE '%' || palabra || '%'
+                  )
+              )
+            ORDER BY r.nombre
+            LIMIT {limite}
+            """).AsNoTracking().ToListAsync(ct);
+
+        if (exactos.Count > 0) return exactos;
+
+        // 2) RESPALDO (pg_trgm): solo si lo exacto no encontro nada. Asi «contruccion» (con errata)
+        //    igual encuentra «Arquitectura y construcción», sin que el parecido —permisivo, 0.3—
+        //    sobre nombres cortos de rubro meta ruido en las busquedas limpias. Mismas constantes
+        //    que los servicios (una sola fuente, ya con candado).
+        return await _ctx.Rubros.FromSqlInterpolated($"""
+            SELECT r.*
+            FROM rubros r
+            WHERE r.activo
+              AND NOT EXISTS (
+                  SELECT 1 FROM unnest({palabras}::text[]) AS w(palabra)
+                  WHERE NOT (length(palabra) >= {LargoMinimoFuzzy} AND (
+                          word_similarity(palabra, normalizar_texto(r.nombre)) >= {UmbralSimilitud}::real
+                       OR word_similarity(palabra, r.codigo) >= {UmbralSimilitud}::real))
+              )
+            ORDER BY (
+                SELECT avg(word_similarity(palabra, normalizar_texto(r.nombre)))
+                FROM unnest({palabras}::text[]) AS w(palabra)
+            ) DESC, r.nombre
+            LIMIT {limite}
+            """).AsNoTracking().ToListAsync(ct);
     }
 
     public Task<Rubro?> RubroActivoPorIdAsync(short rubroId, CancellationToken ct = default) =>
@@ -67,8 +123,22 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
             .ToListAsync(ct);
 
     /// <summary>
-    /// Contra la columna normalizada, con la misma clave en los dos lados: «tasacion»,
-    /// «TASACIÓN» y «Tasación» encuentran «Tasación comercial» sin depender del locale.
+    /// Busqueda tolerante del catalogo (API-88, API-02). Sigue comparando contra la columna
+    /// normalizada con la misma clave que el resto («tasacion», «TASACIÓN» y «Tasación» encuentran
+    /// «Tasación comercial» sin depender del locale), y ADEMAS:
+    ///  - trocea la consulta en PALABRAS: el orden no importa, «comercial tasacion» encuentra
+    ///    «Tasación comercial», y hay que cumplir todas (NOT EXISTS sobre unnest, como el API-63);
+    ///  - cada palabra casa por subcadena exacta O, si tiene al menos <see cref="LargoMinimoFuzzy"/>
+    ///    letras, por parecido de trigramas (pg_trgm, <c>word_similarity</c>), que tolera erratas:
+    ///    «acondicinado» encuentra «...acondicionado».
+    ///
+    /// El parecido (word_similarity) no se puede expresar en LINQ, asi que se piden los ids
+    /// ordenados por relevancia en SQL y luego se cargan las entidades con su rubro.
+    ///
+    /// Se quitan de cada palabra los metacaracteres de LIKE (<c>% _ \</c>): la clave NO los escapa,
+    /// y el patron se arma a mano con <c>'%'||palabra||'%'</c>. Sin esto un <c>?q=%</c> seria un
+    /// comodin y devolveria el catalogo entero (la razon por la que este repo evitaba el LIKE crudo).
+    /// Ningun nombre del catalogo los lleva, asi que quitarlos no pierde resultados.
     /// </summary>
     public async Task<IReadOnlyList<Servicio>> BuscarServiciosAsync(
         string texto, int limite, CancellationToken ct = default)
@@ -76,13 +146,46 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
         var clave = Texto.ClaveDeNombre(texto);
         if (clave.Length == 0) return Array.Empty<Servicio>();
 
-        return await _ctx.Servicios
-            .Include(s => s.Rubro)
-            .Where(s => s.EsCatalogo && s.Rubro!.Activo &&
-                        s.NombreNormalizado.Contains(clave))
-            .OrderBy(s => s.Nombre)
-            .Take(limite)
-            .ToListAsync(ct);
+        var palabras = clave.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Select(p => p.Replace("\\", "").Replace("%", "").Replace("_", ""))
+            .Where(p => p.Length > 0)
+            .ToArray();
+        if (palabras.Length == 0) return Array.Empty<Servicio>();
+
+        var servicios = await _ctx.Servicios.FromSqlInterpolated($"""
+            SELECT s.*
+            FROM servicios s
+            JOIN rubros r ON r.id = s.rubro_id
+            WHERE s.es_catalogo AND r.activo
+              AND NOT EXISTS (
+                  SELECT 1 FROM unnest({palabras}::text[]) AS w(palabra)
+                  WHERE NOT (
+                      s.nombre_normalizado LIKE '%' || palabra || '%'
+                      OR (length(palabra) >= {LargoMinimoFuzzy}
+                          AND word_similarity(palabra, s.nombre_normalizado) >= {UmbralSimilitud}::real)
+                  )
+              )
+            ORDER BY (
+                SELECT avg(GREATEST(
+                    CASE WHEN s.nombre_normalizado LIKE '%' || palabra || '%' THEN 1.0 ELSE 0 END,
+                    word_similarity(palabra, s.nombre_normalizado)
+                ))
+                FROM unnest({palabras}::text[]) AS w(palabra)
+            ) DESC, s.nombre
+            LIMIT {limite}
+            """).AsNoTracking().ToListAsync(ct);
+
+        if (servicios.Count == 0) return servicios;
+
+        // El rubro se trae aparte y se enlaza en memoria: FromSql con ORDER BY y LIMIT no admite
+        // componer un Include sin arriesgar que se pierda el orden pedido.
+        var rubroIds = servicios.Select(s => s.RubroId).Distinct().ToList();
+        var rubros = await _ctx.Rubros.Where(r => rubroIds.Contains(r.Id)).AsNoTracking().ToListAsync(ct);
+        var porRubro = rubros.ToDictionary(r => r.Id);
+        foreach (var s in servicios)
+            s.Rubro = porRubro.GetValueOrDefault(s.RubroId);
+
+        return servicios;
     }
 
     /// <summary>Un solo <c>WHERE id = ANY(...)</c>, no una consulta por servicio.</summary>
