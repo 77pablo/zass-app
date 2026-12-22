@@ -869,6 +869,32 @@ public class BusquedaIntegracionPruebas : IDisposable
         Assert.Equal(new[] { "Abogada Dos" }, Nombres(await TextoAsync("compraventa")));
     }
 
+    /// <summary>
+    /// Lo nuevo (pg_trgm): la barra tolera una ERRATA en el nombre del prestador. «garciia»
+    /// —una letra de mas— encuentra a «José García Ñancupil». Antes no: el LIKE pedia la
+    /// subcadena exacta. Mutante que lo caza: comentar la rama `word_similarity` del
+    /// matching por forma en RepositorioBusquedaEfCore.PorTextoAsync.
+    /// </summary>
+    [Fact]
+    public async Task La_busqueda_de_prestadores_tolera_una_errata_en_el_nombre()
+    {
+        await UnPrestadorBuscableAsync(nombre: "José García Ñancupil");
+
+        Assert.Single(await TextoAsync("garciia"));
+    }
+
+    /// <summary>
+    /// Lo nuevo: la errata vale tambien sobre el nombre del SERVICIO. «tasasion» encuentra a
+    /// quien ofrece «Tasación comercial» (servicio 101) sin escribirlo exacto.
+    /// </summary>
+    [Fact]
+    public async Task La_busqueda_de_prestadores_tolera_una_errata_en_el_servicio()
+    {
+        await UnPrestadorBuscableAsync(servicioId: 101, nombre: "Marcela Soto");
+
+        Assert.Single(await TextoAsync("tasasion"));
+    }
+
     [Fact]
     public async Task Todas_las_palabras_tienen_que_cumplirse()
     {
