@@ -899,6 +899,12 @@ SELECT r.nombre AS rubro,
  GROUP BY r.id, r.nombre, z.comuna
  ORDER BY r.id, z.comuna;
 
+-- «Técnicos y oficios» (5): la migracion CatalogoCompletoAplicado lo deja inactivo cuando
+-- nadie lo usa (en una base nueva, antes de este sembrado). Estos perfiles demo lo usan, y la
+-- regla es la misma que en produccion: un rubro en uso sigue activo.
+UPDATE rubros SET activo = true
+ WHERE id = 5 AND EXISTS (SELECT 1 FROM perfiles_prestador WHERE rubro_id = 5);
+
 COMMIT;
 
 SELECT (SELECT count(*) FROM usuarios WHERE correo::text LIKE 'demo-%') AS cuentas_demo;
