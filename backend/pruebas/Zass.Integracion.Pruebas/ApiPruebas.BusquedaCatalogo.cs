@@ -54,21 +54,6 @@ public partial class ApiPruebas
     }
 
     /// <summary>
-    /// Lo nuevo también en RUBROS (pg_trgm): «contruccion» (sin la «s») o «arquitetura» (sin la
-    /// «c») encuentran «Arquitectura y construcción». Mutante que lo caza: comentar la rama
-    /// `word_similarity` de RepositorioCatalogoEfCore.RubrosActivosAsync.
-    /// </summary>
-    [Theory]
-    [InlineData("contruccion")]
-    [InlineData("arquitetura")]
-    public async Task Buscar_en_el_catalogo_encuentra_el_rubro_con_una_errata(string q)
-    {
-        var resultado = await BuscarEnElCatalogoAsync(q);
-
-        Assert.Contains("Arquitectura y construcción", Nombres(resultado.GetProperty("rubros")));
-    }
-
-    /// <summary>
     /// Lo nuevo (pg_trgm): tolera una ERRATA. «tasacion comercila», «tasasion comercial» o
     /// «tazacion comercial» —una letra cambiada— encuentran «Tasación comercial» (servicio 101).
     /// Antes no: el LIKE exigia la subcadena exacta. Mutante que lo caza: comentar la rama

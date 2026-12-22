@@ -54,41 +54,11 @@ public sealed class RepositorioCatalogoEfCore : IRepositorioCatalogo
         var clave = Texto.ClaveDeNombre(texto);
         if (clave.Length == 0) return Array.Empty<Rubro>();
 
-        var palabras = clave.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => p.Replace("\\", "").Replace("%", "").Replace("_", ""))
-            .Where(p => p.Length > 0)
-            .ToArray();
-        if (palabras.Length == 0) return Array.Empty<Rubro>();
-
-        // Igual que los servicios: cada palabra casa por subcadena (en el nombre normalizado o en
-        // el codigo del rubro) O, con >= LargoMinimoFuzzy letras, por parecido de trigramas, que
-        // tolera erratas: «contruccion» encuentra «Arquitectura y construcción». Los rubros no
-        // tienen columna normalizada, asi que se normaliza en la consulta con normalizar_texto()
-        // (la misma funcion que compara su igualdad con la de C# en una prueba). Son decenas de
-        // filas: el costo es despreciable. El codigo ya es minusculas sin tildes.
-        return await _ctx.Rubros.FromSqlInterpolated($"""
-            SELECT r.*
-            FROM rubros r
-            WHERE r.activo
-              AND NOT EXISTS (
-                  SELECT 1 FROM unnest({palabras}::text[]) AS w(palabra)
-                  WHERE NOT (
-                      normalizar_texto(r.nombre) LIKE '%' || palabra || '%'
-                      OR r.codigo LIKE '%' || palabra || '%'
-                      OR (length(palabra) >= {LargoMinimoFuzzy} AND (
-                              word_similarity(palabra, normalizar_texto(r.nombre)) >= {UmbralSimilitud}::real
-                           OR word_similarity(palabra, r.codigo) >= {UmbralSimilitud}::real))
-                  )
-              )
-            ORDER BY (
-                SELECT avg(GREATEST(
-                    CASE WHEN normalizar_texto(r.nombre) LIKE '%' || palabra || '%' THEN 1.0 ELSE 0 END,
-                    word_similarity(palabra, normalizar_texto(r.nombre))
-                ))
-                FROM unnest({palabras}::text[]) AS w(palabra)
-            ) DESC, r.nombre
-            LIMIT {limite}
-            """).AsNoTracking().ToListAsync(ct);
+        return (await activos.ToListAsync(ct))
+            .Where(r => Texto.ClaveDeNombre(r.Nombre).Contains(clave, StringComparison.Ordinal)
+                        || r.Codigo.Contains(clave, StringComparison.Ordinal))
+            .Take(limite)
+            .ToList();
     }
 
     public Task<Rubro?> RubroActivoPorIdAsync(short rubroId, CancellationToken ct = default) =>
