@@ -5,8 +5,11 @@
 namespace Zass.Infraestructura.Datos.Migraciones
 {
     /// <summary>
-    /// Aplica de verdad el catalogo completo del PR #257: 36 rubros (ids 6-41) y 262 servicios
-    /// (ids 601-4104).
+    /// Aplica de verdad el catalogo completo del PR #257: 36 rubros (ids 6-41) y 261 servicios
+    /// (ids 601-4104). Son los 263 del #257 menos dos que ya existian como oficio base y que
+    /// SqlMoverOficios lleva a su rubro propio: el 801 «Pintura de interiores» (= 504) y el 1301
+    /// «Instalación de aire acondicionado» (= 508). Si se dejaran, chocarian por el unico
+    /// (rubro_id, nombre_normalizado) con el oficio movido y no entrarian igual.
     ///
     /// <para>
     /// La migracion de ese PR, <c>20261204160000_CatalogoCompleto</c>, se escribio sin
@@ -139,7 +142,6 @@ WITH v (id, nombre, nombre_normalizado, rubro_id) AS (VALUES
     (1204, 'Pulido y vitrificado de pisos', 'pulido y vitrificado de pisos', 12),
     (1205, 'Alfombra y cubrepiso', 'alfombra y cubrepiso', 12),
     (1206, 'Reparación de pisos', 'reparacion de pisos', 12),
-    (1301, 'Instalación de aire acondicionado', 'instalacion de aire acondicionado', 13),
     (1302, 'Mantención de aire acondicionado', 'mantencion de aire acondicionado', 13),
     (1303, 'Instalación de calefacción central', 'instalacion de calefaccion central', 13),
     (1304, 'Mantención de estufas y calderas', 'mantencion de estufas y calderas', 13),
@@ -426,7 +428,6 @@ WITH v (id, nombre, nombre_normalizado, rubro_id) AS (VALUES
     (1204, 'Pulido y vitrificado de pisos', 'pulido y vitrificado de pisos', 12),
     (1205, 'Alfombra y cubrepiso', 'alfombra y cubrepiso', 12),
     (1206, 'Reparación de pisos', 'reparacion de pisos', 12),
-    (1301, 'Instalación de aire acondicionado', 'instalacion de aire acondicionado', 13),
     (1302, 'Mantención de aire acondicionado', 'mantencion de aire acondicionado', 13),
     (1303, 'Instalación de calefacción central', 'instalacion de calefaccion central', 13),
     (1304, 'Mantención de estufas y calderas', 'mantencion de estufas y calderas', 13),
@@ -685,7 +686,7 @@ WHERE s.es_catalogo
         703, 704, 705, 706, 707, 708, 709, 802, 803, 804, 805,
         806, 807, 808, 901, 902, 903, 904, 905, 906, 907, 908, 1001,
         1002, 1003, 1004, 1005, 1006, 1007, 1101, 1102, 1103, 1104, 1105, 1106,
-        1107, 1201, 1202, 1203, 1204, 1205, 1206, 1301, 1302, 1303, 1304, 1305,
+        1107, 1201, 1202, 1203, 1204, 1205, 1206, 1302, 1303, 1304, 1305,
         1306, 1307, 1401, 1402, 1403, 1404, 1405, 1406, 1407, 1501, 1502, 1503,
         1504, 1505, 1506, 1507, 1601, 1602, 1603, 1604, 1605, 1606, 1701, 1702,
         1703, 1704, 1705, 1706, 1707, 1708, 1709, 1801, 1802, 1803, 1804, 1805,
@@ -717,7 +718,9 @@ WHERE r.id BETWEEN 6 AND 41
         /// tienen ahora rubro propio (decision de Pablo, 17-dic). Se mueven CON su id, asi las
         /// ofertas de los prestadores los siguen sin tocar prestador_servicios. Corre ANTES de
         /// insertar los servicios nuevos. El 801 «Pintura de interiores» del #257 no se siembra:
-        /// es el mismo 504. Solo mueve los que siguen en 5 y no chocan con un nombre igual en
+        /// es el mismo 504, y el 1301 «Instalación de aire acondicionado» tampoco: es el mismo
+        /// 508 (los dos chocarian por el unico (rubro_id, nombre_normalizado) con el oficio
+        /// movido y se perderian). Solo mueve los que siguen en 5 y no chocan con un nombre igual en
         /// el destino (el unico (rubro_id, nombre_normalizado)), asi que es idempotente.
         /// </summary>
         internal const string SqlMoverOficios = @"

@@ -73,13 +73,14 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
     /// propios (es_catalogo = false), y esos no son del catalogo.
     /// </summary>
     [Fact]
-    public async Task Hay_262_servicios_de_catalogo_entre_601_y_4104()
+    public async Task Hay_261_servicios_de_catalogo_entre_601_y_4104()
     {
         var cuantos = await _prueba.Ctx.Servicios
             .CountAsync(s => s.EsCatalogo && s.Id >= 601 && s.Id <= 4104);
 
-        // 263 del #257 menos el 801 «Pintura de interiores», que ya existia (504).
-        Assert.Equal(262, cuantos);
+        // 263 del #257 menos el 801 «Pintura de interiores» (= 504) y el 1301 «Instalación de
+        // aire acondicionado» (= 508): los dos ya existian como oficio base, movido a su rubro.
+        Assert.Equal(261, cuantos);
     }
 
     /// <summary>
@@ -109,7 +110,7 @@ public class CatalogoCompletoIntegracionPruebas : IDisposable
     {
         var catalogo = await _prueba.Ctx.Servicios.Where(s => s.EsCatalogo).ToListAsync();
 
-        Assert.True(catalogo.Count >= 301, $"solo hay {catalogo.Count} servicios de catalogo");
+        Assert.True(catalogo.Count >= 300, $"solo hay {catalogo.Count} servicios de catalogo");
         var malos = catalogo
             .Where(s => s.NombreNormalizado != Texto.ClaveDeNombre(s.Nombre))
             .Select(s => $"{s.Id} «{s.NombreNormalizado}» en vez de «{Texto.ClaveDeNombre(s.Nombre)}»")
