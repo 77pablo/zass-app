@@ -54,6 +54,23 @@ public partial class ApiPruebas
     }
 
     /// <summary>
+    /// Lo nuevo en RUBROS (pg_trgm como RESPALDO): «contruccion» (sin la «s») o «arquitetura»
+    /// (sin la «c») encuentran «Arquitectura y construcción», porque lo exacto no halla nada y
+    /// entra el parecido. La precisión del caso limpio la vigilan `Los_rubros_se_filtran_con_q`
+    /// (q=contab → 1) y `Buscar_por_nombre...`. Mutante que caza esta: comentar la consulta de
+    /// respaldo (fuzzy) de RepositorioCatalogoEfCore.RubrosActivosAsync.
+    /// </summary>
+    [Theory]
+    [InlineData("contruccion")]
+    [InlineData("arquitetura")]
+    public async Task Buscar_en_el_catalogo_encuentra_el_rubro_con_una_errata(string q)
+    {
+        var resultado = await BuscarEnElCatalogoAsync(q);
+
+        Assert.Contains("Arquitectura y construcción", Nombres(resultado.GetProperty("rubros")));
+    }
+
+    /// <summary>
     /// Lo nuevo (pg_trgm): tolera una ERRATA. «tasacion comercila», «tasasion comercial» o
     /// «tazacion comercial» —una letra cambiada— encuentran «Tasación comercial» (servicio 101).
     /// Antes no: el LIKE exigia la subcadena exacta. Mutante que lo caza: comentar la rama
