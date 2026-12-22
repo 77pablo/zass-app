@@ -1,6 +1,29 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 17 de diciembre de 2026 (noche): **la auditoría de seguridad quedó cerrada en `main` (hallazgos 1 a 6, con rojo, verde y mutantes en CI); se descubrió que el catálogo completo del #257 NUNCA se aplicó (PR #306 en borrador, espera a Pablo)**. Ver el punto de guardado de la noche justo abajo; los de la tarde y la mañana siguen debajo.
+**Última sesión:** 22 de diciembre de 2026: **la búsqueda inteligente tolerante (fuzzy con `pg_trgm`) quedó fusionada en `main` — #306, #308, #313 (catálogo: servicios + rubros) y #314 (prestadores), cada uno con CI verde y mutante rojo de evidencia; además la pasarela pasó a modo `flow` (cobro real)**. Ver el punto de guardado del 22-dic justo abajo; los del 17-dic y anteriores siguen debajo.
+
+> ## PUNTO DE GUARDADO — 22-dic-2026
+>
+> **Fusionados en `main`** (squash, `--admin` autorizado por Pablo PR por PR; cada uno con CI verde contra el `main` del momento y mutante rojo de evidencia):
+>
+> | PR | Qué | Evidencia |
+> |---|---|---|
+> | #306 (`e3ffdf7`) | catálogo completo aplicado, **opción B** (detalle en el punto del 17-dic noche) | rojo 11 + rojo de renumerar + mutante, verde |
+> | #308 (`7127481`) | `correo_canonico` único (hallazgo 2b) | rojo 7, mutantes M1/M2/M3, verde |
+> | #313 (`609ce73`) | **búsqueda inteligente** del catálogo (API-88 / API-02): los servicios toleran erratas y el orden de las palabras; los rubros toleran erratas | verde 1473/1473; mutantes: servicios 3🔴, rubros 2🔴, con la precisión intacta |
+> | #314 (`a80db16`) | **búsqueda inteligente** de prestadores (API-63): erratas en el nombre, el rubro y el servicio | verde 1475/1475; mutante 2🔴 |
+>
+> **Búsqueda inteligente (fuzzy, `pg_trgm`) — cómo:** migración **`20261222144054_BusquedaTolerantePgTrgm`** (extensión `pg_trgm` + índice GIN `gin_trgm_ops` sobre `servicios.nombre_normalizado`; `pg_trgm` verificada en local 16.4, CI postgis:17 y Neon antes de crearla). Cada palabra casa por subcadena **o** por `word_similarity ≥ 0.3` (largo mínimo 3), hay que cumplir todas (orden-invariante); constantes con candado de literal. **Sin `unaccent`** (igual que #305). En **rubros** el parecido es **RESPALDO**: primero exacto/subcadena (preciso: `q=contab` trae solo «Contabilidad»), y el fuzzy corre solo si lo exacto no encontró nada, para no ensuciar las búsquedas limpias. El enfoque aditivo sobre-emparejaba (daba 3 rubros donde debía 1); se corrigió antes de fusionar.
+>
+> **Pasarela:** Pablo dejó `Zass__Pasarela=flow` en Render → el cobro real está activo (ya no es el modo solo-inscripción simulado). Único cargo conocido hasta hoy: los ~$50 de verificación de Flow/Transbank del 25-nov; ZASS no ha cobrado suscripción (primer cobro ~feb-2027).
+>
+> **Migraciones pendientes en Neon (las aplica Pablo, producción):** `BloqueoPropioDelSegundoPaso` (#296), `CatalogoCompletoAplicado` (#306), `CorreoCanonicoUnico` (#308) y `BusquedaTolerantePgTrgm` (#313). Fusionar a `main` NO las aplica, y Render tiene `autoDeploy: false`: nada de esto está desplegado todavía.
+>
+> **Pendiente de Claude:** nada de código; los worktrees de la búsqueda (`zass-busqueda-fuzzy`, `zass-prestadores-fuzzy`) y los ya fusionados (`zass-catalogo-migracion`, `zass-correo-canonico`) se limpian al cierre de esta sesión.
+>
+> **Siguiente paso exacto:** Pablo aplica las 4 migraciones a Neon (flujo de Actions «Migrar la base de produccion», que vuelca y cifra antes) y despliega; después comprobar que `/api/catalogo/buscar?q=tasacion` encuentra «Tasación comercial» y que la barra de prestadores tolera una errata en vivo.
+
+**Sesión anterior:** 17 de diciembre de 2026 (noche): **la auditoría de seguridad quedó cerrada en `main` (hallazgos 1 a 6, con rojo, verde y mutantes en CI); se descubrió que el catálogo completo del #257 NUNCA se aplicó (PR #306 en borrador, espera a Pablo)**. Ver el punto de guardado de la noche justo abajo; los de la tarde y la mañana siguen debajo.
 
 > ## PUNTO DE GUARDADO — 17-dic-2026, noche
 >
