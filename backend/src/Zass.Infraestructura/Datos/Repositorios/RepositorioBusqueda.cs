@@ -349,6 +349,22 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                                       WHERE ps.perfil_prestador_id = p.id
                                         AND ps.activo
                                         AND normalizar_texto(sv.nombre) LIKE '%' || a.txt || '%')
+                                -- Tolerancia a erratas (pg_trgm): «gasfiter» mal escrito igual
+                                -- encuentra, por parecido de trigramas. Solo para formas de
+                                -- >= LargoMinimoFuzzy letras; mismo umbral que el catalogo (una
+                                -- sola fuente, ya con candado). La extension pg_trgm la instala la
+                                -- migracion del catalogo, sobre la que va apilado este cambio.
+                                OR (length(a.txt) >= {RepositorioCatalogoEfCore.LargoMinimoFuzzy} AND (
+                                        word_similarity(a.txt, normalizar_texto(p.nombre_publico)) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real
+                                     OR word_similarity(a.txt, normalizar_texto(COALESCE(r.nombre, ''))) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real
+                                     OR EXISTS (
+                                          SELECT 1
+                                            FROM prestador_servicios ps
+                                            JOIN servicios sv ON sv.id = ps.servicio_id
+                                           WHERE ps.perfil_prestador_id = p.id
+                                             AND ps.activo
+                                             AND word_similarity(a.txt, normalizar_texto(sv.nombre)) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real)
+                                   ))
                               )
                         )
                   )
