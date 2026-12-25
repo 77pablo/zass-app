@@ -40,7 +40,7 @@ public sealed class ServicioSesion
 {
     /// <summary>
     /// Fallos seguidos que bloquean la cuenta. Eran 10 (decision de Pablo, 22-nov-2026); la revision
-    /// del 25-nov mostro que con el limite por IP (5 cada 15 min) bastaban 2 IP para bloquear una
+    /// del 25-nov mostro que con el limite por IP (5 cada 15 min contra un mismo correo) bastaban 2 IP para bloquear una
     /// cuenta ajena. Con 30 hacen falta 6 a la vez, y la dueña recibe un correo (Pablo, 25-nov-2026).
     /// </summary>
     public const int IntentosParaBloquear = 30;

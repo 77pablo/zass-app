@@ -120,6 +120,7 @@ public static class EndpointsIdentidad
                 return await SesionAbiertaAsync(http, r.Valor.Sesion!);
             })
             .ConValidacion<IniciarSesionCmd>()
+            .ConLimitePorCorreo<IniciarSesionCmd>(c => c.Correo)
             .RequireRateLimiting(Tasa.Autenticacion)
             .WithName("API-09");
 
@@ -199,6 +200,7 @@ public static class EndpointsIdentidad
                 Respuestas.DeResultado(
                     await servicio.ReenviarVerificacionAsync(cmd.Correo, Ip(http))))
             .ConValidacion<ReenviarVerificacionCmd>()
+            .ConLimitePorCorreo<ReenviarVerificacionCmd>(c => c.Correo)
             .RequireRateLimiting(Tasa.Autenticacion)
             .WithName("API-71");
 
@@ -208,6 +210,7 @@ public static class EndpointsIdentidad
                 Respuestas.DeResultado(
                     await servicio.PedirRecuperacionAsync(cmd.Correo, Ip(http))))
             .ConValidacion<PedirRecuperacionCmd>()
+            .ConLimitePorCorreo<PedirRecuperacionCmd>(c => c.Correo)
             .RequireRateLimiting(Tasa.Autenticacion)
             .WithName("API-14");
 

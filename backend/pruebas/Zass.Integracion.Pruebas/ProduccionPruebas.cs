@@ -44,6 +44,8 @@ public sealed class AplicacionConProxy : WebApplicationFactory<Program>
             ["Zass:ClaveDireccionesBase64"] =
                 Convert.ToBase64String(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray()),
             ["Zass:SecretoAvisoPagos"] = SecretoAvisoValido,
+            ["Zass:Tasa:CuentaA"] = "10000", ["Zass:Tasa:CuentaG"] = "10000",
+            ["Zass:Tasa:CuentaP"] = "10000", ["Zass:Tasa:CuentaS"] = "10000",
             ["Zass:Tasa:A"] = "10000", ["Zass:Tasa:G"] = "10000", ["Zass:Tasa:S"] = "10000",
             ["Zass:Tasa:P"] = limitePublico.ToString(),
             // Contraseñas filtradas: desactivado en pruebas para evitar llamadas a HIBP y usar el adaptador nulo.

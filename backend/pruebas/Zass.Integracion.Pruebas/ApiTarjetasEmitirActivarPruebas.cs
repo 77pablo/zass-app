@@ -640,6 +640,8 @@ public sealed class AplicacionConReloj : WebApplicationFactory<Program>
                 Convert.ToBase64String(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray()),
             ["Zass:SecretoAvisoPagos"] =
                 "secreto-de-prueba-del-aviso-0123456789ab", // 40 caracteres
+            ["Zass:Tasa:CuentaA"] = "10000", ["Zass:Tasa:CuentaG"] = "10000",
+            ["Zass:Tasa:CuentaP"] = "10000", ["Zass:Tasa:CuentaS"] = "10000", ["Zass:Tasa:Correo"] = "10000",
             ["Zass:Tasa:A"] = "10000", ["Zass:Tasa:G"] = "10000", ["Zass:Tasa:S"] = "10000",
             ["Zass:Tasa:P"] = limitePublico.ToString(),
             ["Zass:RevisarContrasenasFiltradas"] = "false",
