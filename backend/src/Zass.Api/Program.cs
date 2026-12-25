@@ -134,6 +134,8 @@ app.UseAuthorization();
 // usuario ya autenticado y responde 428 antes de que el endpoint haga nada.
 app.UsarFiltroDatosDeCuenta();
 app.UseAntiforgery();
+// Lo ultimo antes de los endpoints: lo rechazado por limite o por permiso no despierta a la base.
+app.UsarPulsoDeUso();
 
 if (app.Environment.IsDevelopment())
 {

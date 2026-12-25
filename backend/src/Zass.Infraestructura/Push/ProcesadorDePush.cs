@@ -23,6 +23,9 @@ namespace Zass.Infraestructura.Push;
 /// </summary>
 public sealed class ProcesadorDePush
 {
+    private static readonly TipoNotificacion[] ConPush =
+        AvisosPush.TiposConPush.Select(Enum.Parse<TipoNotificacion>).ToArray();
+
     private readonly ZassDbContext _ctx;
     private readonly IEnviadorDePush _enviador;
     private readonly IRelojSistema _reloj;
@@ -72,6 +75,18 @@ public sealed class ProcesadorDePush
                     OR (n.intentos = 0 AND n.programada_para < @limite))
             """,
             new object[] { new NpgsqlParameter("limite", NpgsqlDbType.TimestampTz) { Value = limite } }, ct);
+    }
+
+    /// <summary>
+    /// Cuándo vence lo próximo que espera en la cola: un reintento, un aviso con hora o la reserva
+    /// de un trabajador que cayó. Deja al trabajo de fondo descansar hasta entonces.
+    /// </summary>
+    internal async Task<DateTime?> ProximoEnvioAsync(CancellationToken ct = default)
+    {
+        return await _ctx.Notificaciones
+            .Where(n => n.Canal == CanalNotificacion.Push && ConPush.Contains(n.Tipo)
+                && (n.Estado == EstadoEnvio.Programada || n.Estado == EstadoEnvio.Enviando))
+            .MinAsync(n => (DateTime?)n.ProgramadaPara, ct);
     }
 
     /// <summary>Igual que el correo: CTE MATERIALIZED + FOR UPDATE SKIP LOCKED (ver ProcesadorDeCorreo).</summary>

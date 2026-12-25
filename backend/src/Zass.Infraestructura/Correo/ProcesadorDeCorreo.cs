@@ -28,9 +28,11 @@ public sealed class ProcesadorDeCorreo
     /// copiada se desincroniza en cuanto alguien agrega una plantilla y no se entera de que
     /// ademas hay que apuntarla aqui (es lo que pasaba con los avisos de suscripcion).
     /// </summary>
+    private static readonly TipoNotificacion[] ConPlantilla =
+        Enum.GetValues<TipoNotificacion>().Where(Plantillas.TienePlantilla).ToArray();
+
     private static readonly string[] TiposConPlantilla =
-        Enum.GetValues<TipoNotificacion>().Where(Plantillas.TienePlantilla)
-            .Select(t => t.ToString()).ToArray();
+        ConPlantilla.Select(t => t.ToString()).ToArray();
 
     /// <summary>Solo de estos hay carga que purgar: los demas no guardan ningun secreto.</summary>
     private static readonly string[] TiposConToken =
@@ -87,6 +89,20 @@ public sealed class ProcesadorDeCorreo
             _ctx.ChangeTracker.Clear();
         }
         return ids.Count;
+    }
+
+    /// <summary>
+    /// Cuándo vence lo próximo que espera en la cola: un reintento, un aviso con hora o la reserva
+    /// de un trabajador que cayó. Deja al trabajo de fondo descansar hasta entonces.
+    /// </summary>
+    internal async Task<DateTime?> ProximoEnvioAsync(CancellationToken ct = default)
+    {
+        // Sin URL pública no se envía nada: lo pendiente no es motivo para despertar a la base.
+        if (UrlPublicaValida(_zass.UrlPublica) is null) return null;
+        return await _ctx.Notificaciones
+            .Where(n => n.Canal == CanalNotificacion.Correo && ConPlantilla.Contains(n.Tipo)
+                && (n.Estado == EstadoEnvio.Programada || n.Estado == EstadoEnvio.Enviando))
+            .MinAsync(n => (DateTime?)n.ProgramadaPara, ct);
     }
 
     /// <summary>
