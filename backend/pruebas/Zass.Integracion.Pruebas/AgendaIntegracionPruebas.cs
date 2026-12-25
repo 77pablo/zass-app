@@ -865,8 +865,8 @@ public class AgendaIntegracionPruebas : IAsyncLifetime
             nueva.Valor!.Id, new AutorDeCambio(_usuarioPrestador, _perfil), true);
         Assert.True(marca.Exito, marca.Mensaje);
 
-        // Spec 3.2: se mira 9 días después, cuando ya cerró la ventana de 7 días.
-        var r = await ResenasConReloj(new RelojAdelantado(_reloj, TimeSpan.FromDays(9))).EsElegibleAsync(_usuarioBuscador, _perfil);
+        // Spec 3.2: la cita movida termina el día 3 y su ventana de 7 días cierra el 10: se mira el 11.
+        var r = await ResenasConReloj(new RelojAdelantado(_reloj, TimeSpan.FromDays(11))).EsElegibleAsync(_usuarioBuscador, _perfil);
 
         Assert.True(r.Exito, r.Mensaje);
         Assert.True(r.Valor!.Elegible, $"{r.Valor.Motivo}: {r.Valor.Mensaje}");
