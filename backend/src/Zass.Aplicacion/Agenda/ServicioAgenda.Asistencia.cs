@@ -61,7 +61,11 @@ public sealed partial class ServicioAgenda : IServicioAgenda
                 return Resultado.Falla<CitaDto>(Fallas.NoEncontrado, "Esa cita no existe.");
 
             var anterior = cita!.Estado;
-            var r = cita.AcusarInasistencia(FaltaEnCita.Prestador);
+            // Desde `realizada` (72 h sin marcar) el buscador aún puede reportar dentro de la
+            // ventana de 7 días (spec 3.1). Fuera de ahí, la regla de siempre.
+            var r = cita.Estado == EstadoCita.Realizada && cita.BloqueHorario is { } bloque
+                ? cita.AcusarInasistenciaTardia(FaltaEnCita.Prestador, _reloj.Ahora, bloque.FinEn)
+                : cita.AcusarInasistencia(FaltaEnCita.Prestador);
             if (!r.Exito) return Resultado.Falla<CitaDto>(r.Codigo!, r.Mensaje!);
 
             cita.BloqueHorario?.Vencer();

@@ -249,6 +249,37 @@ public class Cita
         return Resultado.Ok();
     }
 
+    /// <summary>
+    /// Plazo para que el buscador reporte que el prestador no llegó, después de que la cita
+    /// pasó a `realizada` (spec 2026-12-23, 3.1). Cuenta desde la hora de fin.
+    /// </summary>
+    public static readonly TimeSpan VentanaParaAcusar = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Ventana de acusación posterior (spec 3.1). Solo el buscador puede acusar al prestador
+    /// desde `realizada`, y solo si nadie había registrado falta. Pasa la cita a `no_asistio`.
+    /// Repetirla dentro de la ventana no cambia nada. El prestador no puede acusar desde aquí.
+    /// </summary>
+    public Resultado AcusarInasistenciaTardia(FaltaEnCita aQuien, DateTime ahora, DateTime finEn)
+    {
+        if (aQuien != FaltaEnCita.Prestador)
+            return Resultado.Falla(Fallas.Conflicto,
+                "Desde una cita realizada solo se puede reportar que el prestador no llegó.");
+
+        if (Estado == EstadoCita.NoAsistio && QuienFalto == FaltaEnCita.Prestador)
+            return Resultado.Ok();                     // idempotente
+
+        if (Estado != EstadoCita.Realizada || QuienFalto != FaltaEnCita.Nadie)
+            return Resultado.Falla(Fallas.Conflicto, "Esta cita ya no admite esa acusación.");
+
+        if (ahora > finEn + VentanaParaAcusar)
+            return Resultado.Falla(Fallas.Conflicto, "Ya pasó el plazo para reportar la inasistencia.");
+
+        Estado = EstadoCita.NoAsistio;
+        QuienFalto = FaltaEnCita.Prestador;
+        return Resultado.Ok();
+    }
+
     // Aquí vivía `HabilitaResena()`. Se borró: quién puede reseñar lo decide UNA sola pieza,
     // `ReglasDeResenas.EvaluarContacto`, que es la que de verdad corre. Había tres copias de
     // esta respuesta y ya se contradecían entre sí; con `QuienFalto` encima, la que ganara

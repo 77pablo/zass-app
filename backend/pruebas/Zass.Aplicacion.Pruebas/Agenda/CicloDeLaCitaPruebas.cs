@@ -1312,4 +1312,39 @@ public class CicloDeLaCitaPruebas
         Assert.Equal(version, cita.Version);
         Assert.Equal(cambios, _base.CambiosCita.Count);
     }
+
+    // ================================================= ventana de acusación (spec 3.1)
+
+    /// <summary>
+    /// El caso que cierra el hueco: la cita ya pasó a `realizada` (72 h sin marcar) y el
+    /// buscador reporta, dentro de 7 días desde la hora de fin, que el prestador no llegó.
+    /// </summary>
+    [Fact]
+    public async Task El_buscador_puede_reportar_que_el_prestador_no_llego_despues_de_realizada()
+    {
+        var (cita, bloque) = await UnaCitaAsync(inicio: Ahora.AddHours(3));
+        cita.Estado = EstadoCita.Realizada;
+        _reloj.Avanzar(bloque.FinEn.AddDays(2) - _reloj.Ahora);
+
+        var r = await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal(EstadoCita.NoAsistio, cita.Estado);
+        Assert.Equal(FaltaEnCita.Prestador, cita.QuienFalto);
+    }
+
+    /// <summary>Al día 8 la ventana ya cerró: la cita queda realizada y la acusación se rechaza.</summary>
+    [Fact]
+    public async Task Pasados_7_dias_el_buscador_ya_no_puede_reportar_y_la_cita_sigue_realizada()
+    {
+        var (cita, bloque) = await UnaCitaAsync(inicio: Ahora.AddHours(3));
+        cita.Estado = EstadoCita.Realizada;
+        _reloj.Avanzar(bloque.FinEn.AddDays(7).AddMinutes(1) - _reloj.Ahora);
+
+        var r = await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+
+        Assert.False(r.Exito);
+        Assert.Equal(EstadoCita.Realizada, cita.Estado);
+        Assert.Equal(FaltaEnCita.Nadie, cita.QuienFalto);
+    }
 }

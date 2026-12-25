@@ -92,6 +92,11 @@ public enum MotivoDeNoElegibilidad
     /// ninguna prueba, publicar la de quien llegue primero seria darle la razon.
     /// </summary>
     CitaEnDisputa,
+    /// <summary>
+    /// La cita ya es realizada, pero el buscador aún puede reportar que el prestador no llegó
+    /// (spec 2026-12-23, 3.2). La reseña de servicio espera a que cierre esa ventana de 7 días.
+    /// </summary>
+    VentanaDeAcusacionAbierta,
     /// <summary>Cuenta que no es de buscador, o con el correo sin verificar (P1).</summary>
     CuentaNoHabilitada,
 }

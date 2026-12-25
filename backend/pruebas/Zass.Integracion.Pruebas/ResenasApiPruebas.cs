@@ -171,7 +171,7 @@ public class ResenasApiPruebas : IAsyncLifetime
     /// que ejercitar aquí es la rama `contacto.cita_id IS NOT NULL` de la consulta de verdad, que
     /// el doble en memoria solo puede imitar a mano.
     /// </summary>
-    private static async Task<Guid> ConCitaRealizadaAsync(Guid contactoId)
+    private static async Task<Guid> ConCitaRealizadaAsync(Guid contactoId, int diasDesdeElFin = 9)
     {
         using var ctx = ContextoDePrueba.Crear();
         var contacto = await ctx.Contactos.SingleAsync(c => c.Id == contactoId);
@@ -185,7 +185,7 @@ public class ResenasApiPruebas : IAsyncLifetime
             DiaSemana = 1, HoraInicio = new TimeOnly(9, 0), HoraFin = new TimeOnly(12, 0),
             VigenteDesde = DateOnly.FromDateTime(DateTime.UtcNow),
         };
-        var inicio = DateTime.UtcNow.AddDays(-2);
+        var inicio = DateTime.UtcNow.AddDays(-diasDesdeElFin);
         var bloque = new BloqueHorario
         {
             DisponibilidadId = disp.Id, PerfilPrestadorId = contacto.PerfilPrestadorId,
@@ -267,6 +267,21 @@ public class ResenasApiPruebas : IAsyncLifetime
     }
 
     /// <summary>
+    /// Spec 3.2: la ventana de 7 días se mide desde la hora de fin. PasarLaHoraAsync deja la cita
+    /// con fin hace 2 horas, así que la ventana seguiría abierta. Esto la cierra como si la cita
+    /// hubiera terminado hace 9 días, sin tocar su estado.
+    /// </summary>
+    private static async Task RetrasarVentanaAsync(Guid citaId)
+    {
+        using var ctx = ContextoDePrueba.Crear();
+        var bloque = await ctx.Citas.Where(c => c.Id == citaId).Select(c => c.BloqueHorarioId).SingleAsync();
+        var inicio = DateTime.UtcNow.AddDays(-9);
+        await ctx.Bloques.Where(b => b.Id == bloque).ExecuteUpdateAsync(s => s
+            .SetProperty(b => b.InicioEn, inicio)
+            .SetProperty(b => b.FinEn, inicio.AddMinutes(30)));
+    }
+
+    /// <summary>
     /// Que pase la hora de la cita: se corre su bloque al pasado y se ejecuta la pasada del
     /// tiempo de la agenda tal como la registra la API. La cita queda `PendienteAsistencia`.
     /// </summary>
@@ -340,6 +355,7 @@ public class ResenasApiPruebas : IAsyncLifetime
 
         var cita = await AgendarAsync(autor, bloque);
         await PasarLaHoraAsync(cita);
+        await RetrasarVentanaAsync(cita);
         await MarcarAsistenciaAsync(prestador, cita);
         var (_, contactoId) = await ResenarComoElegibleAsync(autor, prestador);
 
@@ -371,6 +387,7 @@ public class ResenasApiPruebas : IAsyncLifetime
         var segunda = await IdAsync(mover);
 
         await PasarLaHoraAsync(segunda);
+        await RetrasarVentanaAsync(segunda);
         await MarcarAsistenciaAsync(prestador, segunda);
         var (_, contactoId) = await ResenarComoElegibleAsync(autor, prestador);
 
@@ -388,6 +405,7 @@ public class ResenasApiPruebas : IAsyncLifetime
         var autor = await UnaPersonaAsync("buscador");
         var cita = await AgendarAsync(autor, bloque);
         await PasarLaHoraAsync(cita);
+        await RetrasarVentanaAsync(cita);
         await MarcarAsistenciaAsync(prestador, cita);
         var (id, _) = await ResenarComoElegibleAsync(autor, prestador);
 
@@ -633,6 +651,28 @@ public class ResenasApiPruebas : IAsyncLifetime
         Assert.Contains("\"origen\":\"Cita\"", crudo);
         Assert.DoesNotContain(citaId.ToString(), crudo, StringComparison.OrdinalIgnoreCase);
         SinIdentidad(crudo, autor, contactoId);
+    }
+
+    /// <summary>
+    /// Spec 2026-12-23, 3.2, en la API de verdad: una cita terminada hace 2 días NO habilita la
+    /// reseña de servicio. API-47 lo dice con el motivo de la ventana y la fecha, y API-48
+    /// responde 403. Este caso es el que el doble en memoria no podía atrapar: el bloque
+    /// horario tiene que llegar desde la base.
+    /// </summary>
+    [Fact]
+    public async Task Una_cita_realizada_hace_2_dias_no_habilita_la_resena_hasta_vencer_la_ventana()
+    {
+        var (autor, prestador, contactoId) = await ConContactoMaduroAsync();
+        await ConCitaRealizadaAsync(contactoId, diasDesdeElFin: 2);
+
+        var eleg = (await autor.Http.GetFromJsonAsync<JsonDocument>(
+            $"/api/mi/elegibilidad?perfilId={prestador.PerfilId}"))!.RootElement;
+        Assert.False(eleg.GetProperty("elegible").GetBoolean());
+        Assert.Equal("VentanaDeAcusacionAbierta", eleg.GetProperty("motivo").GetString());
+        Assert.True(eleg.GetProperty("puedeDesde").GetDateTime() > DateTime.UtcNow.AddDays(4));
+
+        var publicar = await autor.EnviarAsync(HttpMethod.Post, "/api/resenas", CuerpoResena(contactoId), "k-ventana");
+        Assert.Equal(HttpStatusCode.Forbidden, publicar.StatusCode);
     }
 
     [Fact]

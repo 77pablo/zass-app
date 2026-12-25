@@ -833,7 +833,8 @@ public class AgendaIntegracionPruebas : IAsyncLifetime
         await agendaFutura.AvanzarPorElTiempoAsync();
         await agendaFutura.RegistrarAsistenciaAsync(cita.Valor!.Id, new AutorDeCambio(_usuarioPrestador, _perfil), true);
 
-        var r = await ResenasConReloj(futuro).EsElegibleAsync(_usuarioBuscador, _perfil);
+        // Spec 3.2: la reseña de servicio espera 7 días desde la hora de fin. Se mira 9 días después.
+        var r = await ResenasConReloj(new RelojAdelantado(_reloj, TimeSpan.FromDays(9))).EsElegibleAsync(_usuarioBuscador, _perfil);
 
         Assert.True(r.Exito, r.Mensaje);
         Assert.True(r.Valor!.Elegible, r.Valor.Mensaje);
@@ -864,7 +865,8 @@ public class AgendaIntegracionPruebas : IAsyncLifetime
             nueva.Valor!.Id, new AutorDeCambio(_usuarioPrestador, _perfil), true);
         Assert.True(marca.Exito, marca.Mensaje);
 
-        var r = await ResenasConReloj(futuro).EsElegibleAsync(_usuarioBuscador, _perfil);
+        // Spec 3.2: se mira 9 días después, cuando ya cerró la ventana de 7 días.
+        var r = await ResenasConReloj(new RelojAdelantado(_reloj, TimeSpan.FromDays(9))).EsElegibleAsync(_usuarioBuscador, _perfil);
 
         Assert.True(r.Exito, r.Mensaje);
         Assert.True(r.Valor!.Elegible, $"{r.Valor.Motivo}: {r.Valor.Mensaje}");

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Zass.Dominio.Agenda;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Reputacion;
 
@@ -62,6 +63,11 @@ public static class ReglasDeResenas
         {
             return contacto.Cita?.Estado switch
             {
+                // Spec 2026-12-23, 3.2: mientras el buscador aún puede reportar que el prestador
+                // no llegó, la reseña de servicio espera. Sin bloque no hay ventana que medir.
+                EstadoCita.Realizada when contacto.Cita!.BloqueHorario is { } b
+                    && ahora <= b.FinEn + Cita.VentanaParaAcusar
+                    => VentanaAbierta(contacto.Id, b.FinEn + Cita.VentanaParaAcusar),
                 EstadoCita.Realizada => Si(contacto.Id),
                 // Decisión de Pablo (11-nov-2026) y cuadro de elegibilidad de S5 §3. Una cita
                 // que no ocurrió ya no es un solo caso: depende de quién faltó.
@@ -99,6 +105,14 @@ public static class ReglasDeResenas
             new(true, id, MotivoDeNoElegibilidad.Ninguno, null, null);
         static ResultadoElegibilidad No(MotivoDeNoElegibilidad m, string mensaje) =>
             new(false, null, m, mensaje, null);
+    }
+
+    private static ResultadoElegibilidad VentanaAbierta(Guid contactoId, DateTime hasta)
+    {
+        var cuando = hasta.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("es-CL"));
+        return new ResultadoElegibilidad(false, contactoId, MotivoDeNoElegibilidad.VentanaDeAcusacionAbierta,
+            $"Podrás reseñar el servicio desde el {cuando}, cuando termine el plazo para reportar una inasistencia.",
+            hasta);
     }
 
     /// <summary>
