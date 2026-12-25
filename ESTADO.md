@@ -1,6 +1,31 @@
 # ZASS! — estado del desarrollo
 
-**Última sesión:** 22 de diciembre de 2026: **la búsqueda inteligente tolerante (fuzzy con `pg_trgm`) quedó fusionada en `main` — #306, #308, #313 (catálogo: servicios + rubros) y #314 (prestadores), cada uno con CI verde y mutante rojo de evidencia; además la pasarela pasó a modo `flow` (cobro real)**. Ver el punto de guardado del 22-dic justo abajo; los del 17-dic y anteriores siguen debajo.
+**Última sesión:** 24 y 25 de diciembre de 2026: **#316, #317, #318 y #319 fusionados en `main` con CI verde en conjunto; nada desplegado ni migrado; la API de producción sigue caída por la cuota de Neon.** Ver el punto de guardado justo abajo.
+
+> ## PUNTO DE GUARDADO — 25-dic-2026
+>
+> **Producción:** visto el 24-dic, zass.cl carga pero `/api/*` responde 502: Neon dice «exceeded the quota». Falta que Pablo mire el plan y el consumo en el panel de Neon. Hasta resolverlo no se puede migrar ni desplegar.
+>
+> **Fusionados en `main` el 24-dic** (squash, `--admin` autorizado por Pablo). CI de `main` en `5e0cc7e`: backend, frontend y gitleaks en verde.
+>
+> | PR | Qué | Evidencia y límites |
+> |---|---|---|
+> | #318 (`a5c414d`) | Límites por cuenta y por correo, para no bloquear a quienes comparten IP | CI verde. Los valores son de partida: ajustar con uso real |
+> | #319 (`5154200`) | Caché en Cloudflare de rubros, zonas, servicios y comunidad; cabecera `X-Zass-Cache` | 308 pruebas de Functions, 5 mutantes. No probada en Cloudflare real |
+> | #317 (`334fdfb`) | Búsqueda por texto con índice. Migración `BusquedaPorTextoConIndice` | 72 comparaciones vieja/nueva sin diferencias; con 20.000 prestadores en local, 6.734 → 139 ms |
+> | #316 (`5e0cc7e`) | «El servicio se hizo», «El prestador no llegó», «Sí fui» y plazos de 7 días. Sin migración | 1.230 pruebas de frontend, 3 mutantes. Sin mutantes de backend y sin ver en navegador (JQ-43) |
+>
+> **Migraciones pendientes en Neon (5):** `BloqueoPropioDelSegundoPaso`, `CatalogoCompletoAplicado`, `CorreoCanonicoUnico`, `BusquedaTolerantePgTrgm` y `BusquedaPorTextoConIndice`.
+>
+> **Siguiente paso exacto, en este orden:** (1) Pablo resuelve Neon; (2) copia nueva de la base, la última buena es del 17-dic; (3) las 5 migraciones; (4) API en Render, revisando antes si hay variables `Zass__Tasa__*`, porque mandan sobre los límites del #318; (5) web en Cloudflare; (6) comprobar en vivo `/api/rubros`, una búsqueda con errata, `X-Zass-Cache` y «Mis citas».
+>
+> **Joaquín:** cola nueva en `PLAN-JOAQUIN.md`, «Actualización del 25-dic».
+>
+> **Pendiente de decisión de Pablo:** presupuesto de infraestructura, #315 (plan de escala), #276 (textos), precio de los planes, contador de faltas (N3). **PR de dependencias:** #309 lo revisa Joaquín; #310 en verde; **#312 tiene el backend en rojo**, no fusionar.
+>
+> **Pendiente de Claude:** actualizar en `zass-documentacion` `seguridad.md` (#318) y CU-16 (#316), y revisar `estados-cita.md`, que tiene cambios sin commit; dividir las pruebas de backend en CI, que rozan el tope de 20 minutos.
+
+**Sesión anterior:** 22 de diciembre de 2026: **la búsqueda inteligente tolerante (fuzzy con `pg_trgm`) quedó fusionada en `main` — #306, #308, #313 (catálogo: servicios + rubros) y #314 (prestadores), cada uno con CI verde y mutante rojo de evidencia; además la pasarela pasó a modo `flow` (cobro real)**. Ver el punto de guardado del 22-dic justo abajo; los del 17-dic y anteriores siguen debajo.
 
 > ## PUNTO DE GUARDADO — 22-dic-2026
 >

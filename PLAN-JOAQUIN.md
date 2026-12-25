@@ -1,6 +1,6 @@
-# Plan de trabajo de Joaquín — al 14 de diciembre de 2026
+# Plan de trabajo de Joaquín — al 25 de diciembre de 2026
 
-> **Estado al 14-dic:** la cola nueva está en «Actualización del 14-dic». Lo de abajo es historia.
+> **Estado al 25-dic:** la cola vigente está en «Actualización del 25-dic». La del 14-dic conserva el detalle de JQ-30 a JQ-40.
 >
 > **Estado al 13-dic:** toda la cola del 6-dic está fusionada en `main` (#263 a #268). Los defectos 11 a 14 del pago se corrigieron en #270. Pendiente: defecto 8 del informe del 20-nov, y los defectos 1, 2 y 10 sin volver a mirar (necesitan los bloques SQL). Issue #243 cerrada con este resumen.
 
@@ -13,7 +13,59 @@ esas tienen cosas que ya están hechas.
 
 ---
 
-## 🆕 Actualización del 14-dic — TU COLA NUEVA (lee esta sección primero)
+## 🆕 Actualización del 25-dic — TU COLA (lee esta sección primero)
+
+Reemplaza el orden de la del 14-dic. Las tareas JQ-30 a JQ-40 siguen siendo tuyas y su detalle está más abajo;
+aquí cambian la prioridad y lo que quedó viejo.
+
+**Antes de empezar, tres avisos:**
+
+- **La API de producción está caída** (cuota de la base agotada). No es tu error ni lo arreglas tú: lo ve Pablo.
+  Trabaja en local o con la API simulada (`page.route`, como en `revision-estilo.mjs`).
+- **Actualiza `main`.** El 24-dic entraron #316 (citas), #317 (búsqueda), #318 (límites) y #319 (caché). Nadie ha visto
+  esas pantallas en un navegador. Tu base local necesita las migraciones nuevas.
+- **Un PR por tarea, CI en verde, mutación anotada.** No fusiones: `main` pide revisión.
+
+| Orden | ID | Qué | Nivel | Entrega |
+|---|---|---|---|---|
+| 1 | **JQ-43** · nueva | **«Mis citas» después del #316**, a 390 y 1280 px (detalle abajo) | N2 | PR con capturas y defectos de interfaz arreglados |
+| 2 | **JQ-37** · ampliada | **Estados vacíos y de error**, sumando API caída (502) y demasiadas peticiones (429) | N2 | PR con captura de cada estado |
+| 3 | **JQ-33** | Cerrar **#277** (comunas en celular): actualizar con `main` y verificar a 390 px | N2 | Captura y decisión en el PR |
+| 4 | **JQ-32** · cambia | El #279 ya se fusionó. Ahora revisa **#309** (7 dependencias npm): `npm run prueba`, `npx tsc -b`, build, y Buscar, Ficha y Planes a 390 px | N1 | Comentario en el PR con lo visto |
+| 5 | **JQ-38** | Alta de prestador de punta a punta, en local | N2 | Lista de fricciones; arregla las de interfaz |
+| 6 | **JQ-34** | Accesibilidad de las páginas públicas (`axe` en 0) | N1 | Tabla de hallazgos |
+| 7 | **JQ-30** y **JQ-31** | Guiones del panel interno y de navegador. **`humo-produccion.mjs` espera** a que vuelva producción | N1 | Tabla pasa/falla |
+| 8 | **JQ-35** | Rendimiento en celular y peso del bundle | N1 | Números antes y después |
+| 9 | **JQ-36**, **JQ-39**, **JQ-40** | Revisión visual, mutaciones de interfaz y estilo libre | N1/N2 | Como dice la tabla del 14-dic |
+
+Los resultados que antes iban al #243 (cerrado) van al issue nuevo de esta cola.
+
+### JQ-43 — «Mis citas» después del #316 · N2
+
+La pantalla cambió y solo tiene pruebas con datos simulados. Recorre, como buscador y como prestador:
+
+- **«El servicio se hizo»**: solo lo ve el buscador, en una cita realizada. Al confirmar se puede dejar la reseña de inmediato.
+- **«El prestador no llegó»**: pide confirmación y se ofrece hasta 7 días después del término de la cita.
+- **«Sí fui»**: la respuesta del prestador, con 7 días desde el reporte. La cita pasa a **«En revisión»**.
+- **«No realizada»**: lo que se lee cuando el prestador no respondió.
+- **«Dejar una reseña»**: el aviso cuando todavía no se puede opinar tiene que entenderse.
+
+Revisa nombres largos, botones que no se amontonen a 390 px, foco al abrir y cerrar la confirmación, y `axe` en 0.
+Puedes simular los estados con `page.route`; di en el PR qué viste simulado y qué con la API real.
+**Los textos los decide Pablo:** si uno confunde, propón el cambio en el PR, no lo cambies. Las reglas de los 7 días
+y todo el servidor tampoco se tocan. **Mutación:** ofrecer «El servicio se hizo» al prestador tiene que hacer caer una prueba.
+
+### JQ-37 — qué se agrega
+
+- **API caída (502)** en Portada, Buscar, Ficha y Mis citas: mensaje claro y botón para reintentar, nunca pantalla en blanco.
+- **Demasiadas peticiones (429)**: decir que espere un momento, sin culpar a la persona ni borrar lo que escribió.
+
+**Siguen esperando el OK de Pablo, no los empieces:** JQ-41 (#276, textos) y JQ-42 (precio de los planes).
+**No son tuyos:** migraciones, Neon, Render, despliegues, pagos, correo, `Program.cs`, #129, #310, #312 y #315.
+
+---
+
+## Actualización del 14-dic — detalle de JQ-30 a JQ-42
 
 **Lo que ya está en `main` (no lo repitas).** Lo comprobé contra `origin/main` el 14-dic:
 
