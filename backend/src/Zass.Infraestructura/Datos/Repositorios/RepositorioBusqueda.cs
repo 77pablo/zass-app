@@ -278,6 +278,48 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                             ELSE ST_SetSRID(ST_MakePoint({c.Longitud}::float8, {c.Latitud}::float8), 4326)::geography
                        END AS g
             ),
+            formas AS MATERIALIZED (
+                SELECT a.txt, a.gr FROM unnest({c.Formas}::text[], {c.Grupos}::int[]) AS a(txt, gr)
+            ),
+            -- Primero las tablas chicas: que servicios y que rubros nombra cada forma. Son cientos
+            -- de filas. Comparar el texto por cada prestador del pais tardaba 7 s con 20.000.
+            -- Tolerancia a erratas (pg_trgm) solo desde LargoMinimoFuzzy letras.
+            servicios_que_casan AS MATERIALIZED (
+                SELECT DISTINCT f.gr, sv.id
+                  FROM formas f
+                  JOIN servicios sv
+                    ON normalizar_texto(sv.nombre) LIKE '%' || f.txt || '%'
+                    OR (length(f.txt) >= {RepositorioCatalogoEfCore.LargoMinimoFuzzy}
+                        AND word_similarity(f.txt, normalizar_texto(sv.nombre)) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real)
+            ),
+            rubros_que_casan AS MATERIALIZED (
+                SELECT DISTINCT f.gr, r.id
+                  FROM formas f
+                  JOIN rubros r
+                    ON normalizar_texto(r.nombre) LIKE '%' || f.txt || '%'
+                    OR (length(f.txt) >= {RepositorioCatalogoEfCore.LargoMinimoFuzzy}
+                        AND word_similarity(f.txt, normalizar_texto(r.nombre)) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real)
+            ),
+            -- Despues, quien tiene esos servicios, ese rubro o ese nombre: las tres por indice. Quien
+            -- cumple un grupo por el nombre y otro por el servicio tambien entra.
+            coincide AS MATERIALIZED (
+                SELECT x.id
+                  FROM (
+                        SELECT sc.gr, ps.perfil_prestador_id AS id
+                          FROM servicios_que_casan sc
+                          JOIN prestador_servicios ps ON ps.servicio_id = sc.id AND ps.activo
+                        UNION
+                        SELECT rc.gr, pr.id
+                          FROM rubros_que_casan rc
+                          JOIN perfiles_prestador pr ON pr.rubro_id = rc.id
+                        UNION
+                        SELECT f.gr, pn.id
+                          FROM formas f
+                          CROSS JOIN LATERAL perfiles_por_nombre(f.txt, {RepositorioCatalogoEfCore.LargoMinimoFuzzy}) pn
+                       ) x
+                 GROUP BY x.id
+                HAVING count(*) = (SELECT count(DISTINCT gr) FROM formas)
+            ),
             base AS (
                 SELECT
                     p.id                                        AS id,
@@ -333,41 +375,8 @@ public sealed class RepositorioBusquedaEfCore : IRepositorioBusqueda
                         SELECT 1 FROM coberturas cz
                         WHERE cz.perfil_prestador_id = p.id AND cz.zona_id IN (SELECT id FROM zonas_relacionadas({c.ZonaId}))
                   ))
-                  -- Todos los grupos tienen que cumplirse. Sin texto no hay grupos: entra todo el mundo.
-                  AND NOT EXISTS (
-                        SELECT 1 FROM (SELECT DISTINCT x.gr FROM unnest({c.Grupos}::int[]) AS x(gr)) gs
-                        WHERE NOT EXISTS (
-                            SELECT 1 FROM unnest({c.Formas}::text[], {c.Grupos}::int[]) AS a(txt, gr)
-                            WHERE a.gr = gs.gr
-                              AND (
-                                   normalizar_texto(p.nombre_publico) LIKE '%' || a.txt || '%'
-                                OR normalizar_texto(COALESCE(r.nombre, '')) LIKE '%' || a.txt || '%'
-                                OR EXISTS (
-                                     SELECT 1
-                                       FROM prestador_servicios ps
-                                       JOIN servicios sv ON sv.id = ps.servicio_id
-                                      WHERE ps.perfil_prestador_id = p.id
-                                        AND ps.activo
-                                        AND normalizar_texto(sv.nombre) LIKE '%' || a.txt || '%')
-                                -- Tolerancia a erratas (pg_trgm): «gasfiter» mal escrito igual
-                                -- encuentra, por parecido de trigramas. Solo para formas de
-                                -- >= LargoMinimoFuzzy letras; mismo umbral que el catalogo (una
-                                -- sola fuente, ya con candado). La extension pg_trgm la instala la
-                                -- migracion del catalogo, sobre la que va apilado este cambio.
-                                OR (length(a.txt) >= {RepositorioCatalogoEfCore.LargoMinimoFuzzy} AND (
-                                        word_similarity(a.txt, normalizar_texto(p.nombre_publico)) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real
-                                     OR word_similarity(a.txt, normalizar_texto(COALESCE(r.nombre, ''))) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real
-                                     OR EXISTS (
-                                          SELECT 1
-                                            FROM prestador_servicios ps
-                                            JOIN servicios sv ON sv.id = ps.servicio_id
-                                           WHERE ps.perfil_prestador_id = p.id
-                                             AND ps.activo
-                                             AND word_similarity(a.txt, normalizar_texto(sv.nombre)) >= {RepositorioCatalogoEfCore.UmbralSimilitud}::real)
-                                   ))
-                              )
-                        )
-                  )
+                  -- Todos los grupos tienen que cumplirse (CTE coincide). Sin texto no hay grupos: entra todo el mundo.
+                  AND (cardinality({c.Grupos}::int[]) = 0 OR p.id IN (SELECT id FROM coincide))
             )
             SELECT id, slug, nombre_publico, descripcion, url_foto, rubro_nombre, zona_principal,
                    metros, tramo, tiene_verificada, promedio_calificacion, reputacion_orden,

@@ -872,8 +872,8 @@ public class BusquedaIntegracionPruebas : IDisposable
     /// <summary>
     /// Lo nuevo (pg_trgm): la barra tolera una ERRATA en el nombre del prestador. «garciia»
     /// —una letra de mas— encuentra a «José García Ñancupil». Antes no: el LIKE pedia la
-    /// subcadena exacta. Mutante que lo caza: comentar la rama `word_similarity` del
-    /// matching por forma en RepositorioBusquedaEfCore.PorTextoAsync.
+    /// subcadena exacta. Mutante que lo caza: quitar la rama `&lt;%` de la funcion
+    /// perfiles_por_nombre (migracion BusquedaPorTextoConIndice).
     /// </summary>
     [Fact]
     public async Task La_busqueda_de_prestadores_tolera_una_errata_en_el_nombre()
@@ -904,6 +904,20 @@ public class BusquedaIntegracionPruebas : IDisposable
 
         Assert.Equal(new[] { "Andrea García" }, Nombres(await TextoAsync("abogado garcia")));
         Assert.Empty(await TextoAsync("abogado zzzz"));
+    }
+
+    /// <summary>
+    /// Cada palabra puede cumplirse por un camino distinto (una por el nombre, otra por el
+    /// servicio, otra por el rubro), y cumplir la misma por dos caminos no vale por dos palabras.
+    /// </summary>
+    [Fact]
+    public async Task Las_palabras_se_cumplen_por_caminos_distintos_y_una_repetida_no_cuenta_doble()
+    {
+        await UnPrestadorBuscableAsync(servicioId: 101, nombre: "Marcela Soto");              // Tasacion comercial, corretaje
+        await UnPrestadorBuscableAsync(servicioId: 101, nombre: "Tasación Quilodran");        // «tasacion» por nombre Y servicio
+
+        Assert.Equal(new[] { "Marcela Soto" }, Nombres(await TextoAsync("tasacion soto")));
+        Assert.Equal(new[] { "Marcela Soto" }, Nombres(await TextoAsync("corretaje tasacion soto")));
     }
 
     /// <summary>Los comodines de LIKE no llegan a la consulta: «%» no encuentra a todo el mundo.</summary>
