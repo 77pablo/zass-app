@@ -126,7 +126,8 @@ public static class ConfiguracionDeSeguridad
             Ventana(opciones, Tasa.Salud, Limite(Tasa.Salud, 2000), Limite(Tasa.Salud, 2000));
         });
 
-        servicios.AddSingleton(new LimitePorCorreo(Limite("Correo", 5), VentanaDeTasa));
+        // Con fábrica: el valor se lee al usarlo, igual que los de arriba, y no al registrar.
+        servicios.AddSingleton(_ => new LimitePorCorreo(Limite("Correo", 5), VentanaDeTasa));
         return servicios;
     }
 
