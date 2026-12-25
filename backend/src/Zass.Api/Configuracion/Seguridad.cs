@@ -27,7 +27,13 @@ public static class Tasa
     /// </summary>
     public const string Salud = "Salud";
 
-    public static readonly string[] Todos = { Publico, Autenticacion, General, Sensible, Salud };
+    /// <summary>
+    /// Las fotos publicas (API-73). Aparte del publico porque una sola pagina de resultados trae
+    /// hasta 24: en el mismo cupo, mirar fotos dejaba a la persona sin poder buscar.
+    /// </summary>
+    public const string Fotos = "Fotos";
+
+    public static readonly string[] Todos = { Publico, Autenticacion, General, Sensible, Salud, Fotos };
 }
 
 /// <summary>Politicas de autorizacion por rol interno (TBL-02).</summary>
@@ -100,47 +106,35 @@ public static class ConfiguracionDeSeguridad
 
             // Nunca se revela cuantos intentos quedan: seria informacion util para
             // quien ataca. Solo cuanto esperar.
-            opciones.OnRejected = async (contexto, ct) =>
-            {
-                contexto.HttpContext.Response.Headers.RetryAfter = "900";
-                // Los nombres son los de RFC 7807 (`title`, `detail`, `status`), no `titulo`/`detalle`:
-                // es el contrato que lee el cliente (`api/cliente.ts`) y el que usa el resto de la API
-                // via Results.Problem. Con los nombres en castellano la respuesta era problem+json de
-                // mentira: el cliente no encontraba nada que mostrar y el aviso del limitador no
-                // llegaba nunca a la pantalla. `reintentarEn` se queda como extension, en castellano
-                // porque es nuestra.
-                await contexto.HttpContext.Response.WriteAsJsonAsync(new
-                {
-                    title = "Demasiadas peticiones",
-                    detail = "Espera unos minutos antes de volver a intentar.",
-                    status = StatusCodes.Status429TooManyRequests,
-                    reintentarEn = 900,
-                    // Este cuerpo se escribe a mano, sin pasar por ProblemDetails, asi que
-                    // IdDePeticion.Configurar no lo alcanza: el identificador va aqui.
-                    idPeticion = contexto.HttpContext.TraceIdentifier,
-                },
-                // El tipo de contenido va AQUI y no en Response.ContentType antes de escribir:
-                // WriteAsJsonAsync pone el suyo ("application/json") al escribir y pisaba el
-                // problem+json que se habia declarado una linea mas arriba. Se veia en la
-                // respuesta de verdad, no en el codigo.
-                options: null, contentType: "application/problem+json", cancellationToken: ct);
-            };
+            opciones.OnRejected = async (contexto, ct) => await ResponderDemasiadasAsync(contexto.HttpContext, ct);
 
-            Ventana(opciones, Tasa.Publico, Limite(Tasa.Publico, 100));
-            Ventana(opciones, Tasa.Autenticacion, Limite(Tasa.Autenticacion, 5));
-            Ventana(opciones, Tasa.General, Limite(Tasa.General, 100));
-            Ventana(opciones, Tasa.Sensible, Limite(Tasa.Sensible, 10));
+            // Dos numeros por grupo: por CUENTA cuando hay sesion y por IP cuando no. El de la IP
+            // es holgado a proposito: las redes moviles ponen a cientos de personas detras de una
+            // misma direccion, y con el cupo de una sola persona se bloqueaban entre ellas.
+            Ventana(opciones, Tasa.Publico, Limite(Tasa.Publico, 3000), Limite("CuentaP", 600));
+            // La cuenta conserva el 5 de siempre. Los intentos contra UN correo tienen ademas su
+            // propio tope de 5 por IP: ver LimitePorCorreo.
+            Ventana(opciones, Tasa.Autenticacion, Limite(Tasa.Autenticacion, 100), Limite("CuentaA", 5));
+            Ventana(opciones, Tasa.General, Limite(Tasa.General, 1000), Limite("CuentaG", 300));
+            // Sin sesion este grupo solo puede responder 401; el cupo por IP no puede ser 10 o
+            // quien tiene la sesion vencida recibiria 429 en vez del 401 que hace renovarla.
+            Ventana(opciones, Tasa.Sensible, Limite(Tasa.Sensible, 100), Limite("CuentaS", 10));
+            Ventana(opciones, Tasa.Fotos, Limite(Tasa.Fotos, 10_000), Limite("CuentaFotos", 3000));
 
             // Mas holgado a proposito: ver EndpointsSalud. Sigue siendo un tope, para que la
             // ruta no sirva de martillo contra la base.
-            Ventana(opciones, Tasa.Salud, Limite(Tasa.Salud, 2000));
+            Ventana(opciones, Tasa.Salud, Limite(Tasa.Salud, 2000), Limite(Tasa.Salud, 2000));
         });
 
+        // Con fábrica: el valor se lee al usarlo, igual que los de arriba, y no al registrar.
+        servicios.AddSingleton(_ => new LimitePorCorreo(Limite("Correo", 5), VentanaDeTasa));
         return servicios;
     }
 
     /// <summary>
-    /// Particionado por IP, 15 minutos de ventana. Los contadores estan en memoria
+    /// Particionado por cuenta si hay sesion y por IP si no, 15 minutos de ventana. Por eso el
+    /// limitador corre DESPUES de la autenticacion (Program.cs): una cookie falsa no se descifra y
+    /// cuenta como IP. Los contadores estan en memoria
     /// (no hay Redis — no existe ningun paquete de Redis en el proyecto) y un contador
     /// por proceso multiplicaria el limite por el numero de replicas.
     ///
@@ -148,15 +142,52 @@ public static class ConfiguracionDeSeguridad
     /// viene de un proxy de confianza (ProxiesDeConfianza). Aqui no se lee X-Forwarded-For a
     /// mano a proposito: seria volver a creerle a cualquiera.
     /// </summary>
-    private static void Ventana(RateLimiterOptions opciones, string nombre, int permitidas) =>
-        opciones.AddPolicy(nombre, contexto => RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = permitidas,
-                Window = TimeSpan.FromMinutes(15),
-                QueueLimit = 0,
-            }));
+    private static void Ventana(RateLimiterOptions opciones, string nombre, int porIp, int porCuenta) =>
+        opciones.AddPolicy(nombre, contexto =>
+        {
+            var cuenta = contexto.User.UsuarioId();
+            return RateLimitPartition.GetFixedWindowLimiter(
+                partitionKey: cuenta is { } id
+                    ? $"cuenta:{id:N}"
+                    : $"ip:{contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida"}",
+                factory: _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = cuenta is null ? porIp : porCuenta,
+                    Window = VentanaDeTasa,
+                    QueueLimit = 0,
+                });
+        });
+
+    /// <summary>La ventana de todos los limites de tasa.</summary>
+    private static readonly TimeSpan VentanaDeTasa = TimeSpan.FromMinutes(15);
+
+    /// <summary>El 429 de la casa: el mismo lo mande el limitador o <see cref="LimitePorCorreo"/>.</summary>
+    internal static async Task ResponderDemasiadasAsync(HttpContext http, CancellationToken ct)
+    {
+        http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        http.Response.Headers.RetryAfter = "900";
+        // Los nombres son los de RFC 7807 (`title`, `detail`, `status`), no `titulo`/`detalle`:
+        // es el contrato que lee el cliente (`api/cliente.ts`) y el que usa el resto de la API
+        // via Results.Problem. Con los nombres en castellano la respuesta era problem+json de
+        // mentira: el cliente no encontraba nada que mostrar y el aviso del limitador no
+        // llegaba nunca a la pantalla. `reintentarEn` se queda como extension, en castellano
+        // porque es nuestra.
+        await http.Response.WriteAsJsonAsync(new
+        {
+            title = "Demasiadas peticiones",
+            detail = "Espera unos minutos antes de volver a intentar.",
+            status = StatusCodes.Status429TooManyRequests,
+            reintentarEn = 900,
+            // Este cuerpo se escribe a mano, sin pasar por ProblemDetails, asi que
+            // IdDePeticion.Configurar no lo alcanza: el identificador va aqui.
+            idPeticion = http.TraceIdentifier,
+        },
+        // El tipo de contenido va AQUI y no en Response.ContentType antes de escribir:
+        // WriteAsJsonAsync pone el suyo ("application/json") al escribir y pisaba el
+        // problem+json que se habia declarado una linea mas arriba. Se veia en la
+        // respuesta de verdad, no en el codigo.
+        options: null, contentType: "application/problem+json", cancellationToken: ct);
+    }
 
     public static IServiceCollection AgregarAutenticacion(
         this IServiceCollection servicios, bool exigirHttps)

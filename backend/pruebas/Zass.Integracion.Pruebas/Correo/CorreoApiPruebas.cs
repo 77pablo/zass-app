@@ -25,6 +25,8 @@ public sealed class AplicacionConCorreo : WebApplicationFactory<Program>
             ["Zass:CadenaConexion"] = Conexion.Cadena,
             ["Zass:ClaveDireccionesBase64"] =
                 Convert.ToBase64String(Enumerable.Range(0, 32).Select(i => (byte)i).ToArray()),
+            ["Zass:Tasa:CuentaA"] = "10000", ["Zass:Tasa:CuentaG"] = "10000",
+            ["Zass:Tasa:CuentaP"] = "10000", ["Zass:Tasa:CuentaS"] = "10000", ["Zass:Tasa:Correo"] = "10000",
             ["Zass:Tasa:A"] = "10000", ["Zass:Tasa:G"] = "10000",
             ["Zass:Tasa:P"] = "10000", ["Zass:Tasa:S"] = "10000",
         };

@@ -19,7 +19,7 @@ var exigirHttps = constructor.Configuration.GetValue("Zass:ExigirHttps", true);
 
 constructor.Services
     .AgregarZass(constructor.Configuration)           // puertos, repositorios, MOD-01
-    .AgregarLimiteDeTasa(constructor.Configuration)                            // los 4 grupos P, A, G, S (+ Salud)
+    .AgregarLimiteDeTasa(constructor.Configuration)                            // los 4 grupos P, A, G, S (+ Salud y Fotos)
     .AgregarProxiesDeConfianza()                      // X-Forwarded-*: solo desde redes listadas
     .AgregarAutenticacion(exigirHttps)                // cookie de 15 min + CSRF
     .AgregarHsts()                                    // 2 anos + subdominios, sin preload
@@ -126,8 +126,9 @@ if (exigirHttps)
 // Sin la opcion no registra nada.
 app.UsarSecretoDeOrigen(app.Configuration);
 
-app.UseRateLimiter();
 app.UseAuthentication();
+// Despues de la autenticacion: con sesion el limite es por cuenta, y sin ella por IP.
+app.UseRateLimiter();
 app.UseAuthorization();
 // ES-2: cuentas sin los datos del registro completo. Despues de la autorizacion: necesita al
 // usuario ya autenticado y responde 428 antes de que el endpoint haga nada.

@@ -125,7 +125,7 @@ public static class EndpointsArchivos
                 http.Response.RegisterForDisposeAsync(archivo);
                 return Results.Stream(archivo.Contenido, archivo.TipoMime);
             })
-            .RequireRateLimiting(Tasa.Publico)
+            .RequireRateLimiting(Tasa.Fotos)
             .WithName("API-73");
 
         return app;
