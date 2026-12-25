@@ -92,6 +92,7 @@ búsqueda y se decide aparte.
   inmediato y cierra la posibilidad de reportar. Cambia 3.2: los 7 días quedan para quien no confirma.
 - El primer reporte avisa al prestador (correo y push, `FaltaReportada`), que tiene **7 días desde
   el reporte** para responder «Sí fui». La cita pasa a `Discrepancia`.
+- La reseña de inasistencia espera a que venza ese plazo. Si el prestador responde, no hay reseña.
 - Sin migración: la confirmación y la fecha del reporte se leen del historial (TBL-19).
 
 ## 4. Datos

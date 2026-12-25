@@ -67,7 +67,7 @@ export type CanalContacto = 'Telefono' | 'Correo' | 'Whatsapp' | 'Formulario'
 export type MotivoDeNoElegibilidad =
   | 'Ninguno' | 'Autoresena' | 'SinContacto' | 'VentanaDeContacto'
   | 'TopeDe90Dias' | 'CitaSinRealizar' | 'CitaNoAsistio' | 'CitaEnDisputa'
-  | 'VentanaDeAcusacionAbierta' | 'CuentaNoHabilitada'
+  | 'VentanaDeAcusacionAbierta' | 'EsperandoRespuestaDelPrestador' | 'CuentaNoHabilitada'
 
 /** API-47. `puedeDesde` es la fecha exacta desde la que se cumpliria lo que falta (CU-16 4B.2). */
 export interface Elegibilidad {

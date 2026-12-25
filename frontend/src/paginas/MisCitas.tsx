@@ -341,6 +341,7 @@ function FilaDeCita({ cita, mio, alCambiar }: {
         <div className="cita-formulario">
           <p className="bloque-texto">
             La cita quedará como no realizada. Le avisaremos al prestador, que tendrá 7 días para responder.
+            Si no responde, podrás dejar una reseña.
           </p>
           <div className="cita-acciones">
             <button type="button" className="boton boton--chico boton--amarillo" disabled={enviando}

@@ -90,4 +90,31 @@ public class VentanaDeAcusacionResenaPruebas
         Assert.True(r.Elegible);
         Assert.Equal(TipoResena.Servicio, r.Tipo);
     }
+
+    /// <summary>
+    /// El plantón espera la respuesta del prestador: 7 días escritos a mano, desde el reporte. En
+    /// el instante exacto él todavía puede responder, así que todavía no se reseña.
+    /// </summary>
+    [Fact]
+    public void La_resena_de_inasistencia_espera_a_que_venza_el_plazo_del_prestador()
+    {
+        var reporte = Ahora.AddDays(-7);
+        var contacto = RealizadaConFinEn(Ahora.AddDays(-8));
+        contacto.Cita!.Estado = EstadoCita.NoAsistio;
+        contacto.Cita.QuienFalto = FaltaEnCita.Prestador;
+        contacto.Cita.Cambios.Add(new CambioCita
+        {
+            CitaId = contacto.Cita.Id, Tipo = TipoCambio.Asistencia,
+            EstadoAnterior = EstadoCita.Realizada, EstadoNuevo = EstadoCita.NoAsistio, OcurridoEn = reporte,
+        });
+
+        var enElLimite = ReglasDeResenas.EvaluarContacto(contacto, Ahora, null);
+        var unMinutoDespues = ReglasDeResenas.EvaluarContacto(contacto, Ahora.AddMinutes(1), null);
+
+        Assert.False(enElLimite.Elegible);
+        Assert.Equal(MotivoDeNoElegibilidad.EsperandoRespuestaDelPrestador, enElLimite.Motivo);
+        Assert.Equal(Ahora, enElLimite.PuedeDesde);
+        Assert.True(unMinutoDespues.Elegible);
+        Assert.Equal(TipoResena.Inasistencia, unMinutoDespues.Tipo);
+    }
 }

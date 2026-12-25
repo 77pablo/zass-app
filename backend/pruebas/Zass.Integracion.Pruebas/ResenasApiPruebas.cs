@@ -413,6 +413,13 @@ public class ResenasApiPruebas : IAsyncLifetime
             var r = await autor.EnviarAsync(HttpMethod.Post, $"/api/citas/{cita}/no-asistio-el-prestador");
             Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         }
+
+        // Con los dos reportes recién hechos no se reseña nada: el prestador puede responder.
+        var espera = (await autor.Http.GetFromJsonAsync<JsonDocument>(
+            $"/api/mi/elegibilidad?perfilId={prestador.PerfilId}"))!.RootElement;
+        Assert.False(espera.GetProperty("elegible").GetBoolean());
+        Assert.Equal("EsperandoRespuestaDelPrestador", espera.GetProperty("motivo").GetString());
+
         using (var ctx = ContextoDePrueba.Crear())
         {
             Assert.Equal(2, await ctx.Notificaciones.CountAsync(n => n.DestinatarioId == prestador.UsuarioId
@@ -430,6 +437,11 @@ public class ResenasApiPruebas : IAsyncLifetime
         using var leer = ContextoDePrueba.Crear();
         Assert.Equal(FaltaEnCita.Discrepancia, (await leer.Citas.SingleAsync(c => c.Id == aTiempo)).QuienFalto);
         Assert.Equal(FaltaEnCita.Prestador, (await leer.Citas.SingleAsync(c => c.Id == tarde)).QuienFalto);
+
+        // Se reseña el plantón que él dejó sin responder, no el que quedó en disputa.
+        var (resenaId, contactoId) = await ResenarComoElegibleAsync(autor, prestador);
+        Assert.Equal(tarde, (await leer.Contactos.SingleAsync(c => c.Id == contactoId)).CitaId);
+        Assert.Equal(TipoResena.Inasistencia, (await leer.Resenas.SingleAsync(r => r.Id == resenaId)).Tipo);
     }
 
     /// <summary>
