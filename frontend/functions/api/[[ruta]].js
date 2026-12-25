@@ -14,9 +14,11 @@
  * P-11: con la variable SECRETO_ORIGEN, se agrega X-Origen-Zass (la API exige esa cabecera si
  * tiene Zass:SecretoDeOrigen). Lo que el visitante haya mandado con ese nombre se borra.
  */
+import { conCache, frescuraDe } from '../_comun/cache.js'
 import { ponerSecretoDeOrigen } from '../_comun/origen.js'
 
-export async function onRequest({ request, env }) {
+export async function onRequest(contexto) {
+  const { request, env } = contexto
   if (!env.API_ORIGEN) {
     return new Response(
       JSON.stringify({ title: 'API no configurada', detail: 'Falta la variable API_ORIGEN.' }),
@@ -37,5 +39,11 @@ export async function onRequest({ request, env }) {
   // P-11: la prueba, para la API, de que esto paso por aqui (ver _comun/origen.js).
   ponerSecretoDeOrigen(peticion.headers, env)
 
-  return fetch(peticion)
+  const frescura = frescuraDe(request)
+  if (frescura === 0) return fetch(peticion)
+
+  // La copia es para todo el mundo: se pide sin la sesion de quien justo paso por aqui.
+  peticion.headers.delete('Cookie')
+  peticion.headers.delete('Authorization')
+  return conCache(contexto, frescura, () => fetch(peticion))
 }
