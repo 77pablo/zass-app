@@ -269,3 +269,16 @@ describe('dejar una reseña (CU-16)', () => {
     expect(screen.queryByRole('button', { name: /editar mi reseña/i })).not.toBeInTheDocument()
   })
 })
+
+describe('con el plazo para reportar abierto', () => {
+  it('manda a Mis citas a confirmar el servicio', async () => {
+    elegibilidad = {
+      elegible: false, contactoId: 'contacto-1', motivo: 'VentanaDeAcusacionAbierta',
+      mensaje: 'Si el servicio se hizo, confírmalo en «Mis citas».', puedeDesde: '2026-12-31T12:00:00Z',
+    }
+    pintar()
+
+    expect(await screen.findByRole('link', { name: 'Ir a Mis citas' })).toHaveAttribute('href', '/mis-citas')
+    expect(screen.queryByText(/Podrás hacerlo desde/)).not.toBeInTheDocument()
+  })
+})

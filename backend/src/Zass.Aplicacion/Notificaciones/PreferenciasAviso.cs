@@ -19,7 +19,8 @@ public static class PreferenciasAviso
     public static readonly IReadOnlyList<(string Clave, TipoNotificacion[] Tipos)> Grupos =
     [
         ("citas", [TipoNotificacion.CitaSolicitada, TipoNotificacion.CitaConfirmada, TipoNotificacion.CitaRechazada,
-                   TipoNotificacion.CitaCancelada, TipoNotificacion.CitaReprogramada]),
+                   TipoNotificacion.CitaCancelada, TipoNotificacion.CitaReprogramada,
+                   TipoNotificacion.FaltaReportada]),
         ("recordatorios", [TipoNotificacion.Recordatorio24h, TipoNotificacion.Recordatorio2h]),
         ("resenas", [TipoNotificacion.ResenaNueva, TipoNotificacion.ResenaRespondida]),
         ("perfil", [TipoNotificacion.CredencialResuelta, TipoNotificacion.CredencialVencida,

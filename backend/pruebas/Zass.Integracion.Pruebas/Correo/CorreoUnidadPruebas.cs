@@ -400,6 +400,8 @@ public class CorreoUnidadPruebas
             TipoNotificacion.CitaSolicitada, TipoNotificacion.CitaConfirmada,
             TipoNotificacion.CitaRechazada, TipoNotificacion.CitaCancelada,
             TipoNotificacion.CitaReprogramada,
+            // ServicioAgenda, desde el 24-dic-2026: reportaron que el prestador no llego.
+            TipoNotificacion.FaltaReportada,
             // El planificador (A-09), desde JQ-3.
             TipoNotificacion.Recordatorio24h, TipoNotificacion.Recordatorio2h,
             // ServicioRegistro, desde el 21-nov-2026: registro con un RUT que ya tiene cuenta.
@@ -792,6 +794,7 @@ public class CorreoUnidadPruebas
     [InlineData(TipoNotificacion.CitaCancelada, "{\"rol\":\"prestador\"}", "https://zass.cl/mis-citas")]
     [InlineData(TipoNotificacion.CitaCancelada, "{\"rol\":\"buscador\"}", "https://zass.cl/buscar")]
     [InlineData(TipoNotificacion.CitaReprogramada, "{\"rol\":\"prestador\"}", "https://zass.cl/mis-citas")]
+    [InlineData(TipoNotificacion.FaltaReportada, "{\"rol\":\"prestador\"}", "https://zass.cl/mis-citas")]
     [InlineData(TipoNotificacion.CitaReprogramada, "{\"rol\":\"buscador\"}", "https://zass.cl/mis-citas")]
     public void Cada_aviso_de_cita_enlaza_donde_la_persona_puede_hacer_algo(
         TipoNotificacion tipo, string carga, string enlace)

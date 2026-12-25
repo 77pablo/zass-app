@@ -64,8 +64,10 @@ public static class ReglasDeResenas
             return contacto.Cita?.Estado switch
             {
                 // Spec 2026-12-23, 3.2: mientras el buscador aún puede reportar que el prestador
-                // no llegó, la reseña de servicio espera. Sin bloque no hay ventana que medir.
-                EstadoCita.Realizada when contacto.Cita!.BloqueHorario is { } b
+                // no llegó, la reseña de servicio espera, salvo que él mismo confirme que se hizo
+                // (24-dic-2026). Sin bloque no hay ventana que medir.
+                EstadoCita.Realizada when !contacto.Cita!.ServicioConfirmado
+                    && contacto.Cita.BloqueHorario is { } b
                     && ahora <= b.FinEn + Cita.VentanaParaAcusar
                     => VentanaAbierta(contacto.Id, b.FinEn + Cita.VentanaParaAcusar),
                 EstadoCita.Realizada => Si(contacto.Id),
@@ -111,7 +113,7 @@ public static class ReglasDeResenas
     {
         var cuando = hasta.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("es-CL"));
         return new ResultadoElegibilidad(false, contactoId, MotivoDeNoElegibilidad.VentanaDeAcusacionAbierta,
-            $"Podrás reseñar el servicio desde el {cuando}, cuando termine el plazo para reportar una inasistencia.",
+            $"Si el servicio se hizo, confírmalo en «Mis citas» y podrás reseñar de inmediato. Si no, podrás hacerlo desde el {cuando}.",
             hasta);
     }
 

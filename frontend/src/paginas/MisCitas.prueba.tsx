@@ -18,7 +18,8 @@ function cita(extra: Record<string, unknown>) {
     inicioEn: '2026-11-20T13:00:00Z', finEn: '2026-11-20T13:30:00Z', servicio: 'Consulta inicial',
     prestadorServicioId: 's', perfilPrestadorId: 'perfil-otro', prestador: 'Estudio Espinoza',
     prestadorSlug: 'estudio-espinoza',
-    notaBuscador: null, expiraEn: null, nueva: false, ...extra,
+    notaBuscador: null, expiraEn: null, nueva: false,
+    quienFalto: 'Nadie', reportarHasta: null, responderHasta: null, ...extra,
   }
 }
 
@@ -443,5 +444,95 @@ describe('reprogramar (CU-14)', () => {
 
     expect(await screen.findByText(/No pudimos abrir el calendario/)).toBeInTheDocument()
     expect(calendariosPedidos).toHaveLength(0)
+  })
+})
+
+/** Decision de Pablo del 24-dic-2026: reportar un planton, confirmar el servicio y responder. */
+describe('si el servicio se hizo o no', () => {
+  const ABIERTO = '2099-01-01T00:00:00Z'
+  const VENCIDO = '2020-01-01T00:00:00Z'
+  const NO_LLEGO = { name: 'El prestador no llegó' }
+
+  it('confirmar que el servicio se hizo avisa al servidor y deja reseñar', async () => {
+    citas = [cita({ id: 'a', estado: 'Realizada', reportarHasta: ABIERTO })]
+    alAccionar = () => { citas = [cita({ id: 'a', estado: 'Realizada' })]; return json({}) }
+    pintar()
+
+    const boton = await screen.findByRole('button', { name: 'El servicio se hizo' })
+    expect(screen.queryByRole('link', { name: 'Dejar una reseña' })).not.toBeInTheDocument()
+    await userEvent.click(boton)
+
+    expect(await screen.findByRole('link', { name: 'Dejar una reseña' })).toBeInTheDocument()
+    expect(llamadas.map((l) => l.ruta)).toEqual(['/api/citas/a/servicio-confirmado'])
+    expect(screen.queryByRole('button', NO_LLEGO)).not.toBeInTheDocument()
+  })
+
+  it('reportar que no llego pide confirmacion antes de enviar nada', async () => {
+    citas = [cita({ id: 'a', estado: 'Realizada', reportarHasta: ABIERTO })]
+    pintar()
+
+    await userEvent.click(await screen.findByRole('button', NO_LLEGO))
+    expect(screen.getByText(/tendrá 7 días para responder/)).toBeInTheDocument()
+    expect(llamadas).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(llamadas).toEqual([])
+
+    await userEvent.click(screen.getByRole('button', NO_LLEGO))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, no llegó' }))
+    await waitFor(() => expect(llamadas.map((l) => l.ruta)).toEqual(['/api/citas/a/no-asistio-el-prestador']))
+  })
+
+  it('recien pasada la hora se puede reportar, pero todavia no confirmar', async () => {
+    citas = [cita({ id: 'a', estado: 'PendienteAsistencia', reportarHasta: ABIERTO })]
+    pintar()
+
+    expect(await screen.findByRole('button', NO_LLEGO)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'El servicio se hizo' })).not.toBeInTheDocument()
+  })
+
+  it('vencido el plazo ya no se reporta y se puede reseñar', async () => {
+    citas = [cita({ id: 'a', estado: 'Realizada', reportarHasta: VENCIDO })]
+    pintar()
+
+    expect(await screen.findByRole('link', { name: 'Dejar una reseña' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', NO_LLEGO)).not.toBeInTheDocument()
+  })
+
+  it('el prestador no ve los botones de quien pidio la hora', async () => {
+    citas = [cita({ id: 'a', estado: 'Realizada', perfilPrestadorId: MI_PERFIL, reportarHasta: ABIERTO })]
+    pintar('dentro', ['prestador'])
+
+    await screen.findByText('Te pidieron esta hora')
+    expect(screen.queryByRole('button', NO_LLEGO)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'El servicio se hizo' })).not.toBeInTheDocument()
+  })
+
+  it('el prestador reportado responde que si fue, dentro del plazo', async () => {
+    citas = [cita({
+      id: 'a', estado: 'NoAsistio', quienFalto: 'Prestador', perfilPrestadorId: MI_PERFIL, responderHasta: ABIERTO,
+    })]
+    pintar('dentro', ['prestador'])
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sí fui' }))
+    await waitFor(() => expect(llamadas.map((l) => l.ruta)).toEqual(['/api/citas/a/asistencia']))
+    expect(llamadas[0].cuerpo).toEqual({ asistio: true })
+  })
+
+  it('fuera de plazo el prestador ya no puede responder', async () => {
+    citas = [cita({
+      id: 'a', estado: 'NoAsistio', quienFalto: 'Prestador', perfilPrestadorId: MI_PERFIL, responderHasta: VENCIDO,
+    })]
+    pintar('dentro', ['prestador'])
+
+    expect(await screen.findByText('No realizada')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sí fui' })).not.toBeInTheDocument()
+  })
+
+  it('cuando las versiones no calzan dice que se esta revisando', async () => {
+    citas = [cita({ id: 'a', estado: 'NoAsistio', quienFalto: 'Discrepancia' })]
+    pintar()
+
+    expect(await screen.findByText('En revisión')).toBeInTheDocument()
   })
 })

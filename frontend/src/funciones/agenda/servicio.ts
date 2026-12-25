@@ -52,6 +52,12 @@ export interface Cita {
   expiraEn: string | null
   /** False cuando la clave ya existia: el servidor devolvio la misma cita (flujo 4B). */
   nueva: boolean
+  /** Quien falto, si la cita no ocurrio. `Discrepancia`: cada parte dice una cosa distinta. */
+  quienFalto: 'Nadie' | 'Cliente' | 'Prestador' | 'Discrepancia'
+  /** Hasta cuando quien pidio la hora puede decir que el prestador no llego. Null: ya no corresponde. */
+  reportarHasta: string | null
+  /** Hasta cuando el prestador reportado puede responder. Null: no hay nada que responder. */
+  responderHasta: string | null
 }
 
 /**
@@ -106,6 +112,12 @@ export const cancelarCita = (id: string, clave: string, motivo: string | null) =
 /** API-41. Cancela y crea una nueva ligada a la primera de la cadena (RN-S4-05). */
 export const reprogramarCita = (id: string, bloqueNuevoId: string, clave: string, motivo: string | null) =>
   enviar<Cita>(`/api/citas/${id}/reprogramar`, { bloqueNuevoId, motivo }, 'POST', { [IDEMPOTENCIA]: clave })
+
+/** API-42b. Solo quien pidio la hora: el prestador no llego. */
+export const reportarQueNoLlego = (id: string) => enviar<Cita>(`/api/citas/${id}/no-asistio-el-prestador`)
+
+/** API-42c. Solo quien pidio la hora: el servicio se hizo. Permite reseñar de inmediato. */
+export const confirmarServicio = (id: string) => enviar<Cita>(`/api/citas/${id}/servicio-confirmado`)
 
 /** API-42. Solo el prestador, y solo despues de la hora. */
 export const registrarAsistencia = (id: string, asistio: boolean) =>

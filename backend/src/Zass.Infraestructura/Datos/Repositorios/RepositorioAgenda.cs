@@ -141,7 +141,8 @@ public sealed class RepositorioAgendaEfCore : IRepositorioAgenda
         _ctx.Citas
             .Include(c => c.BloqueHorario)
             .Include(c => c.PrestadorServicio).ThenInclude(ps => ps!.Servicio)
-            .Include(c => c.PerfilPrestador);
+            .Include(c => c.PerfilPrestador)
+            .Include(c => c.Cambios);
 
     public Task<Cita?> CitaPorIdAsync(Guid id, CancellationToken ct = default) =>
         Completa().FirstOrDefaultAsync(c => c.Id == id, ct);
@@ -259,6 +260,7 @@ public sealed class RepositorioAgendaEfCore : IRepositorioAgenda
             .Include(c => c.BloqueHorario)
             .Include(c => c.PrestadorServicio).ThenInclude(ps => ps!.Servicio)
             .Include(c => c.PerfilPrestador)
+            .Include(c => c.Cambios)
             .AsTracking()
             .FirstOrDefaultAsync(c => c.Id == id, ct);
 

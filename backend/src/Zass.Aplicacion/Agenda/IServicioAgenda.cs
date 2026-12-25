@@ -123,6 +123,13 @@ public interface IServicioAgenda
         Guid citaId, AutorDeCambio autor, CancellationToken ct = default);
 
     /// <summary>
+    /// Solo el BUSCADOR, y solo con la cita ya realizada: confirma que el servicio se hizo y
+    /// puede reseñar sin esperar los 7 dias (decision de Pablo, 24-dic-2026).
+    /// </summary>
+    Task<Resultado<CitaDto>> ConfirmarServicioAsync(
+        Guid citaId, AutorDeCambio autor, CancellationToken ct = default);
+
+    /// <summary>
     /// La cola interna de revision: las citas en las que cada parte acusa a la otra. Mientras
     /// una cita este aqui, su resena esta bloqueada.
     /// </summary>
@@ -299,4 +306,9 @@ public sealed record CitaDto(
     string PrestadorSlug,
     string? NotaBuscador,
     DateTime? ExpiraEn,
-    bool Nueva);
+    bool Nueva,
+    string QuienFalto,
+    // Hasta cuando el buscador puede decir que el prestador no llego; null si ya no corresponde.
+    DateTime? ReportarHasta,
+    // Hasta cuando el prestador reportado puede responder; null si no hay nada que responder.
+    DateTime? ResponderHasta);

@@ -1347,4 +1347,109 @@ public class CicloDeLaCitaPruebas
         Assert.Equal(EstadoCita.Realizada, cita.Estado);
         Assert.Equal(FaltaEnCita.Nadie, cita.QuienFalto);
     }
+
+    // ================================================= confirmar, reportar y responder (24-dic-2026)
+
+    private async Task<Cita> UnaRealizadaAsync(double diasDesdeElFin)
+    {
+        var (cita, bloque) = await UnaCitaAsync(inicio: Ahora.AddHours(3));
+        cita.Estado = EstadoCita.Realizada;
+        _reloj.Avanzar(bloque.FinEn.AddDays(diasDesdeElFin) - _reloj.Ahora);
+        return cita;
+    }
+
+    [Fact]
+    public async Task Confirmar_el_servicio_deja_constancia_una_vez_y_cierra_el_reporte()
+    {
+        var cita = await UnaRealizadaAsync(1);
+
+        var r = await _servicio.ConfirmarServicioAsync(cita.Id, ComoBuscador);
+        await _servicio.ConfirmarServicioAsync(cita.Id, ComoBuscador);
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Null(r.Valor!.ReportarHasta);
+        Assert.Equal(EstadoCita.Realizada, cita.Estado);
+        Assert.Single(_base.CambiosCita, c => c.CitaId == cita.Id && c.Tipo == TipoCambio.ServicioConfirmado);
+
+        var reporte = await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+        Assert.Equal(Fallas.Conflicto, reporte.Codigo);
+        Assert.Equal(EstadoCita.Realizada, cita.Estado);
+    }
+
+    /// <summary>La defensa de CU-16: agendar y confirmarse solo no puede fabricar una reseña.</summary>
+    [Theory]
+    [InlineData(EstadoCita.Confirmada)]
+    [InlineData(EstadoCita.PendienteAsistencia)]
+    [InlineData(EstadoCita.NoAsistio)]
+    [InlineData(EstadoCita.Cancelada)]
+    public async Task No_se_confirma_el_servicio_de_una_cita_que_no_esta_realizada(EstadoCita estado)
+    {
+        var (cita, _) = await UnaCitaAsync(inicio: Ahora.AddHours(3));
+        cita.Estado = estado;
+
+        var r = await _servicio.ConfirmarServicioAsync(cita.Id, ComoBuscador);
+
+        Assert.Equal(Fallas.Conflicto, r.Codigo);
+        Assert.False(cita.ServicioConfirmado);
+    }
+
+    [Fact]
+    public async Task Ni_el_prestador_ni_un_desconocido_confirman_el_servicio()
+    {
+        var cita = await UnaRealizadaAsync(1);
+
+        Assert.Equal(Fallas.NoEncontrado, (await _servicio.ConfirmarServicioAsync(cita.Id, ComoPrestador)).Codigo);
+        Assert.Equal(Fallas.NoEncontrado, (await _servicio.ConfirmarServicioAsync(cita.Id, ComoDesconocido)).Codigo);
+        Assert.False(cita.ServicioConfirmado);
+    }
+
+    [Fact]
+    public async Task Reportar_que_no_llego_avisa_una_sola_vez_al_prestador()
+    {
+        var cita = await UnaRealizadaAsync(1);
+
+        await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+        await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+
+        var aviso = Assert.Single(_avisos.Encoladas, n => n.Tipo == TipoNotificacion.FaltaReportada);
+        Assert.Equal(_duenoPrestador.Id, aviso.DestinatarioId);
+        Assert.Equal($"falta-reportada:{cita.Id}", aviso.ClaveIdempotencia);
+    }
+
+    /// <summary>Los 7 días van escritos a mano y se cuentan desde el reporte, no desde la cita.</summary>
+    [Theory]
+    [InlineData(true)]     // «sí fui»
+    [InlineData(false)]    // «faltó el cliente»
+    public async Task El_prestador_responde_hasta_7_dias_despues_del_reporte_y_la_cita_queda_en_disputa(bool asistio)
+    {
+        var cita = await UnaRealizadaAsync(6);
+        var reporte = await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+        Assert.Equal(_reloj.Ahora.AddDays(7), reporte.Valor!.ResponderHasta);
+        _reloj.Avanzar(TimeSpan.FromDays(7));
+
+        var r = await _servicio.RegistrarAsistenciaAsync(cita.Id, ComoPrestador, asistio);
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal(EstadoCita.NoAsistio, cita.Estado);
+        Assert.Equal(FaltaEnCita.Discrepancia, cita.QuienFalto);
+        Assert.Null(r.Valor!.ResponderHasta);
+    }
+
+    /// <summary>Repetir el reporte a mitad de camino no le regala más plazo al prestador.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Pasados_7_dias_del_reporte_el_prestador_ya_no_puede_responder(bool asistio)
+    {
+        var cita = await UnaRealizadaAsync(1);
+        await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+        _reloj.Avanzar(TimeSpan.FromDays(3));
+        await _servicio.AcusarAusenciaDelPrestadorAsync(cita.Id, ComoBuscador);
+        _reloj.Avanzar(TimeSpan.FromDays(4) + TimeSpan.FromMinutes(1));
+
+        var r = await _servicio.RegistrarAsistenciaAsync(cita.Id, ComoPrestador, asistio);
+
+        Assert.Equal(Fallas.Conflicto, r.Codigo);
+        Assert.Equal(FaltaEnCita.Prestador, cita.QuienFalto);
+    }
 }

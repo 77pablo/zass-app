@@ -147,6 +147,7 @@ public sealed class RepositorioAgendaEnMemoria : IRepositorioAgenda
                 .FirstOrDefault(s => s.Id == c.PrestadorServicio.ServicioId);
         c.PerfilPrestador ??= _base.PerfilesPrestador
             .FirstOrDefault(p => p.Id == c.PerfilPrestadorId);
+        c.Cambios = _base.CambiosCita.Where(x => x.CitaId == c.Id).ToList();
         return c;
     }
 
@@ -284,7 +285,12 @@ public sealed class RepositorioAgendaEnMemoria : IRepositorioAgenda
     }
 
     public void AgregarCita(Cita cita) => _base.Citas.Add(cita);
-    public void AgregarCambio(CambioCita cambio) => _base.CambiosCita.Add(cambio);
+    /// <summary>Como EF: la cita ya cargada ve el cambio en su historial.</summary>
+    public void AgregarCambio(CambioCita cambio)
+    {
+        _base.CambiosCita.Add(cambio);
+        _base.Citas.FirstOrDefault(c => c.Id == cambio.CitaId)?.Cambios.Add(cambio);
+    }
 
     // ------------------------------------------------------- CS-13: reenviar recordatorio
 

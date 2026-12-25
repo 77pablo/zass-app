@@ -26,6 +26,7 @@ public static class AvisosPush
     public static bool AdmitePush(TipoNotificacion tipo) => tipo is
         TipoNotificacion.CitaSolicitada or TipoNotificacion.CitaConfirmada or TipoNotificacion.CitaRechazada
         or TipoNotificacion.CitaCancelada or TipoNotificacion.CitaReprogramada
+        or TipoNotificacion.FaltaReportada
         or TipoNotificacion.Recordatorio24h or TipoNotificacion.Recordatorio2h
         or TipoNotificacion.ResenaNueva or TipoNotificacion.ResenaRespondida
         or TipoNotificacion.CredencialResuelta or TipoNotificacion.CredencialVencida

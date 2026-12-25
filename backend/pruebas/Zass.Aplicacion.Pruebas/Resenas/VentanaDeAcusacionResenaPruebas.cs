@@ -73,4 +73,21 @@ public class VentanaDeAcusacionResenaPruebas
         Assert.Equal(MotivoDeNoElegibilidad.VentanaDeAcusacionAbierta, enElLimite.Motivo);
         Assert.True(unMinutoDespues.Elegible);
     }
+
+    /// <summary>Decisión de Pablo (24-dic-2026): quien confirma el servicio no espera los 7 días.</summary>
+    [Fact]
+    public void Si_el_buscador_confirmo_el_servicio_se_resena_de_inmediato()
+    {
+        var contacto = RealizadaConFinEn(Ahora.AddDays(-1));
+        contacto.Cita!.Cambios.Add(new CambioCita
+        {
+            CitaId = contacto.Cita.Id, Tipo = TipoCambio.ServicioConfirmado,
+            EstadoAnterior = EstadoCita.Realizada, EstadoNuevo = EstadoCita.Realizada, OcurridoEn = Ahora,
+        });
+
+        var r = ReglasDeResenas.EvaluarContacto(contacto, Ahora, null);
+
+        Assert.True(r.Elegible);
+        Assert.Equal(TipoResena.Servicio, r.Tipo);
+    }
 }

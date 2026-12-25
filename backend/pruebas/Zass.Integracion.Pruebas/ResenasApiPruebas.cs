@@ -370,6 +370,69 @@ public class ResenasApiPruebas : IAsyncLifetime
     }
 
     /// <summary>
+    /// 24-dic-2026, contra la base y por HTTP: el historial se carga de verdad en la elegibilidad.
+    /// La cita terminó hace minutos: sin confirmar espera; confirmada, se reseña ya.
+    /// </summary>
+    [Fact]
+    public async Task Confirmar_el_servicio_permite_resenar_sin_esperar_los_7_dias()
+    {
+        var (prestador, bloque, _) = await UnPrestadorConHorasAsync();
+        var autor = await UnaPersonaAsync("buscador");
+        var cita = await AgendarAsync(autor, bloque);
+        await PasarLaHoraAsync(cita);
+
+        var antes = await autor.EnviarAsync(HttpMethod.Post, $"/api/citas/{cita}/servicio-confirmado");
+        Assert.Equal(HttpStatusCode.Conflict, antes.StatusCode);     // todavía nadie marcó la asistencia
+
+        await MarcarAsistenciaAsync(prestador, cita);
+        var ajeno = await prestador.EnviarAsync(HttpMethod.Post, $"/api/citas/{cita}/servicio-confirmado");
+        Assert.Equal(HttpStatusCode.NotFound, ajeno.StatusCode);
+        var espera = (await autor.Http.GetFromJsonAsync<JsonDocument>(
+            $"/api/mi/elegibilidad?perfilId={prestador.PerfilId}"))!.RootElement;
+        Assert.False(espera.GetProperty("elegible").GetBoolean());
+
+        var confirmar = await autor.EnviarAsync(HttpMethod.Post, $"/api/citas/{cita}/servicio-confirmado");
+        Assert.Equal(HttpStatusCode.OK, confirmar.StatusCode);
+
+        await ResenarComoElegibleAsync(autor, prestador);
+        var reporte = await autor.EnviarAsync(HttpMethod.Post, $"/api/citas/{cita}/no-asistio-el-prestador");
+        Assert.Equal(HttpStatusCode.Conflict, reporte.StatusCode);
+    }
+
+    /// <summary>El plazo del prestador sale del historial guardado, no de la cita en memoria.</summary>
+    [Fact]
+    public async Task El_prestador_reportado_recibe_el_aviso_y_responde_solo_dentro_del_plazo()
+    {
+        var (prestador, bloque, otroBloque) = await UnPrestadorConHorasAsync();
+        var autor = await UnaPersonaAsync("buscador");
+        var aTiempo = await AgendarAsync(autor, bloque);
+        var tarde = await AgendarAsync(autor, otroBloque);
+        foreach (var cita in new[] { aTiempo, tarde })
+        {
+            await PasarLaHoraAsync(cita);
+            var r = await autor.EnviarAsync(HttpMethod.Post, $"/api/citas/{cita}/no-asistio-el-prestador");
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        }
+        using (var ctx = ContextoDePrueba.Crear())
+        {
+            Assert.Equal(2, await ctx.Notificaciones.CountAsync(n => n.DestinatarioId == prestador.UsuarioId
+                && n.Tipo == TipoNotificacion.FaltaReportada && n.Canal == CanalNotificacion.Correo));
+            var viejo = DateTime.UtcNow.AddDays(-7).AddMinutes(-1);
+            await ctx.CambiosCita.Where(c => c.CitaId == tarde && c.EstadoNuevo == EstadoCita.NoAsistio)
+                .ExecuteUpdateAsync(s => s.SetProperty(c => c.OcurridoEn, viejo));
+        }
+
+        var bien = await prestador.EnviarAsync(HttpMethod.Post, $"/api/citas/{aTiempo}/asistencia", new { asistio = true });
+        var mal = await prestador.EnviarAsync(HttpMethod.Post, $"/api/citas/{tarde}/asistencia", new { asistio = true });
+
+        Assert.Equal(HttpStatusCode.OK, bien.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, mal.StatusCode);
+        using var leer = ContextoDePrueba.Crear();
+        Assert.Equal(FaltaEnCita.Discrepancia, (await leer.Citas.SingleAsync(c => c.Id == aTiempo)).QuienFalto);
+        Assert.Equal(FaltaEnCita.Prestador, (await leer.Citas.SingleAsync(c => c.Id == tarde)).QuienFalto);
+    }
+
+    /// <summary>
     /// RN-S4-05 llevado hasta la reseña: el contacto apunta a la PRIMERA cita de la cadena, que
     /// queda `Reprogramada`; la que se atiende es la segunda. La reseña tiene que salir igual
     /// como «Cita», y sin filtrar ninguna de las dos.

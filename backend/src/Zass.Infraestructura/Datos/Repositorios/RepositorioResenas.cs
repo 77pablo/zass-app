@@ -79,6 +79,7 @@ public sealed class RepositorioResenasEfCore : IRepositorioResenas
     public async Task<Contacto?> ContactoAsync(Guid contactoId, CancellationToken ct = default)
     {
         var contacto = await _ctx.Contactos.AsNoTracking().Include(c => c.Cita).ThenInclude(x => x!.BloqueHorario)
+            .Include(c => c.Cita).ThenInclude(x => x!.Cambios)
             .FirstOrDefaultAsync(c => c.Id == contactoId, ct);
         if (contacto is not null) await SeguirLaCadenaAsync(new[] { contacto }, ct);
         return contacto;
@@ -88,6 +89,7 @@ public sealed class RepositorioResenasEfCore : IRepositorioResenas
         Guid buscadorId, Guid perfilPrestadorId, CancellationToken ct = default)
     {
         var contactos = await _ctx.Contactos.AsNoTracking().Include(c => c.Cita).ThenInclude(x => x!.BloqueHorario)
+            .Include(c => c.Cita).ThenInclude(x => x!.Cambios)
             .Where(c => c.BuscadorId == buscadorId && c.PerfilPrestadorId == perfilPrestadorId
                         && c.Resena == null)
             .OrderBy(c => c.OcurridoEn).ThenBy(c => c.Id)
@@ -117,7 +119,7 @@ public sealed class RepositorioResenasEfCore : IRepositorioResenas
             .Select(c => c.CitaId!.Value).Distinct().ToList();
         if (origenes.Count == 0) return;
 
-        var sucesoras = await _ctx.Citas.AsNoTracking().Include(c => c.BloqueHorario)
+        var sucesoras = await _ctx.Citas.AsNoTracking().Include(c => c.BloqueHorario).Include(c => c.Cambios)
             .Where(c => c.CitaOrigenId != null && origenes.Contains(c.CitaOrigenId.Value))
             .ToListAsync(ct);
 

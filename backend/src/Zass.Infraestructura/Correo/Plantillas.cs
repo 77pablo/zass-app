@@ -94,6 +94,7 @@ public static class Plantillas
              or TipoNotificacion.CitaRechazada
              or TipoNotificacion.CitaCancelada
              or TipoNotificacion.CitaReprogramada
+             or TipoNotificacion.FaltaReportada
              or TipoNotificacion.Recordatorio24h
              or TipoNotificacion.Recordatorio2h
              or TipoNotificacion.RegistroConRutExistente
@@ -208,6 +209,7 @@ public static class Plantillas
         TipoNotificacion.CitaReprogramada => EsParaPrestador(carga)
             ? CitaReprogramadaAlPrestador(nombre, EnlaceDeMisCitas(urlPublica))
             : CitaReprogramadaAlBuscador(nombre, EnlaceDeMisCitas(urlPublica)),
+        TipoNotificacion.FaltaReportada => FaltaReportada(nombre, EnlaceDeMisCitas(urlPublica)),
         TipoNotificacion.Recordatorio24h => EsParaPrestador(carga)
             ? Recordatorio24hAlPrestador(nombre, EnlaceDeMisCitas(urlPublica))
             : Recordatorio24hAlBuscador(nombre, EnlaceDeMisCitas(urlPublica)),
@@ -906,6 +908,17 @@ public static class Plantillas
         introEnlace: "Puedes buscar otra aquí",
         boton: "Buscar otra hora", enlace,
         aviso: "El detalle de la cita cancelada sigue en «Mis citas».");
+
+    /// <summary>T10: el buscador reporto que el prestador no llego (24-dic-2026).</summary>
+    public static CorreoRenderizado FaltaReportada(string nombre, string enlace) => AvisoDeCita(
+        asunto: "Reportaron que no llegaste a una cita en ZASS!",
+        titulo: "Reportaron que no llegaste a una cita",
+        nombre,
+        parrafo: "La persona que tenía una hora contigo nos dijo que no llegaste. Si sí fuiste, tienes "
+            + "7 días para responder. En ese caso la cita queda en revisión.",
+        introEnlace: "Puedes responder aquí",
+        boton: "Ver mis citas", enlace,
+        aviso: "Si no pudiste ir, no tienes que hacer nada.");
 
     /// <summary>CU-14: el buscador movio la hora; el prestador ve el horario nuevo en sus citas.</summary>
     public static CorreoRenderizado CitaReprogramadaAlPrestador(string nombre, string enlace) => AvisoDeCita(

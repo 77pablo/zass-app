@@ -85,6 +85,15 @@ búsqueda y se decide aparte.
 - Regla nueva **RN-S4-13**: ventana de acusación de 7 días desde la hora de fin.
 - Regla nueva **RN-S4-14**: el contador de faltas es solo de lectura y lo ve solo su dueña.
 
+### 3.5 Pantalla, confirmación y respuesta (decisión de Pablo, 24-dic-2026)
+
+- «Mis citas» ofrece **«El prestador no llegó»** (con confirmación) hasta 7 días desde `FinEn`.
+- **«El servicio se hizo»**: solo el buscador y solo desde `realizada`. Habilita la reseña de
+  inmediato y cierra la posibilidad de reportar. Cambia 3.2: los 7 días quedan para quien no confirma.
+- El primer reporte avisa al prestador (correo y push, `FaltaReportada`), que tiene **7 días desde
+  el reporte** para responder «Sí fui». La cita pasa a `Discrepancia`.
+- Sin migración: la confirmación y la fecha del reporte se leen del historial (TBL-19).
+
 ## 4. Datos
 
 - No hay migración: `quien_falto` ya existe (TBL-18, migración N3 del 11-nov).

@@ -334,6 +334,20 @@ public static class EndpointsAgenda
             .RequireRateLimiting(Tasa.General)
             .WithName("API-42b");
 
+        // El BUSCADOR confirma que el servicio se hizo y reseña sin esperar (decision de Pablo,
+        // 24-dic-2026). Como la anterior, sin cuerpo y sin numero propio en api-rest.md.
+        grupo.MapPost("/servicio-confirmado", async (
+                Guid id, IServicioAgenda agenda, IServicioIdentidad identidad, ClaimsPrincipal quien) =>
+            {
+                var usuarioId = quien.UsuarioId();
+                if (usuarioId is null) return Results.Unauthorized();
+
+                return Respuestas.DeResultado(await agenda.ConfirmarServicioAsync(
+                    id, await AutorAsync(quien, identidad, usuarioId.Value)));
+            })
+            .RequireRateLimiting(Tasa.General)
+            .WithName("API-42c");
+
         // API-44 - CS-13: reenviar recordatorio de una cita.
         // SOLO BACKEND: el buscador O el prestador pueden pedirlo; le llega a AMBOS con la
         // misma plantilla del recordatorio automático. Máximo 5 por cita por día (Chile).

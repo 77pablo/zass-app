@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ErrorApi } from '../api/cliente'
 import {
-  agruparPorDiaChileno, cancelarCita, confirmarCita, horaDeChile, misCitas,
-  nuevaClaveDeIdempotencia, registrarAsistencia, rechazarCita, sePuedeReprogramar,
+  agruparPorDiaChileno, cancelarCita, confirmarCita, confirmarServicio, diaDeChile, horaDeChile, misCitas,
+  nuevaClaveDeIdempotencia, registrarAsistencia, rechazarCita, reportarQueNoLlego, sePuedeReprogramar,
   type Cita, type EstadoDeCita,
 } from '../funciones/agenda/servicio'
 import { miPerfil } from '../funciones/perfil/servicio'
@@ -23,6 +23,16 @@ const ETIQUETA: Record<EstadoDeCita, string> = {
   Realizada: 'Realizada',
   NoAsistio: 'No asistió',
 }
+
+/** Una cita que no ocurrio dice quien falto; si las versiones no calzan, que se esta revisando. */
+function etiquetaDe(cita: Cita): string {
+  if (cita.estado === 'NoAsistio' && cita.quienFalto === 'Discrepancia') return 'En revisión'
+  if (cita.estado === 'NoAsistio' && cita.quienFalto === 'Prestador') return 'No realizada'
+  return ETIQUETA[cita.estado]
+}
+
+/** Si un plazo que mando el servidor sigue abierto. El servidor igual lo vuelve a comprobar. */
+const sigueAbierto = (hasta: string | null) => hasta !== null && new Date(hasta).getTime() >= Date.now()
 
 const ACTIVAS: EstadoDeCita[] = ['Solicitada', 'Confirmada']
 
@@ -176,7 +186,7 @@ function PorDia({ citas, orden, mio, alCambiar }: {
   )
 }
 
-type Formulario = 'cancelar' | 'rechazar' | 'reprogramar' | null
+type Formulario = 'cancelar' | 'rechazar' | 'reprogramar' | 'reportar' | null
 
 function FilaDeCita({ cita, mio, alCambiar }: {
   cita: Cita
@@ -197,6 +207,9 @@ function FilaDeCita({ cita, mio, alCambiar }: {
   // 5B de CU-14: al buscador se le cierra la puerta a las 2 horas, pero se le dice por que y
   // que le queda. Al prestador nunca se le cierra, asi que este aviso no es para el.
   const tardeParaMover = cita.estado === 'Confirmada' && !comoPrestador && !puedeReprogramar
+
+  const puedeReportar = !comoPrestador && sigueAbierto(cita.reportarHasta)
+  const puedeResponder = comoPrestador && sigueAbierto(cita.responderHasta)
 
   async function correr(accion: () => Promise<unknown>) {
     if (enviando) return
@@ -230,7 +243,7 @@ function FilaDeCita({ cita, mio, alCambiar }: {
               : <>con <Link to={`/prestadores/${cita.prestadorSlug}`}>{cita.prestador}</Link></>}
           </span>
         </div>
-        <span className={activa ? 'dato' : 'dato dato--apagado'}>{ETIQUETA[cita.estado]}</span>
+        <span className={activa ? 'dato' : 'dato dato--apagado'}>{etiquetaDe(cita)}</span>
       </div>
 
       {/* El dia ya lo pone el titulo del grupo; aqui solo la hora, en hora de Chile. */}
@@ -279,9 +292,29 @@ function FilaDeCita({ cita, mio, alCambiar }: {
           </button>
         )}
 
-        {/* CU-16: la hora realizada es cuando se puede opinar. Solo se enlaza; si todavia no se
-            puede (plazos de MOD-11), la pagina de la reseña lo explica con su propia regla. */}
-        {!comoPrestador && cita.estado === 'Realizada' && (
+        {puedeReportar && cita.estado === 'Realizada' && (
+          <button type="button" className="boton boton--chico boton--amarillo" disabled={enviando}
+            onClick={() => { void correr(() => confirmarServicio(cita.id)) }}>
+            El servicio se hizo
+          </button>
+        )}
+
+        {puedeReportar && formulario !== 'reportar' && (
+          <button type="button" className="boton boton--chico" disabled={enviando} onClick={() => abrir('reportar')}>
+            El prestador no llegó
+          </button>
+        )}
+
+        {puedeResponder && (
+          <button type="button" className="boton boton--chico boton--amarillo" disabled={enviando}
+            onClick={() => { void correr(() => registrarAsistencia(cita.id, true)) }}>
+            Sí fui
+          </button>
+        )}
+
+        {/* CU-16: se puede opinar cuando la persona confirmo el servicio o cuando vencio el plazo
+            para reportar. Solo se enlaza: la pagina de la reseña aplica su propia regla. */}
+        {!comoPrestador && cita.estado === 'Realizada' && !puedeReportar && (
           <Link className="boton boton--chico boton--amarillo" to={`/prestadores/${cita.prestadorSlug}/resena`}>
             Dejar una reseña
           </Link>
@@ -292,6 +325,33 @@ function FilaDeCita({ cita, mio, alCambiar }: {
         <p className="cita-nota">
           Faltan menos de 2 horas: ya no puedes cambiarla de hora. Puedes cancelarla explicando el motivo.
         </p>
+      )}
+
+      {puedeReportar && cita.estado === 'Realizada' && formulario !== 'reportar' && (
+        <p className="cita-nota">Confirma que el servicio se hizo y podrás dejar tu reseña de inmediato.</p>
+      )}
+
+      {puedeResponder && cita.responderHasta !== null && (
+        <p className="cita-nota">
+          Reportaron que no llegaste. Si sí fuiste, puedes responder hasta el {diaDeChile(cita.responderHasta)}.
+        </p>
+      )}
+
+      {formulario === 'reportar' && (
+        <div className="cita-formulario">
+          <p className="bloque-texto">
+            La cita quedará como no realizada. Le avisaremos al prestador, que tendrá 7 días para responder.
+          </p>
+          <div className="cita-acciones">
+            <button type="button" className="boton boton--chico boton--amarillo" disabled={enviando}
+              onClick={() => { void correr(() => reportarQueNoLlego(cita.id)) }}>
+              Sí, no llegó
+            </button>
+            <button type="button" className="boton boton--chico" onClick={() => setFormulario(null)}>
+              Volver
+            </button>
+          </div>
+        </div>
       )}
 
       {formulario === 'reprogramar' && (

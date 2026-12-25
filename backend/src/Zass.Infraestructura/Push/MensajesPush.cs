@@ -76,6 +76,9 @@ public static class MensajesPush
                     : (cita is null ? $"Recuerda tu hora de hoy con {otro}." : $"Recuerda tu hora con {otro} hoy a las {Hora(cita.InicioUtc)}."),
                 MisCitas),
 
+            TipoNotificacion.FaltaReportada => new("Reportaron que no llegaste a una cita",
+                "Si sí fuiste, tienes 7 días para responder en «Mis citas».", MisCitas),
+
             TipoNotificacion.ResenaNueva => new("Tienes una reseña nueva",
                 "Alguien dejó una reseña en tu ficha.", MiFicha),
 
