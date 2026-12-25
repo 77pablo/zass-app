@@ -249,6 +249,85 @@ public class Cita
         return Resultado.Ok();
     }
 
+    /// <summary>
+    /// Plazo para que el buscador reporte que el prestador no llegó, después de que la cita
+    /// pasó a `realizada` (spec 2026-12-23, 3.1). Cuenta desde la hora de fin.
+    /// </summary>
+    public static readonly TimeSpan VentanaParaAcusar = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// Ventana de acusación posterior (spec 3.1). Solo el buscador puede acusar al prestador
+    /// desde `realizada`, y solo si nadie había registrado falta. Pasa la cita a `no_asistio`.
+    /// Repetirla dentro de la ventana no cambia nada. El prestador no puede acusar desde aquí.
+    /// </summary>
+    public Resultado AcusarInasistenciaTardia(FaltaEnCita aQuien, DateTime ahora, DateTime finEn)
+    {
+        if (aQuien != FaltaEnCita.Prestador)
+            return Resultado.Falla(Fallas.Conflicto,
+                "Desde una cita realizada solo se puede reportar que el prestador no llegó.");
+
+        if (Estado == EstadoCita.NoAsistio && QuienFalto == FaltaEnCita.Prestador)
+            return Resultado.Ok();                     // idempotente
+
+        if (Estado != EstadoCita.Realizada || QuienFalto != FaltaEnCita.Nadie)
+            return Resultado.Falla(Fallas.Conflicto, "Esta cita ya no admite esa acusación.");
+
+        if (ServicioConfirmado)
+            return Resultado.Falla(Fallas.Conflicto, "Ya confirmaste que el servicio se hizo.");
+
+        if (ahora > finEn + VentanaParaAcusar)
+            return Resultado.Falla(Fallas.Conflicto, "Ya pasó el plazo para reportar la inasistencia.");
+
+        Estado = EstadoCita.NoAsistio;
+        QuienFalto = FaltaEnCita.Prestador;
+        return Resultado.Ok();
+    }
+
+    /// <summary>Plazo del prestador para responder desde que se le avisa del reporte (24-dic-2026).</summary>
+    public static readonly TimeSpan PlazoParaResponder = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// El buscador dijo que el servicio se hizo. Vive en el historial (TBL-19) y no en una
+    /// columna: exige tener <see cref="Cambios"/> cargado.
+    /// </summary>
+    public bool ServicioConfirmado => Cambios.Any(c => c.Tipo == TipoCambio.ServicioConfirmado);
+
+    /// <summary>
+    /// Cuándo pasó a `no_asistio`, que es cuando se avisó. Es la PRIMERA vez: repetir el reporte
+    /// no le regala más plazo a nadie. Null si el historial no lo dice.
+    /// </summary>
+    public DateTime? AcusadaEn => Cambios
+        .Where(c => c.EstadoNuevo == EstadoCita.NoAsistio && c.EstadoAnterior != EstadoCita.NoAsistio)
+        .Min(c => (DateTime?)c.OcurridoEn);
+
+    /// <summary>
+    /// El buscador confirma que el servicio se hizo. Solo desde `realizada`: a ese estado se
+    /// llega porque el prestador lo marcó o porque pasaron 72 h, así que agendar y confirmarse
+    /// solo no fabrica una reseña (CU-16).
+    /// </summary>
+    public Resultado ConfirmarServicio() => Estado == EstadoCita.Realizada
+        ? Resultado.Ok()
+        : Resultado.Falla(Fallas.Conflicto, "Solo se confirma el servicio de una cita realizada.");
+
+    /// <summary>
+    /// El prestador reportado responde «sí fui»: las versiones se contradicen y la cita queda en
+    /// <see cref="FaltaEnCita.Discrepancia"/>. Con plazo, para que no pueda bloquear una reseña
+    /// meses después.
+    /// </summary>
+    public Resultado ResponderFalta(DateTime ahora)
+    {
+        if (Estado != EstadoCita.NoAsistio || QuienFalto is not (FaltaEnCita.Prestador or FaltaEnCita.Discrepancia))
+            return Resultado.Falla(Fallas.Conflicto, "No hay un reporte que responder en esta cita.");
+
+        if (QuienFalto == FaltaEnCita.Discrepancia) return Resultado.Ok();      // idempotente
+
+        if (AcusadaEn is { } desde && ahora > desde + PlazoParaResponder)
+            return Resultado.Falla(Fallas.Conflicto, "Ya pasó el plazo de 7 días para responder.");
+
+        QuienFalto = FaltaEnCita.Discrepancia;
+        return Resultado.Ok();
+    }
+
     // Aquí vivía `HabilitaResena()`. Se borró: quién puede reseñar lo decide UNA sola pieza,
     // `ReglasDeResenas.EvaluarContacto`, que es la que de verdad corre. Había tres copias de
     // esta respuesta y ya se contradecían entre sí; con `QuienFalto` encima, la que ganara

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Zass.Dominio.Agenda;
 using Zass.Dominio.Comun;
 using Zass.Dominio.Reputacion;
 
@@ -62,10 +63,17 @@ public static class ReglasDeResenas
         {
             return contacto.Cita?.Estado switch
             {
+                // Spec 2026-12-23, 3.2: mientras el buscador aún puede reportar que el prestador
+                // no llegó, la reseña de servicio espera, salvo que él mismo confirme que se hizo
+                // (24-dic-2026). Sin bloque no hay ventana que medir.
+                EstadoCita.Realizada when !contacto.Cita!.ServicioConfirmado
+                    && contacto.Cita.BloqueHorario is { } b
+                    && ahora <= b.FinEn + Cita.VentanaParaAcusar
+                    => VentanaAbierta(contacto.Id, b.FinEn + Cita.VentanaParaAcusar),
                 EstadoCita.Realizada => Si(contacto.Id),
                 // Decisión de Pablo (11-nov-2026) y cuadro de elegibilidad de S5 §3. Una cita
                 // que no ocurrió ya no es un solo caso: depende de quién faltó.
-                EstadoCita.NoAsistio => PorInasistencia(contacto),
+                EstadoCita.NoAsistio => PorInasistencia(contacto, ahora),
                 EstadoCita.Solicitada or EstadoCita.Confirmada or EstadoCita.PendienteAsistencia => No(
                     MotivoDeNoElegibilidad.CitaSinRealizar,
                     "Todavía no hay experiencia que reseñar: la cita aún no se realiza."),
@@ -101,6 +109,19 @@ public static class ReglasDeResenas
             new(false, null, m, mensaje, null);
     }
 
+    private static ResultadoElegibilidad VentanaAbierta(Guid contactoId, DateTime hasta)
+    {
+        var cuando = hasta.ToString("d 'de' MMMM 'de' yyyy", new CultureInfo("es-CL"));
+        return new ResultadoElegibilidad(false, contactoId, MotivoDeNoElegibilidad.VentanaDeAcusacionAbierta,
+            $"Si el servicio se hizo, confírmalo en «Mis citas» y podrás reseñar de inmediato. Si no, podrás hacerlo desde el {cuando}.",
+            hasta);
+    }
+
+    private static ResultadoElegibilidad EsperandoRespuesta(Guid contactoId, DateTime hasta) =>
+        new(false, contactoId, MotivoDeNoElegibilidad.EsperandoRespuestaDelPrestador,
+            "Le avisamos al prestador de tu reporte y tiene 7 días para responder. "
+            + "Si no lo hace, podrás dejar tu reseña.", hasta);
+
     /// <summary>
     /// Una cita que no ocurrió, según quién faltó (decisión de Pablo del 11-nov-2026, y cuadro
     /// de elegibilidad de S5 §3):
@@ -108,7 +129,8 @@ public static class ReglasDeResenas
     /// <list type="bullet">
     /// <item>Faltó el PRESTADOR: el cliente sí reseña, pero una reseña LIMITADA, de tipo
     /// inasistencia (CU-16 flujo 4C): opina sobre el plantón, no sobre un servicio que nunca
-    /// recibió.</item>
+    /// recibió. Pero no mientras el prestador pueda responder (24-dic-2026): el mismo instante
+    /// que cierra su plazo abre la reseña, así que las dos cosas no pueden pasar a la vez.</item>
     /// <item>Faltó el CLIENTE: no hay reseña. No se presentó.</item>
     /// <item>Se contradicen: la reseña se bloquea DE INMEDIATO y la cita queda en la cola
     /// interna de revisión. Dos versiones opuestas y ninguna prueba; publicar la de quien
@@ -118,9 +140,13 @@ public static class ReglasDeResenas
     /// esta regla o un error, y se trata como el caso que no habilita.</item>
     /// </list>
     /// </summary>
-    private static ResultadoElegibilidad PorInasistencia(Contacto contacto) =>
+    private static ResultadoElegibilidad PorInasistencia(Contacto contacto, DateTime ahora) =>
         contacto.Cita!.QuienFalto switch
         {
+            FaltaEnCita.Prestador when contacto.Cita.AcusadaEn is { } desde
+                && ahora <= desde + Cita.PlazoParaResponder
+                => EsperandoRespuesta(contacto.Id, desde + Cita.PlazoParaResponder),
+
             FaltaEnCita.Prestador => new ResultadoElegibilidad(
                 true, contacto.Id, MotivoDeNoElegibilidad.Ninguno, null, null,
                 TipoResena.Inasistencia),

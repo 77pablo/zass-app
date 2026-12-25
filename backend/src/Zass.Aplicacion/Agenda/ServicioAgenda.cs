@@ -95,5 +95,21 @@ public sealed partial class ServicioAgenda : IServicioAgenda
         c.PerfilPrestador?.Slug ?? "",
         c.NotaBuscador,
         c.ExpiraEn,
-        nueva);
+        nueva,
+        c.QuienFalto.ToString(),
+        ReportarHasta(c),
+        c is { Estado: EstadoCita.NoAsistio, QuienFalto: FaltaEnCita.Prestador }
+            ? c.AcusadaEn + Cita.PlazoParaResponder : null);
+
+    /// <summary>
+    /// Mientras nadie confirme ni reporte, o cuando el prestador dijo que faltó el cliente: ahí
+    /// el buscador todavía tiene su versión que dar.
+    /// </summary>
+    private static DateTime? ReportarHasta(Cita c)
+    {
+        var puede = c.Estado is EstadoCita.PendienteAsistencia
+            || (c.Estado is EstadoCita.Realizada && !c.ServicioConfirmado)
+            || c is { Estado: EstadoCita.NoAsistio, QuienFalto: FaltaEnCita.Cliente };
+        return puede ? c.BloqueHorario?.FinEn + Cita.VentanaParaAcusar : null;
+    }
 }

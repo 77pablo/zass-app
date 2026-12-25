@@ -410,7 +410,8 @@ public class ResenasIntegracionPruebas : IDisposable
             HoraInicio = new TimeOnly(9, 0), HoraFin = new TimeOnly(12, 0),
             VigenteDesde = DateOnly.FromDateTime(DateTime.UtcNow),
         };
-        var inicio = DateTime.UtcNow.AddDays(-2);
+        // Spec 3.2: terminó hace 9 días, fuera de la ventana de acusación de 7.
+        var inicio = DateTime.UtcNow.AddDays(-9);
         var bloque = new BloqueHorario
         {
             DisponibilidadId = disp.Id, PerfilPrestadorId = perfil.Id, PrestadorServicioId = oferta.Id,

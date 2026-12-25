@@ -124,8 +124,12 @@ function NoElegible({ puedo, perfilId, nombre, alRegistrar }: {
       <p className="bloque-texto">
         {puedo.mensaje ?? 'Por ahora no puedes dejar una reseña en este perfil.'}
       </p>
-      {puedo.puedeDesde !== null && (
+      {puedo.puedeDesde !== null && puedo.motivo !== 'VentanaDeAcusacionAbierta' && (
         <p className="bloque-texto letra-chica">Podrás hacerlo desde el {diaDeChile(puedo.puedeDesde)}.</p>
+      )}
+
+      {puedo.motivo === 'VentanaDeAcusacionAbierta' && (
+        <Link className="boton boton--amarillo" to="/mis-citas">Ir a Mis citas</Link>
       )}
 
       {puedo.motivo === 'SinContacto' && (

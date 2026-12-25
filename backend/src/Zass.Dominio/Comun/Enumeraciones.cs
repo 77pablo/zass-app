@@ -47,7 +47,10 @@ public enum FaltaEnCita { Nadie, Cliente, Prestador, Discrepancia }
 
 public enum TipoCambio
 {
-    Creacion, Confirmacion, Rechazo, Cancelacion, Reprogramacion, Asistencia
+    Creacion, Confirmacion, Rechazo, Cancelacion, Reprogramacion, Asistencia,
+    // 24-dic-2026 (decision de Pablo): el buscador confirmo que el servicio se hizo. No cambia el
+    // estado de la cita; deja constancia y habilita la reseña sin esperar los 7 dias.
+    ServicioConfirmado
 }
 
 public enum TipoNotificacion
@@ -84,7 +87,10 @@ public enum TipoNotificacion
     MfaCodigoFallido,
     // Auditoria 17-dic-2026, hallazgo 3 (API-92): un administrador quito de esta cuenta un RUT que
     // era de otra persona. Aviso de seguridad: solo por correo, y no se apaga.
-    RutLiberadoPorAdministrador
+    RutLiberadoPorAdministrador,
+    // 24-dic-2026 (decision de Pablo): el buscador reporto que el prestador no llego. Va al
+    // prestador, que tiene 7 dias para responder.
+    FaltaReportada
 }
 
 public enum CanalNotificacion { Correo, Push }

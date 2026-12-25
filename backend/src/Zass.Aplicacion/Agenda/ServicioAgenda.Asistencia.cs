@@ -27,9 +27,14 @@ public sealed partial class ServicioAgenda : IServicioAgenda
 
             var anterior = cita!.Estado;
             // `asistio: false` ya no es «no pasó nada»: es el prestador acusando al CLIENTE.
-            var r = asistio
-                ? cita.RegistrarAsistencia()
-                : cita.AcusarInasistencia(FaltaEnCita.Cliente);
+            // Si el buscador ya lo reportó a él, cualquiera de las dos respuestas lo contradice:
+            // la cita queda en disputa, y solo dentro del plazo.
+            var r = cita.Estado == EstadoCita.NoAsistio
+                    && cita.QuienFalto is FaltaEnCita.Prestador or FaltaEnCita.Discrepancia
+                ? cita.ResponderFalta(_reloj.Ahora)
+                : asistio
+                    ? cita.RegistrarAsistencia()
+                    : cita.AcusarInasistencia(FaltaEnCita.Cliente);
             if (!r.Exito) return Resultado.Falla<CitaDto>(r.Codigo!, r.Mensaje!);
 
             // T9/T10: el bloque pasa a vencido, no vuelve a estar libre: la hora ya ocurrió.
@@ -61,12 +66,45 @@ public sealed partial class ServicioAgenda : IServicioAgenda
                 return Resultado.Falla<CitaDto>(Fallas.NoEncontrado, "Esa cita no existe.");
 
             var anterior = cita!.Estado;
-            var r = cita.AcusarInasistencia(FaltaEnCita.Prestador);
+            var sinReportar = cita.QuienFalto == FaltaEnCita.Nadie;
+            // Desde `realizada` (72 h sin marcar) el buscador aún puede reportar dentro de la
+            // ventana de 7 días (spec 3.1). Fuera de ahí, la regla de siempre.
+            var r = cita.Estado == EstadoCita.Realizada && cita.BloqueHorario is { } bloque
+                ? cita.AcusarInasistenciaTardia(FaltaEnCita.Prestador, _reloj.Ahora, bloque.FinEn)
+                : cita.AcusarInasistencia(FaltaEnCita.Prestador);
             if (!r.Exito) return Resultado.Falla<CitaDto>(r.Codigo!, r.Mensaje!);
 
             cita.BloqueHorario?.Vencer();
+            var ahora = _reloj.Ahora;
+            // Solo el primer reporte avisa: es el que abre el plazo para responder. Repetirlo, o
+            // contestar a la acusación del prestador, no le deja nada nuevo que hacer.
+            if (sinReportar)
+                AvisarAlPrestador(cita, TipoNotificacion.FaltaReportada,
+                    "Reportaron que no llegaste a una cita", $"falta-reportada:{cita.Id}", ahora);
             await CerrarCambioAsync(
-                cita, anterior, TipoCambio.Asistencia, autor, null, false, _reloj.Ahora, t);
+                cita, anterior, TipoCambio.Asistencia, autor, null, false, ahora, t);
+            return Resultado.Ok(ADto(cita, nueva: false));
+        }, ct);
+
+    /// <summary>
+    /// Decisión de Pablo (24-dic-2026): el buscador confirma que el servicio se hizo y puede
+    /// reseñar de inmediato. A cambio ya no puede reportar que el prestador no llegó.
+    /// </summary>
+    public Task<Resultado<CitaDto>> ConfirmarServicioAsync(
+        Guid citaId, AutorDeCambio autor, CancellationToken ct = default) =>
+        _trabajo.EnTransaccionAsync(async t =>
+        {
+            var cita = await _repo.CitaParaCambioAsync(citaId, t);
+
+            if (QuienEs(cita, autor) is not Papel.Buscador)
+                return Resultado.Falla<CitaDto>(Fallas.NoEncontrado, "Esa cita no existe.");
+
+            var r = cita!.ConfirmarServicio();
+            if (!r.Exito) return Resultado.Falla<CitaDto>(r.Codigo!, r.Mensaje!);
+
+            if (!cita.ServicioConfirmado)
+                await CerrarCambioAsync(
+                    cita, cita.Estado, TipoCambio.ServicioConfirmado, autor, null, false, _reloj.Ahora, t);
             return Resultado.Ok(ADto(cita, nueva: false));
         }, ct);
 
