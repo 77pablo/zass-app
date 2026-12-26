@@ -987,7 +987,7 @@ option { background: var(--blanco); color: var(--pizarra); }
 }
 .region > summary::-webkit-details-marker { display: none; }
 .region-nombre { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
-.region-cuenta { display: inline-flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; }
+.region-cuenta { display: inline-flex; align-items: center; gap: 14px; font-size: 0.875rem; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 .region-cuenta i { width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 0.2s; }
 .region[open] .region-cuenta i { transform: rotate(-135deg); }
 .comunas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 0 32px; padding: 4px 24px 20px; }
