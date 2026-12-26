@@ -543,6 +543,7 @@ public static class RegistroDeServicios
 
         // --- A-09 Planificador (trabajos de fondo) ---
         servicios.AddOptions<OpcionesFondo>().Bind(configuracion.GetSection(OpcionesFondo.Seccion));
+        servicios.AddSingleton<PulsosDeFondo>();
         servicios.AddScoped<CoordinadorDeTrabajos>();
         servicios.AddHostedService<Planificador>();
 

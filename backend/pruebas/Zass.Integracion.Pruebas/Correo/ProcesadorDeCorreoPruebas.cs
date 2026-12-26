@@ -115,6 +115,42 @@ public class ProcesadorDeCorreoPruebas : IAsyncLifetime
     private static void Cerca(TimeSpan esperado, TimeSpan real) =>
         Assert.True(Math.Abs((esperado - real).TotalMilliseconds) < 5, $"esperado {esperado}, real {real}");
 
+    // ------------------------------------------------------------ reposo
+
+    [Fact]
+    public async Task El_proximo_envio_es_el_pendiente_mas_cercano_y_no_mira_lo_que_ya_salio()
+    {
+        var u = await CrearUsuarioAsync();
+        Assert.Null(await ProximoAsync());
+
+        await EncolarAsync(u.Id, "a", antiguedad: TimeSpan.FromMinutes(-40));
+        var cercano = await EncolarAsync(u.Id, "b", antiguedad: TimeSpan.FromMinutes(-7));
+        Cerca(TimeSpan.FromMinutes(7), (await ProximoAsync())!.Value - _reloj.Ahora);
+
+        // Tomado por un trabajador que pudo caer: su reserva también cuenta.
+        await PonerEstadoAsync(cercano, EstadoEnvio.Enviando);
+        Cerca(TimeSpan.FromMinutes(7), (await ProximoAsync())!.Value - _reloj.Ahora);
+
+        await PonerEstadoAsync(cercano, EstadoEnvio.Enviada);
+        Cerca(TimeSpan.FromMinutes(40), (await ProximoAsync())!.Value - _reloj.Ahora);
+
+        _urlPublica = "";   // sin URL no se envía nada: no hay motivo para despertar
+        Assert.Null(await ProximoAsync());
+    }
+
+    private async Task<DateTime?> ProximoAsync()
+    {
+        using var ctx = ContextoDePrueba.Crear();
+        return await Procesador(ctx, ManejadorFalso.Responde(HttpStatusCode.Created)).ProximoEnvioAsync();
+    }
+
+    private static async Task PonerEstadoAsync(Guid id, EstadoEnvio estado)
+    {
+        using var ctx = ContextoDePrueba.Crear();
+        await ctx.Notificaciones.Where(n => n.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(n => n.Estado, estado));
+    }
+
     // ------------------------------------------------------------ éxito
 
     [Fact]

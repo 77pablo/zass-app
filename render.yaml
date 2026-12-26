@@ -14,7 +14,9 @@ services:
     plan: 0.5c-512mb
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    healthCheckPath: /api/salud/lista
+    # NO usar /api/salud/lista aqui: consulta la base cada pocos segundos, no la deja dormir y agota
+    # las horas de Neon (caida de diciembre de 2026). A cambio, Render no ve si la base falla.
+    healthCheckPath: /api/salud
     autoDeploy: false       # desplegar a mano: primero se migra la base, después se despliega
     envVars:
       - key: ASPNETCORE_ENVIRONMENT

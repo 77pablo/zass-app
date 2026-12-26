@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Zass.Aplicacion.Puertos;
 using Zass.Dominio.Comun;
 using Zass.Infraestructura.Correo;
+using Zass.Infraestructura.Fondo;
 
 namespace Zass.Integracion.Pruebas.Correo;
 
@@ -1042,6 +1043,7 @@ public class CorreoUnidadPruebas
     {
         var ambitos = new AmbitosQueExplotan();
         var trabajo = new TrabajoDeCorreo(ambitos, Options.Create(new OpcionesCorreo()),
+            Options.Create(new OpcionesFondo()), new PulsosDeFondo(), new RelojFalso(),
             new RegistroEnMemoria<TrabajoDeCorreo>());
 
         await trabajo.StartAsync(CancellationToken.None);

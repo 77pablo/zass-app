@@ -21,6 +21,17 @@ public sealed class OpcionesFondo
     /// </summary>
     public int SondeoSegundos { get; set; } = 300;
 
+    /// <summary>
+    /// Cada cuánto despiertan a la base el planificador, el correo y el push cuando NADIE usa la
+    /// API (ver <see cref="CicloDeFondo"/>). Tiene que superar de sobra los 5 minutos que Neon
+    /// espera antes de suspender. Con 0 no hay reposo: vuelven los sondeos fijos de antes.
+    /// Con 30 minutos, sin uso una tarea corre a lo más media hora tarde; los recordatorios de cita
+    /// lo aguantan (el de 2 h puede salir hasta 30 min antes).
+    /// </summary>
+    public int ReposoSegundos { get; set; } = 1800;
+
+    internal TimeSpan Reposo => TimeSpan.FromSeconds(Math.Max(0, ReposoSegundos));
+
     /// <summary>Cada cuánto corre el trabajo diario de suscripciones.</summary>
     public int IntervaloHoras { get; set; } = 24;
 

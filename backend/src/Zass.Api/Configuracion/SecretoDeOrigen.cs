@@ -52,7 +52,7 @@ public static class SecretoDeOrigen
     /// Lo que no pasa por la Function y aun así tiene que llegar.
     ///
     /// <para>
-    /// <b>Salud:</b> Render consulta <c>/api/salud/lista</c> directo al contenedor
+    /// <b>Salud:</b> Render consulta <c>/api/salud</c> directo al contenedor
     /// (<c>healthCheckPath</c> de render.yaml). Si se le exigiera el secreto, Render daría el
     /// servicio por caído y no terminaría ningún despliegue.
     /// </para>

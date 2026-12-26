@@ -98,15 +98,17 @@ public sealed class Planificador : BackgroundService
     private readonly IServiceScopeFactory _ambitos;
     private readonly IRelojSistema _reloj;
     private readonly OpcionesFondo _o;
+    private readonly PulsosDeFondo _pulsos;
     private readonly ILogger<Planificador> _log;
 
     public Planificador(
         IServiceScopeFactory ambitos, IRelojSistema reloj,
-        IOptions<OpcionesFondo> o, ILogger<Planificador> log)
+        IOptions<OpcionesFondo> o, PulsosDeFondo pulsos, ILogger<Planificador> log)
     {
         _ambitos = ambitos;
         _reloj = reloj;
         _o = o.Value;
+        _pulsos = pulsos;
         _log = log;
     }
 
@@ -119,44 +121,53 @@ public sealed class Planificador : BackgroundService
         }
 
         var sondeo = TimeSpan.FromSeconds(Math.Max(5, _o.SondeoSegundos));
-        _log.LogInformation("Planificador activo: mira cada {Sondeo} si hay trabajo vencido.", sondeo);
+        _log.LogInformation(
+            "Planificador activo: con uso mira cada {Sondeo} si hay trabajo vencido; sin uso, cada {Reposo}.",
+            sondeo, _o.Reposo > sondeo ? _o.Reposo : sondeo);
 
-        while (!ct.IsCancellationRequested)
+        await CicloDeFondo.CorrerAsync(
+            UnaVueltaAsync, _pulsos.Uso, sondeo, _o.Reposo, () => _reloj.Ahora, ct);
+    }
+
+    private async Task<Vuelta> UnaVueltaAsync(CancellationToken ct)
+    {
+        var corrio = false;
+        var fallo = false;
+        foreach (var tarea in Tareas)
         {
-            foreach (var tarea in Tareas)
+            try
             {
-                try
-                {
-                    await UnaTareaAsync(tarea, ct);
-                }
-                catch (OperationCanceledException) when (ct.IsCancellationRequested)
-                {
-                    return;
-                }
-                catch (Exception ex)
-                {
-                    // Solo el tipo: el mensaje de una excepción de base puede traer datos de la fila.
-                    _log.LogError("Falló el ciclo de {Tarea} ({Tipo}); se reintenta.", tarea.Nombre, ex.GetType().Name);
-                }
+                corrio |= await UnaTareaAsync(tarea, ct);
             }
-
-            try { await Task.Delay(sondeo, ct); }
-            catch (OperationCanceledException) { return; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                fallo = true;
+                // Solo el tipo: el mensaje de una excepción de base puede traer datos de la fila.
+                _log.LogError("Falló el ciclo de {Tarea} ({Tipo}); se reintenta.", tarea.Nombre, ex.GetType().Name);
+            }
         }
+
+        // Las tareas encolan avisos (recordatorios, vencimientos): que el correo no espere su reposo.
+        if (corrio) _pulsos.Avisos.Marcar();
+        return new Vuelta(Fallo: fallo);
     }
 
     /// <summary>
-    /// Intenta tomar UN trabajo y, si lo consigue, lo corre y lo suelta. Interno para poder
-    /// probarlo sin esperar relojes de verdad.
+    /// Intenta tomar UN trabajo y, si lo consigue, lo corre y lo suelta. Devuelve si le tocó correr.
+    /// Interno para poder probarlo sin esperar relojes de verdad.
     /// </summary>
-    internal async Task UnaTareaAsync(Tarea tarea, CancellationToken ct)
+    internal async Task<bool> UnaTareaAsync(Tarea tarea, CancellationToken ct)
     {
         using var ambito = _ambitos.CreateScope();
         var coordinador = ambito.ServiceProvider.GetRequiredService<CoordinadorDeTrabajos>();
 
         if (!await coordinador.TomarAsync(
                 tarea.Nombre, _reloj.Ahora, TimeSpan.FromMinutes(_o.ReservaMinutos), ct))
-            return;
+            return false;
 
         var resumen = "";
         var exito = false;
@@ -182,5 +193,6 @@ public sealed class Planificador : BackgroundService
             await coordinador.LiberarAsync(
                 tarea.Nombre, _reloj.Ahora, proxima, resumen, exito, CancellationToken.None);
         }
+        return true;
     }
 }

@@ -55,6 +55,7 @@ En .NET el `:` de la configuración se escribe `__` en una variable de entorno (
 | `Zass__Correo__ReservaSegundos` / `PurgaDeFallidasHoras` / `CaducaDias` | no (`120` / `24` / `7`) | Plazo que un trabajador reserva un aviso, cuándo se purga la carga de una fallida, y a los cuántos días un aviso sin enviar se **anula** en vez de salir tarde. |
 | `Zass__Fondo__Activo` | no (por omisión `true`) | Planificador de trabajos A-09. Apagarlo deja sin correr vencimientos de suscripción y avisos de citas. Las pruebas de la API lo apagan. |
 | `Zass__Fondo__SondeoSegundos` / `IntervaloHoras` / `CitasCadaMinutos` | no (`300` / `24` / `15`) | Cada cuánto pregunta por trabajos vencidos, cada cuánto corre el diario de suscripciones y cada cuánto revisa las citas (T5, T8, T11). |
+| `Zass__Fondo__ReposoSegundos` | no (`1800`) | Cada cuánto miran la base el planificador, el correo y el push cuando nadie usa la API, para que Neon pueda suspenderla. Al usarse la API vuelven a su ritmo normal. Con `0` se desactiva el reposo. |
 | `Zass__Fondo__ReservaMinutos` / `EsperaTrasFalloMinutos` | no (`10` / `30`) | Cuánto se reserva un trabajo quien lo toma y cuánto espera antes de reintentar uno caído. |
 | `Zass__Verificacion__PermitirSinDocumentos` | no (por omisión `false`) | Decisión de producto: mientras no exista MOD-08, permite enviar una credencial a revisión sin documentos. **En producción debe quedar en `false`** (el valor por omisión del código); solo `appsettings.Development.json` lo pone en `true`. |
 
@@ -65,7 +66,7 @@ En .NET el `:` de la configuración se escribe `__` en una variable de entorno (
 2. En el editor SQL de Neon, **sobre la base de la aplicación**: `CREATE EXTENSION IF NOT EXISTS postgis;`
    (las migraciones de la aplicación declaran `citext` y `postgis` ellas mismas —no usan `pgcrypto`—; verifica en la documentación de Neon que ambas están permitidas).
 3. Copia la cadena de conexión y conviértela al formato de Npgsql (sección 2).
-4. **Neon pausa el cómputo por inactividad** y la primera consulta tras la pausa tarda más. La sonda `/api/salud/lista` espera 3 s: tras una pausa larga puede dar 503 una vez y recuperarse. Verifica en la página de Neon cuánto tarda en pausarse tu plan.
+4. **Neon pausa el cómputo por inactividad** y la primera consulta tras la pausa tarda más. La sonda `/api/salud/lista` espera 3 s: tras una pausa larga puede dar 503 una vez y recuperarse. Neon suspende tras 5 minutos sin consultas (plan gratis: 100 CU-horas al mes por proyecto). Por eso Render usa `/api/salud`, que no toca la base; después de cada despliegue hay que pedir `/api/salud/lista` a mano, porque Render ya no la comprueba.
 
 ### 3.2 Migrar la base (paso explícito, ANTES de desplegar código nuevo)
 La API **no migra al arrancar**: con varias réplicas se pisarían, un despliegue a medias dejaría el esquema a medio hacer con el código viejo encima, y la API necesitaría permisos de DDL para atender peticiones. Se migra aparte:
@@ -113,7 +114,7 @@ Tras el primer despliegue, comprueba mirando qué IP guarda la API (sección 7, 
 
 | Ruta | Por qué no se le pide el secreto |
 |---|---|
-| `/api/salud`, `/api/salud/lista` | Render consulta `/api/salud/lista` directo al contenedor (`healthCheckPath`); si se le pidiera el secreto daría el servicio por caído y ningún despliegue terminaría. El flujo de despertar usa `/api/salud`. |
+| `/api/salud`, `/api/salud/lista` | Render consulta `/api/salud` directo al contenedor (`healthCheckPath`); si se le pidiera el secreto daría el servicio por caído y ningún despliegue terminaría. El flujo de despertar usa `/api/salud`. |
 | `/api/pagos/aviso` (API-70) y `/api/pagos/vuelta` (API-75) | Los llama Flow (su servidor, y el navegador que vuelve de flow.cl), no la Function. La URL es `Zass__Flow__UrlAvisos`, una variable de Render que no está en el repositorio: desde aquí no se puede saber si apunta a `zass.cl` o a `onrender.com`. Y aunque apuntara a `zass.cl`, con el sitio en mantenimiento la Function le respondería 503 a Flow. No es un agujero: ninguno de los dos cree lo que trae la petición, el adaptador le pregunta el estado a Flow con nuestra firma. |
 
 Nada más: `/api/pagos` a secas, `/api/pagos/avisos` o `/api/saludx` sí piden el secreto (hay pruebas).

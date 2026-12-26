@@ -2,6 +2,18 @@
 
 **Última sesión:** 24 y 25 de diciembre de 2026: **#316, #317, #318 y #319 fusionados en `main` con CI verde en conjunto; nada desplegado ni migrado; la API de producción sigue caída por la cuota de Neon.** Ver el punto de guardado justo abajo.
 
+> ## PUNTO DE GUARDADO — 25-dic-2026, noche
+>
+> **Producción sigue caída** (`/api/*` en 502, visto el 25-dic a las 23:45 UTC). La copia de la base del 25-dic falló con «exceeded the quota»: la última buena sigue siendo la del 17-dic.
+>
+> **PR #322 (borrador), «la base puede dormir cuando nadie usa ZASS»:** planificador, correo y push descansan sin uso (30 min) y Render pasa a `/api/salud`. Sin migración. CI verde sobre el código (integración 1498/1498, 0 saltadas) y 4 mutantes que caen. No probado en Neon ni en Render; el ahorro es un cálculo. Evita que se repita la caída, no la levanta.
+>
+> **#312:** falla porque sube `Microsoft.Extensions.Configuration` a la 11 y las pruebas siguen en la 10. Claude propuso cerrarlo; Pablo no ha respondido.
+>
+> **Esperan a Pablo:** plan, consumo y fecha de reinicio en el panel de Neon; revisar #322; las decisiones de cobro (si aparecer en la búsqueda es gratis, precio de los planes, si la agenda automática es solo de pago).
+>
+> **Siguiente paso exacto:** el dato del panel de Neon; después, el orden del punto de abajo, con #322 fusionado antes de desplegar la API si Pablo lo aprueba.
+
 > ## PUNTO DE GUARDADO — 25-dic-2026
 >
 > **Producción:** visto el 24-dic, zass.cl carga pero `/api/*` responde 502: Neon dice «exceeded the quota». Falta que Pablo mire el plan y el consumo en el panel de Neon. Hasta resolverlo no se puede migrar ni desplegar.
